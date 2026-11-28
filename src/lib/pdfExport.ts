@@ -1,4 +1,5 @@
 import type jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 import { loadJsPdf } from "@/lib/loadJsPdf";
 import { formatLocalDateKey } from "@/lib/zimbabweSchoolCalendar";
 import { qrMatrix } from "@/lib/qrCode";
@@ -98,6 +99,44 @@ export interface StudentReportCardPdfData {
   };
   results: Array<{ subject: string; marks: number; scored: number; absent?: boolean; percentage: number; grade: string; comment: string }>;
 }
+
+/**
+ * Export the actual report-card DOM, rather than redrawing it with a second PDF layout.
+ * This keeps the downloaded document aligned with the learner's on-screen report.
+ */
+export const exportReportCardElementPdf = async (element: HTMLElement, studentName: string) => {
+  if (!element) throw new Error("The report card is not available to export.");
+
+  const canvas = await html2canvas(element, {
+    scale: 2,
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: "#ffffff",
+    logging: false,
+    imageTimeout: 15000,
+    scrollX: 0,
+    scrollY: -window.scrollY,
+  });
+
+  const JsPdf = await loadJsPdf();
+  const pdf = new JsPdf("p", "mm", "a4");
+  const margin = 8;
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const contentWidth = pageWidth - margin * 2;
+  const contentHeight = pageHeight - margin * 2;
+  const imageHeight = (canvas.height * contentWidth) / canvas.width;
+  const image = canvas.toDataURL("image/jpeg", 0.96);
+  const pageCount = Math.max(1, Math.ceil(imageHeight / contentHeight));
+
+  for (let page = 0; page < pageCount; page += 1) {
+    if (page > 0) pdf.addPage();
+    pdf.addImage(image, "JPEG", margin, margin - page * contentHeight, contentWidth, imageHeight, undefined, "FAST");
+  }
+
+  const safeName = studentName.trim().replace(/[^a-z0-9-_]+/gi, "_") || "Student";
+  pdf.save(`Report_Card_${safeName}_${formatLocalDateKey(new Date())}.pdf`);
+};
 
 export const exportReportCardPdf = async (data: StudentReportCardPdfData) => {
   const JsPdf = await loadJsPdf();
