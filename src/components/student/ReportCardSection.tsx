@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api";
 import ReportCardSheet from "./ReportCardSheet";
 import { calculateGrade } from "@/lib/grading";
-import { exportReportCardPdf } from "@/lib/pdfExport";
+import { exportReportCardElementPdf } from "@/lib/pdfExport";
 import { EXAM_REPORT_TYPES, useAcademicYears, useAttendanceRecords, useAttendanceReportSnapshot, useAttendanceTermSummaries, useExamMarks, useExamRanking, useExams, useInvoices, useReportCardReviews, useSchoolTerms, useStudentProfile, type Exam, type ExamMark, type ExamReportType, type ReportCardReview, type Student } from "@/lib/hooks";
 import { formatMoney, type FinanceCurrency } from "@/lib/finance";
 import { formatLocalDateTime, getExamDisplayName, getExamFullLabel } from "@/lib/examDisplay";
@@ -157,37 +157,9 @@ const ReportCardSection = ({ studentId, adminPrintReport, student: studentOverri
   const handleDownloadPdf = async () => {
     setIsExporting(true);
     try {
-      if (!selectedExam) return;
-      const generatedAt = new Date();
-      const generatedMonthYear = generatedAt.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-      await exportReportCardPdf({
-        qrUrl: qrUrl ?? undefined,
-        studentName: profile?.name || "Student",
-        studentId: profile?.student_id || "",
-        className: profile?.class_name || "—",
-        examName: getExamDisplayName(selectedExam),
-        termLabel: `${isReportProvisional ? "Provisional · " : ""}${EXAM_REPORT_TYPES.find(type => type.value === selectedExam.report_type)?.label ?? "Report card"} · ${selectedExam.term} ${selectedExam.year}`,
-        reportHeading,
-        reportPeriod: selectedExam.report_type === "monthly_report_card" ? generatedMonthYear : `${selectedExam.term} ${selectedExam.year}`,
-        issuedDate: selectedExam.report_type === "monthly_report_card" || selectedExam.report_type === "fortnightly_tests"
-          ? formatLocalDateTime(generatedAt)
-          : generatedAt.toLocaleDateString("en-GB"),
-        average: averagePercentage,
-        overallGrade: calculateGrade(averagePercentage).grade,
-        passed: countPassed(),
-        totalSubjects: satResults.length,
-        classPosition: isReportProvisional ? "Provisional" : formatPosition(overallPosition.position, overallPosition.total),
-        levelPosition: isReportProvisional ? "Provisional" : formatPosition(ranking?.level_position, ranking?.level_total),
-        positionLabel: `Position in ${positionClasses}`,
-        teacherComment,
-        principalComment,
-        attendance: publishedAttendance,
-        results: results.map(result => ({
-          ...result,
-          percentage: getPercentage(result),
-          grade: result.absent ? "—" : calculateGrade(getPercentage(result)).grade,
-        })),
-      });
+      if (!selectedExam || !reportCardRef.current) return;
+      // Export the exact rendered report-card sheet so the PDF matches the portal preview.
+      await exportReportCardElementPdf(reportCardRef.current, profile?.name || "Student");
     } finally {
       setIsExporting(false);
     }
