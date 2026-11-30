@@ -114,9 +114,9 @@ const GRADE_CHIP: Record<string, { fill: [number, number, number]; text: [number
   E: { fill: [255, 237, 213], text: [154, 52, 18] },
   U: { fill: [254, 226, 226], text: [185, 28, 28] },
 };
-const ATTENDANCE_COLOURS = {
+const ATTENDANCE_COLOURS: Record<"present" | "late" | "excused" | "absent", [number, number, number]> = {
   present: [16, 185, 129], late: [251, 191, 36], excused: [56, 189, 248], absent: [244, 63, 94],
-} as const;
+};
 
 /** Fetches a signature image as a data URL so it can be drawn into the PDF; a failure just leaves the line blank. */
 const loadImageDataUrl = async (url?: string | null): Promise<string | null> => {
