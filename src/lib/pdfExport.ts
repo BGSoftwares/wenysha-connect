@@ -136,13 +136,6 @@ const loadImageDataUrl = async (url?: string | null): Promise<string | null> => 
   }
 };
 
-const clipLines = (lines: string[], max: number) => {
-  if (lines.length <= max) return lines;
-  const visible = lines.slice(0, max);
-  visible[max - 1] = `${visible[max - 1].replace(/\s+\S*$/, "").slice(0, -1)}…`;
-  return visible;
-};
-
 export const exportReportCardPdf = async (data: StudentReportCardPdfData) => {
   const JsPdf = await loadJsPdf();
   const pdf = new JsPdf("p", "mm", "a4");
@@ -283,34 +276,65 @@ export function drawReportCardPage(
   stat(cardsY, "PASSED", `${data.passed} / ${data.totalSubjects}`, "subjects");
   stat(cardsY + 17, "POSITION", data.classPosition, data.positionLabel ?? `Level: ${data.levelPosition}`);
 
+  /* ---------- Layout measurements (nothing below is ever cut off; long text grows its box or flows to a new page) ---------- */
+  const PAGE_BOTTOM = pageHeight - 18;
+  const FOOTER_TOP = pageHeight - 23;
+  const startPage = () => {
+    pdf.addPage();
+    pdf.setFillColor(...palette.tint);
+    pdf.rect(0, 0, pageWidth, pageHeight, "F");
+    return 16;
+  };
+
+  const col = { subject: left + 4, outOf: 66, score: 80, bar: 84, barW: 20, pct: 106, grade: 130, comment: 137 };
+  const commentWidth = right - col.comment - 2;
+  const SUBJECT_LINE = 3.2;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7.5);
+  const rowComments = data.results.map((result) =>
+    (pdf.splitTextToSize(result.comment || (result.absent ? "Did not sit this paper" : ""), commentWidth) as string[]));
+
+  const gap = 4;
+  const commentW = (width - gap) / 2;
+  const commentItems = [
+    { label: "TEACHER'S COMMENT", text: data.teacherComment || "—", name: data.teacherName, role: "Class teacher", tinted: false },
+    { label: "PRINCIPAL'S OVERALL COMMENT", text: data.principalComment || "Awaiting principal review.", name: data.principalName, role: "Principal", tinted: true },
+  ];
+  pdf.setFont("times", "italic");
+  pdf.setFontSize(8.5);
+  const commentLines = commentItems.map((item) => pdf.splitTextToSize(item.text, commentW - 9) as string[]);
+  const COMMENT_LINE = 3.9;
+  const commentH = 11.5 + Math.max(...commentLines.map((lines) => lines.length)) * COMMENT_LINE + (commentItems.some((item) => item.name) ? 5 : 1.5);
+
+  const a = data.attendance;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(6.5);
+  const absentText = a.absentDates.length ? `Unexcused absence dates: ${a.absentDates.join(", ")}` : "Unexcused absence dates: none recorded";
+  const absentLines = pdf.splitTextToSize(absentText, width - 10) as string[];
+  const attendanceH = 26 + (absentLines.length - 1) * 2.8;
+
   /* ---------- Results table ---------- */
   const tableTop = 91;
   const headerHeight = 8;
   const averageRowHeight = 7.5;
-  const afterTable = 4 + 25 + 3 + 26; // comments + attendance blocks beneath the table
-  const tableBottomLimit = 252 - afterTable;
-  const rowsAvailable = tableBottomLimit - tableTop - headerHeight - averageRowHeight;
-  const rowHeight = data.results.length ? Math.max(5.2, Math.min(8.2, rowsAvailable / data.results.length)) : 8;
-  const col = { subject: left + 4, outOf: 82, score: 98, bar: 104, barW: 26, pct: 134, grade: 158, comment: 166 };
+  const rowsAvailable = (244 - (4 + commentH + 3 + attendanceH + 3)) - tableTop - headerHeight - averageRowHeight;
+  const baseRow = data.results.length ? Math.max(5.2, Math.min(8.2, rowsAvailable / data.results.length)) : 8;
 
-  pdf.setFillColor(...palette.paper);
-  pdf.setDrawColor(...palette.border);
-  const tableHeight = headerHeight + rowHeight * Math.max(data.results.length, 1) + averageRowHeight;
-  pdf.roundedRect(left, tableTop, width, tableHeight, 2.5, 2.5, "FD");
-  pdf.setFillColor(...palette.navy);
-  pdf.roundedRect(left, tableTop, width, headerHeight, 2.5, 2.5, "F");
-  pdf.rect(left, tableTop + headerHeight - 3, width, 3, "F");
-  pdf.setTextColor(255, 255, 255);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(6.5);
-  const headY = tableTop + 5.2;
-  pdf.text("SUBJECT", col.subject, headY);
-  pdf.text("OUT OF", col.outOf, headY, { align: "right" });
-  pdf.text("SCORE", col.score, headY, { align: "right" });
-  pdf.text("PERCENTAGE", col.bar, headY);
-  pdf.text("GRADE", col.grade, headY, { align: "center" });
-  pdf.text("COMMENT", col.comment, headY);
-
+  const drawTableHeader = (top: number) => {
+    pdf.setFillColor(...palette.navy);
+    pdf.roundedRect(left, top, width, headerHeight, 2.5, 2.5, "F");
+    pdf.rect(left, top + headerHeight - 3, width, 3, "F");
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(6.5);
+    const headY = top + 5.2;
+    pdf.text("SUBJECT", col.subject, headY);
+    pdf.text("OUT OF", col.outOf, headY, { align: "right" });
+    pdf.text("SCORE", col.score, headY, { align: "right" });
+    pdf.text("PERCENTAGE", col.bar, headY);
+    pdf.text("GRADE", col.grade, headY, { align: "center" });
+    pdf.text("COMMENT", col.comment, headY);
+  };
   const drawChip = (grade: string, cx: number, cy: number) => {
     const colours = GRADE_CHIP[grade] ?? { fill: palette.tint as unknown as [number, number, number], text: palette.navy as unknown as [number, number, number] };
     pdf.setFillColor(...colours.fill);
@@ -334,21 +358,35 @@ export function drawReportCardPage(
     }
   };
 
+  let segmentTop = tableTop;
+  const closeSegment = (bottom: number) => {
+    pdf.setDrawColor(...palette.border);
+    pdf.setLineWidth(0.25);
+    pdf.roundedRect(left, segmentTop, width, bottom - segmentTop, 2.5, 2.5, "D");
+  };
+  drawTableHeader(tableTop);
   let y = tableTop + headerHeight;
   data.results.forEach((result, index) => {
-    if (index % 2 === 1) {
-      pdf.setFillColor(...palette.tint);
-      pdf.rect(left + 0.3, y, width - 0.6, rowHeight, "F");
+    const lines = rowComments[index];
+    const rowH = Math.max(baseRow, 2.8 + lines.length * SUBJECT_LINE);
+    if (y + rowH + averageRowHeight > PAGE_BOTTOM && index > 0) {
+      closeSegment(y);
+      y = startPage();
+      segmentTop = y;
+      drawTableHeader(y);
+      y += headerHeight;
     }
+    pdf.setFillColor(...(index % 2 === 1 ? palette.tint : palette.paper));
+    pdf.rect(left + 0.3, y, width - 0.6, rowH, "F");
     pdf.setDrawColor(...palette.border);
     pdf.setLineWidth(0.15);
-    pdf.line(left + 0.3, y + rowHeight, right - 0.3, y + rowHeight);
-    const mid = y + rowHeight / 2;
+    pdf.line(left + 0.3, y + rowH, right - 0.3, y + rowH);
+    const mid = y + rowH / 2;
     const base = mid + 1.1;
     pdf.setTextColor(...palette.ink);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(8.5);
-    pdf.text((pdf.splitTextToSize(result.subject, 60) as string[])[0], col.subject, base);
+    pdf.text((pdf.splitTextToSize(result.subject, 46) as string[])[0], col.subject, base);
     pdf.setFont("helvetica", "normal");
     pdf.setTextColor(...palette.muted);
     pdf.text(String(result.marks), col.outOf, base, { align: "right" });
@@ -368,12 +406,13 @@ export function drawReportCardPage(
       pdf.text(`${result.percentage.toFixed(2)}%`, col.pct, base);
       drawChip(result.grade, col.grade, mid);
     }
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(7.5);
-    pdf.setTextColor(...palette.muted);
-    const comment = result.comment || (result.absent ? "Did not sit this paper" : "");
-    if (comment) pdf.text(clipLines(pdf.splitTextToSize(comment, right - col.comment - 2) as string[], 1), col.comment, base);
-    y += rowHeight;
+    if (lines.length) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(...palette.muted);
+      pdf.text(lines, col.comment, y + (rowH - lines.length * SUBJECT_LINE) / 2 + 2.4);
+    }
+    y += rowH;
   });
 
   // Average row
@@ -397,16 +436,12 @@ export function drawReportCardPage(
   pdf.setFontSize(8);
   pdf.text(calculateGrade(data.average).meaning, col.comment, avgBase);
   y += averageRowHeight;
+  closeSegment(y);
 
-  /* ---------- Comments ---------- */
+  /* ---------- Comments (every line is printed; the boxes grow to fit) ---------- */
   y += 4;
-  const gap = 4;
-  const commentW = (width - gap) / 2;
-  const commentH = 25;
-  [
-    { label: "TEACHER'S COMMENT", text: data.teacherComment, name: data.teacherName, role: "Class teacher", tinted: false },
-    { label: "PRINCIPAL'S OVERALL COMMENT", text: data.principalComment || "Awaiting principal review.", name: data.principalName, role: "Principal", tinted: true },
-  ].forEach((item, index) => {
+  if (y + commentH > PAGE_BOTTOM) y = startPage();
+  commentItems.forEach((item, index) => {
     const x = left + index * (commentW + gap);
     pdf.setDrawColor(...(item.tinted ? palette.pink : palette.border));
     pdf.setLineWidth(item.tinted ? 0.2 : 0.25);
@@ -416,7 +451,7 @@ export function drawReportCardPage(
     pdf.setFont("times", "italic");
     pdf.setFontSize(8.5);
     pdf.setTextColor(...palette.ink);
-    pdf.text(clipLines(pdf.splitTextToSize(item.text || "—", commentW - 9) as string[], 3), x + 4.5, y + 11.5);
+    pdf.text(commentLines[index], x + 4.5, y + 11.5);
     if (item.name) {
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(6.5);
@@ -427,12 +462,11 @@ export function drawReportCardPage(
   y += commentH + 3;
 
   /* ---------- Attendance ---------- */
-  const attendanceH = 26;
+  if (y + attendanceH > PAGE_BOTTOM) y = startPage();
   pdf.setDrawColor(...palette.border);
   pdf.setLineWidth(0.25);
   pdf.setFillColor(...palette.paper);
   pdf.roundedRect(left, y, width, attendanceH, 2.5, 2.5, "FD");
-  const a = data.attendance;
   caption("ATTENDANCE", left + 5, y + 6);
   pdf.setFont("times", "bold");
   pdf.setFontSize(12.5);
@@ -459,8 +493,7 @@ export function drawReportCardPage(
   pdf.setFontSize(6.5);
   pdf.setTextColor(...palette.muted);
   pdf.text(`${a.calendarLabel} through ${a.throughDate} · ${a.schoolDays} school days`, barX, y + 21);
-  const absentText = a.absentDates.length ? `Unexcused absence dates: ${a.absentDates.join(", ")}` : "Unexcused absence dates: none recorded";
-  pdf.text(clipLines(pdf.splitTextToSize(absentText, width - 10) as string[], 1), barX, y + 24.2);
+  pdf.text(absentLines, barX, y + 24.2);
 
   const absentX = left + 96;
   caption("ABSENT", absentX, y + 6);
@@ -483,9 +516,14 @@ export function drawReportCardPage(
   pdf.setFontSize(6.5);
   pdf.setTextColor(...palette.muted);
   pdf.text(`${a.sickBay ?? 0} sick bay · ${a.suspended ?? 0} suspended`, otherX, y + 16.5);
+  y += attendanceH + 3;
 
   /* ---------- Signatures ---------- */
-  const signY = 263;
+  let signY = Math.max(y + 13, 256);
+  if (signY + 9 > FOOTER_TOP) {
+    y = startPage();
+    signY = y + 16;
+  }
   const signW = (width - 16) / 2;
   [
     { role: "CLASS TEACHER", name: data.teacherName, image: teacherSignature },
