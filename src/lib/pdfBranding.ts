@@ -2,7 +2,30 @@ import type jsPDF from "jspdf";
 import logo from "/able-god-college-logo.png";
 import { schoolContact } from "@/lib/schoolContact";
 
-type RGB = readonly [number, number, number];
+export type RGB = readonly [number, number, number];
+
+const mix = (from: RGB, to: RGB, t: number): [number, number, number] => [
+  Math.round(from[0] + (to[0] - from[0]) * t),
+  Math.round(from[1] + (to[1] - from[1]) * t),
+  Math.round(from[2] + (to[2] - from[2]) * t),
+];
+
+/**
+ * jsPDF has no gradients, so a band is drawn as thin strips. The first `solidShare` of the width stays
+ * the `from` colour and the remainder blends into `to`, like the on-screen report card header.
+ */
+export function fillGradient(doc: jsPDF, x: number, y: number, width: number, height: number, from: RGB, to: RGB, solidShare = 0, steps = 64) {
+  doc.setFillColor(...from);
+  doc.rect(x, y, width * solidShare + 0.2, height, "F");
+  const blendWidth = width * (1 - solidShare);
+  const strip = blendWidth / steps;
+  for (let i = 0; i < steps; i += 1) {
+    doc.setFillColor(...mix(from, to, (i + 0.5) / steps));
+    doc.rect(x + width * solidShare + i * strip, y, strip + 0.25, height, "F");
+  }
+}
+
+export const GOLD: RGB = [240, 180, 41];
 
 export function getReportPalette() {
   const styles = getComputedStyle(document.documentElement);
@@ -46,10 +69,9 @@ export function drawSchoolLetterhead(doc: jsPDF, logoDataUrl: string | null, tit
   const right = pageWidth - 14;
   const palette = getReportPalette();
 
-  doc.setFillColor(...palette.navy);
-  doc.rect(0, 0, pageWidth, 37, "F");
+  fillGradient(doc, 0, 0, pageWidth, 37, palette.navy, palette.pink, 0.38);
   doc.setFillColor(...palette.paper);
-  doc.roundedRect(14, 6, 20, 20, 2, 2, "F");
+  doc.roundedRect(14, 6, 20, 20, 3, 3, "F");
   if (logoDataUrl) doc.addImage(logoDataUrl, "PNG", 16, 8, 16, 16);
 
   doc.setTextColor(255, 255, 255);
@@ -58,8 +80,8 @@ export function drawSchoolLetterhead(doc: jsPDF, logoDataUrl: string | null, tit
   doc.text(schoolContact.name, 39, 14);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(6.5);
-  doc.setTextColor(232, 226, 241);
-  doc.text("B'EZrat Hashem".toUpperCase(), 39, 20);
+  doc.setTextColor(...GOLD);
+  doc.text("B'EZRAT HESHAM", 39, 20);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(5.8);
@@ -78,6 +100,14 @@ export function drawSchoolLetterhead(doc: jsPDF, logoDataUrl: string | null, tit
   doc.setFontSize(7.5);
   doc.text(subtitle, pageWidth / 2, 34, { align: "center", maxWidth: pageWidth - 28 });
 
-  doc.setFillColor(...palette.pink);
-  doc.rect(0, 37, pageWidth, 1.4, "F");
+  drawAccentStripe(doc, 37, 1.4);
+}
+
+/** The pink and gold rule under the letterhead. */
+export function drawAccentStripe(doc: jsPDF, y: number, height: number) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  doc.setFillColor(...getReportPalette().pink);
+  doc.rect(0, y, pageWidth * 0.65, height, "F");
+  doc.setFillColor(...GOLD);
+  doc.rect(pageWidth * 0.65, y, pageWidth * 0.35, height, "F");
 }

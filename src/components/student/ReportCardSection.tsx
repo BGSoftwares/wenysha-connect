@@ -181,6 +181,10 @@ const ReportCardSection = ({ studentId, adminPrintReport, student: studentOverri
         positionLabel: `Position in ${positionClasses}`,
         teacherComment,
         principalComment,
+        teacherName: reportReview?.class_teacher_name,
+        principalName: reportReview?.principal_name,
+        teacherSignatureUrl: reportReview?.class_teacher_signature_url,
+        principalSignatureUrl: reportReview?.principal_signature_url,
         attendance: publishedAttendance,
         results: results.map(result => ({
           ...result,

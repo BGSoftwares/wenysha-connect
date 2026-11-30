@@ -2,7 +2,9 @@ import type jsPDF from "jspdf";
 import { loadJsPdf } from "@/lib/loadJsPdf";
 import { formatLocalDateKey } from "@/lib/zimbabweSchoolCalendar";
 import { qrMatrix } from "@/lib/qrCode";
-import { drawSchoolLetterhead, getReportPalette, loadSchoolLogoDataUrl } from "@/lib/pdfBranding";
+import { drawAccentStripe, fillGradient, getReportPalette, GOLD, loadSchoolLogoDataUrl } from "@/lib/pdfBranding";
+import { schoolContact } from "@/lib/schoolContact";
+import { calculateGrade } from "@/lib/grading";
 
 export interface ReportCardPdfData {
   studentName: string;
@@ -81,6 +83,11 @@ export interface StudentReportCardPdfData {
   qrUrl?: string;
   teacherComment: string;
   principalComment: string;
+  teacherName?: string | null;
+  principalName?: string | null;
+  /** Uploaded signature images (URLs); drawn above the signature lines when they can be fetched. */
+  teacherSignatureUrl?: string | null;
+  principalSignatureUrl?: string | null;
   attendance: {
     totalDays: number;
     schoolDays: number;
@@ -99,189 +106,438 @@ export interface StudentReportCardPdfData {
   results: Array<{ subject: string; marks: number; scored: number; absent?: boolean; percentage: number; grade: string; comment: string }>;
 }
 
+const GRADE_CHIP: Record<string, { fill: [number, number, number]; text: [number, number, number] }> = {
+  A: { fill: [209, 250, 229], text: [4, 120, 87] },
+  B: { fill: [224, 242, 254], text: [3, 105, 161] },
+  C: { fill: [207, 250, 254], text: [21, 94, 117] },
+  D: { fill: [254, 243, 199], text: [146, 64, 14] },
+  E: { fill: [255, 237, 213], text: [154, 52, 18] },
+  U: { fill: [254, 226, 226], text: [185, 28, 28] },
+};
+const ATTENDANCE_COLOURS: Record<"present" | "late" | "excused" | "absent", [number, number, number]> = {
+  present: [16, 185, 129], late: [251, 191, 36], excused: [56, 189, 248], absent: [244, 63, 94],
+};
+
+/** Fetches a signature image as a data URL so it can be drawn into the PDF; a failure just leaves the line blank. */
+const loadImageDataUrl = async (url?: string | null): Promise<string | null> => {
+  if (!url) return null;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+};
+
+const clipLines = (lines: string[], max: number) => {
+  if (lines.length <= max) return lines;
+  const visible = lines.slice(0, max);
+  visible[max - 1] = `${visible[max - 1].replace(/\s+\S*$/, "").slice(0, -1)}…`;
+  return visible;
+};
+
 export const exportReportCardPdf = async (data: StudentReportCardPdfData) => {
   const JsPdf = await loadJsPdf();
   const pdf = new JsPdf("p", "mm", "a4");
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const left = 14;
-  const right = pageWidth - left;
-  const width = right - left;
-  const palette = getReportPalette();
-
-  const schoolLogo = await loadSchoolLogoDataUrl();
-  drawSchoolLetterhead(pdf, schoolLogo, data.reportHeading, `${data.reportPeriod} · ${data.examName}`);
-
-  pdf.setTextColor(...palette.ink);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(10);
-  pdf.text("Student", left, 44);
-  pdf.text("Student ID", 112, 44);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(10);
-  pdf.text(pdf.splitTextToSize(data.studentName, 85)[0], left, 50);
-  pdf.text(data.studentId || "—", 112, 50);
-  pdf.setFont("helvetica", "bold");
-  pdf.text("Class", left, 59);
-  pdf.text("Term", 112, 59);
-  pdf.setFont("helvetica", "normal");
-  pdf.text(data.className || "—", left, 65);
-  pdf.text(data.termLabel, 112, 65, { maxWidth: 82 });
-  pdf.setDrawColor(...palette.border);
-  pdf.line(left, 70, right, 70);
-
-  const summaryY = 75;
-  const summaryWidth = width / 4;
-  const summary = [
-    ["AVERAGE", `${data.average.toFixed(2)}%`],
-    ["GRADE", data.overallGrade],
-    ["PASSED", `${data.passed} / ${data.totalSubjects}`],
-    [data.positionLabel ? data.positionLabel.toUpperCase() : "CLASS POSITION", data.classPosition],
-  ];
-  summary.forEach(([label, value], index) => {
-    const x = left + index * summaryWidth;
-    pdf.setFillColor(...(index === 0 ? palette.navy : palette.tint));
-    pdf.roundedRect(x, summaryY, summaryWidth - 1.5, 18, 2, 2, "F");
-    pdf.setTextColor(...(index === 0 ? palette.paper : palette.muted));
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(7.5);
-    pdf.text(label, x + 3, summaryY + 6);
-    pdf.setTextColor(...(index === 0 ? palette.paper : palette.navy));
-    pdf.setFontSize(10);
-    pdf.text(pdf.splitTextToSize(value, summaryWidth - 6)[0], x + 3, summaryY + 13);
-  });
-
-  const tableTop = 101;
-  const headerHeight = 9;
-  const reserve = data.teacherComment || data.principalComment ? 45 : 28;
-  const availableRowsHeight = pageHeight - 15 - tableTop - headerHeight - reserve;
-  const rowHeight = data.results.length
-    ? Math.max(5.5, Math.min(9, availableRowsHeight / data.results.length))
-    : 9;
-  pdf.setFillColor(...palette.navy);
-  pdf.rect(left, tableTop, width, headerHeight, "F");
-  pdf.setTextColor(...palette.paper);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(8.5);
-  pdf.text("Subject", left + 3, tableTop + 6);
-  pdf.text("Score", 88, tableTop + 6, { align: "right" });
-  pdf.text("Out of", 108, tableTop + 6, { align: "right" });
-  pdf.text("Percentage", 135, tableTop + 6, { align: "right" });
-  pdf.text("Grade", 154, tableTop + 6, { align: "right" });
-  pdf.text("Subject comment", 158, tableTop + 6);
-
-  let y = tableTop + headerHeight;
-  data.results.forEach((result, index) => {
-    const commentLines = pdf.splitTextToSize(result.comment || "", right - 161);
-    const currentRowHeight = Math.max(rowHeight, Math.min(13, 3 + commentLines.length * 3.2));
-    if (index % 2 === 1) {
-      pdf.setFillColor(...palette.tint);
-      pdf.rect(left, y, width, currentRowHeight, "F");
-    }
-    pdf.setDrawColor(...palette.border);
-    pdf.line(left, y + currentRowHeight, right, y + currentRowHeight);
-    pdf.setTextColor(...palette.ink);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(9);
-    const baseline = y + Math.min(currentRowHeight - 1.5, 4.4);
-    pdf.text(pdf.splitTextToSize(result.subject, 50)[0], left + 3, baseline);
-    pdf.text(result.absent ? "ABS" : String(Math.round(result.scored * 100) / 100), 88, baseline, { align: "right" });
-    pdf.text(String(result.marks), 108, baseline, { align: "right" });
-    pdf.text(result.absent ? "—" : `${result.percentage.toFixed(1)}%`, 135, baseline, { align: "right" });
-    pdf.setFont("helvetica", "bold");
-    pdf.text(result.grade, 154, baseline, { align: "right" });
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(7.5);
-    if (commentLines.length) {
-      const maxCommentLines = Math.max(1, Math.floor((currentRowHeight - 2) / 3.2));
-      const visibleCommentLines = commentLines.slice(0, maxCommentLines);
-      if (commentLines.length > maxCommentLines) {
-        visibleCommentLines[maxCommentLines - 1] = `${visibleCommentLines[maxCommentLines - 1].slice(0, -3)}...`;
-      }
-      pdf.text(visibleCommentLines, 158, baseline);
-    }
-    y += currentRowHeight;
-  });
-
-  y += 8;
-  pdf.setTextColor(...palette.navy);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(10);
-  if (!data.positionLabel) pdf.text(`Level position: ${data.levelPosition}`, left, y);
-  y += 6;
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(8);
-  const attendanceLines = pdf.splitTextToSize(
-    `${data.attendance.calendarLabel} through ${data.attendance.throughDate}: ${data.attendance.totalDays} marked days · ${data.attendance.present} present · ${data.attendance.absent} unexcused absent · ${data.attendance.excused ?? 0} excused · ${data.attendance.late} late · ${data.attendance.sickBay ?? 0} sick bay · ${data.attendance.suspended ?? 0} suspended · ${data.attendance.unrecorded} unmarked of ${data.attendance.schoolDays} scheduled school days`,
-    width,
-  );
-  pdf.text(attendanceLines, left, y);
-  y += attendanceLines.length * 4 + 3;
-  const absentDatesText = data.attendance.absentDates.length
-    ? `Absent dates: ${data.attendance.absentDates.join(", ")}`
-    : "Absent dates: none recorded";
-  const absentDateLines = pdf.splitTextToSize(absentDatesText, width);
-  if (y + absentDateLines.length * 4 > pageHeight - 20) {
-    pdf.addPage();
-    y = 20;
-  }
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(8);
-  pdf.text(absentDateLines, left, y);
-  y += absentDateLines.length * 4 + 4;
-
-  const comments = [
-    ["CLASS TEACHER'S COMMENT", data.teacherComment],
-    ["PRINCIPAL'S COMMENT", data.principalComment],
-  ].filter((item) => item[1]);
-  if (comments.length && y < pageHeight - 39) {
-    const gap = 5;
-    const columnWidth = (width - gap) / comments.length;
-    comments.forEach(([label, comment], index) => {
-      const x = left + index * (columnWidth + gap);
-      const lines = pdf.splitTextToSize(comment, columnWidth - 8);
-      const boxHeight = Math.max(18, Math.min(38, 10 + lines.length * 4.2));
-      pdf.setDrawColor(...palette.border);
-      pdf.setFillColor(...palette.tint);
-      pdf.roundedRect(x, y, columnWidth, boxHeight, 2, 2, "FD");
-      pdf.setFillColor(...palette.pink);
-      pdf.rect(x, y + 2, 0.6, boxHeight - 4, "F");
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(7.5);
-      pdf.setTextColor(...palette.muted);
-      pdf.text(label, x + 4, y + 6);
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(9);
-      pdf.setTextColor(...palette.ink);
-      pdf.text(lines.slice(0, 5), x + 4, y + 12);
-    });
-  }
-
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(8);
-  pdf.setTextColor(...palette.muted);
-  pdf.text(`Issued ${data.issuedDate} · Available in the student portal`, left, pageHeight - 9);
-
-  const qr = data.qrUrl ? qrMatrix(data.qrUrl) : null;
-  if (qr) {
-    const quiet = 2;
-    const modules = qr.length + quiet * 2;
-    const side = 22;
-    const unit = side / modules;
-    const qrLeft = right - side;
-    const qrTop = pageHeight - 12 - side;
-    pdf.setFillColor(255, 255, 255);
-    pdf.rect(qrLeft, qrTop, side, side, "F");
-    pdf.setFillColor(11, 27, 58);
-    qr.forEach((row, r) => row.forEach((dark, c) => {
-      if (dark) pdf.rect(qrLeft + (c + quiet) * unit, qrTop + (r + quiet) * unit, unit + 0.02, unit + 0.02, "F");
-    }));
-    pdf.text("Scan to open this report in the portal", qrLeft + side, pageHeight - 9, { align: "right" });
-  }
-
+  const [schoolLogo, teacherSignature, principalSignature] = await Promise.all([
+    loadSchoolLogoDataUrl(),
+    loadImageDataUrl(data.teacherSignatureUrl),
+    loadImageDataUrl(data.principalSignatureUrl),
+  ]);
+  drawReportCardPage(pdf, data, getReportPalette(), schoolLogo, teacherSignature, principalSignature);
   const safeName = data.studentName.trim().replace(/[^a-z0-9-_]+/gi, "_") || "Student";
   pdf.save(`Report_Card_${safeName}_${formatLocalDateKey(new Date())}.pdf`);
 };
+
+/** Draws the report card in the same style as the on-screen card. Separate from the download so it can be tested. */
+export function drawReportCardPage(
+  pdf: jsPDF,
+  data: StudentReportCardPdfData,
+  palette: ReturnType<typeof getReportPalette>,
+  schoolLogo: string | null,
+  teacherSignature: string | null,
+  principalSignature: string | null,
+) {
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const left = 12;
+  const right = pageWidth - left;
+  const width = right - left;
+
+  // Soft pink page, like the on-screen card.
+  pdf.setFillColor(...palette.tint);
+  pdf.rect(0, 0, pageWidth, pageHeight, "F");
+
+  /* ---------- Header ---------- */
+  fillGradient(pdf, 0, 0, pageWidth, 36, palette.navy, palette.pink, 0.38);
+  pdf.setFillColor(...palette.paper);
+  pdf.roundedRect(left, 7, 22, 22, 3.5, 3.5, "F");
+  if (schoolLogo) pdf.addImage(schoolLogo, "PNG", left + 2, 9, 18, 18);
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(23);
+  pdf.text(schoolContact.name, left + 28, 19);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(7);
+  pdf.setTextColor(...GOLD);
+  pdf.text("B'EZRAT HESHAM", left + 28, 25.5);
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFontSize(6);
+  pdf.text("CONTACT", right, 11, { align: "right" });
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7);
+  pdf.text(schoolContact.phones.map((phone) => phone.label).join(" / "), right, 16, { align: "right", maxWidth: 80 });
+  pdf.text(schoolContact.address, right, 21, { align: "right", maxWidth: 80 });
+  drawAccentStripe(pdf, 36, 1.3);
+
+  /* ---------- Title row ---------- */
+  pdf.setTextColor(...palette.navy);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(13);
+  const title = "STUDENT ONLINE REPORT CARD";
+  pdf.text(title, left, 48);
+  const issued = `Issued ${data.issuedDate}`;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(8);
+  const issuedWidth = pdf.getTextWidth(issued);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(13);
+  const titleEnd = left + pdf.getTextWidth(title) + 4;
+  pdf.setDrawColor(...palette.border);
+  pdf.setLineWidth(0.3);
+  pdf.line(titleEnd, 47, right - issuedWidth - 4, 47);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(8);
+  pdf.setTextColor(...palette.muted);
+  pdf.text(issued, right, 48, { align: "right" });
+
+  /* ---------- Learner card, average tile, passed + position ---------- */
+  const cardsY = 53;
+  const cardH = 32;
+  pdf.setDrawColor(...palette.border);
+  pdf.setFillColor(...palette.paper);
+  pdf.roundedRect(left, cardsY, 88, cardH, 2.5, 2.5, "FD");
+  pdf.setFillColor(...palette.pink);
+  pdf.rect(left, cardsY + 1.5, 1.1, cardH - 3, "F");
+  const caption = (text: string, x: number, y: number) => {
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(6);
+    pdf.setTextColor(...palette.muted);
+    pdf.text(text, x, y);
+  };
+  caption("LEARNER", left + 6, cardsY + 6);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(14.5);
+  pdf.setTextColor(...palette.navy);
+  pdf.text((pdf.splitTextToSize(data.studentName, 78) as string[])[0], left + 6, cardsY + 13);
+  caption("CLASS", left + 6, cardsY + 19);
+  caption("EXAMINATION", left + 30, cardsY + 19);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(9);
+  pdf.setTextColor(...palette.ink);
+  pdf.text((pdf.splitTextToSize(data.className || "—", 22) as string[])[0], left + 6, cardsY + 24);
+  pdf.text((pdf.splitTextToSize(data.examName, 54) as string[])[0], left + 30, cardsY + 24);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(...palette.muted);
+  pdf.text((pdf.splitTextToSize(`${data.reportPeriod}${data.studentId ? ` · ${data.studentId}` : ""}`, 78) as string[])[0], left + 6, cardsY + 29.5);
+
+  const tileX = left + 91;
+  fillGradient(pdf, tileX, cardsY, 46, cardH, palette.navy, palette.pink, 0.2);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(6);
+  pdf.setTextColor(225, 225, 240);
+  pdf.text("AVERAGE", tileX + 5, cardsY + 10);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(20);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text(`${data.average.toFixed(2)}%`, tileX + 5, cardsY + 20);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(225, 225, 240);
+  pdf.text(`Overall grade ${data.overallGrade}`, tileX + 5, cardsY + 27);
+
+  const statX = tileX + 49;
+  const statW = right - statX;
+  const stat = (y: number, label: string, value: string, note: string) => {
+    pdf.setDrawColor(...palette.border);
+    pdf.setFillColor(...palette.paper);
+    pdf.roundedRect(statX, y, statW, 15, 2, 2, "FD");
+    caption(label, statX + 4, y + 5);
+    pdf.setFont("times", "bold");
+    pdf.setFontSize(11.5);
+    pdf.setTextColor(...palette.navy);
+    pdf.text((pdf.splitTextToSize(value, statW - 7) as string[])[0], statX + 4, y + 10.5);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(6);
+    pdf.setTextColor(...palette.muted);
+    pdf.text((pdf.splitTextToSize(note, statW - 7) as string[])[0], statX + 4, y + 13.6);
+  };
+  stat(cardsY, "PASSED", `${data.passed} / ${data.totalSubjects}`, "subjects");
+  stat(cardsY + 17, "POSITION", data.classPosition, data.positionLabel ?? `Level: ${data.levelPosition}`);
+
+  /* ---------- Results table ---------- */
+  const tableTop = 91;
+  const headerHeight = 8;
+  const averageRowHeight = 7.5;
+  const afterTable = 4 + 25 + 3 + 26; // comments + attendance blocks beneath the table
+  const tableBottomLimit = 252 - afterTable;
+  const rowsAvailable = tableBottomLimit - tableTop - headerHeight - averageRowHeight;
+  const rowHeight = data.results.length ? Math.max(5.2, Math.min(8.2, rowsAvailable / data.results.length)) : 8;
+  const col = { subject: left + 4, outOf: 82, score: 98, bar: 104, barW: 26, pct: 134, grade: 158, comment: 166 };
+
+  pdf.setFillColor(...palette.paper);
+  pdf.setDrawColor(...palette.border);
+  const tableHeight = headerHeight + rowHeight * Math.max(data.results.length, 1) + averageRowHeight;
+  pdf.roundedRect(left, tableTop, width, tableHeight, 2.5, 2.5, "FD");
+  pdf.setFillColor(...palette.navy);
+  pdf.roundedRect(left, tableTop, width, headerHeight, 2.5, 2.5, "F");
+  pdf.rect(left, tableTop + headerHeight - 3, width, 3, "F");
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(6.5);
+  const headY = tableTop + 5.2;
+  pdf.text("SUBJECT", col.subject, headY);
+  pdf.text("OUT OF", col.outOf, headY, { align: "right" });
+  pdf.text("SCORE", col.score, headY, { align: "right" });
+  pdf.text("PERCENTAGE", col.bar, headY);
+  pdf.text("GRADE", col.grade, headY, { align: "center" });
+  pdf.text("COMMENT", col.comment, headY);
+
+  const drawChip = (grade: string, cx: number, cy: number) => {
+    const colours = GRADE_CHIP[grade] ?? { fill: palette.tint as unknown as [number, number, number], text: palette.navy as unknown as [number, number, number] };
+    pdf.setFillColor(...colours.fill);
+    pdf.circle(cx, cy, 2.5, "F");
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(7);
+    pdf.setTextColor(...colours.text);
+    pdf.text(grade, cx, cy + 0.9, { align: "center" });
+  };
+  const drawBar = (x: number, y: number, percentage: number, solid = false) => {
+    pdf.setFillColor(226, 228, 240);
+    pdf.roundedRect(x, y - 0.8, col.barW, 1.6, 0.8, 0.8, "F");
+    const filled = Math.max(0, Math.min(100, percentage)) / 100 * col.barW;
+    if (filled > 0.5) {
+      if (solid) {
+        pdf.setFillColor(...palette.pink);
+        pdf.roundedRect(x, y - 0.8, filled, 1.6, 0.8, 0.8, "F");
+      } else {
+        fillGradient(pdf, x, y - 0.8, filled, 1.6, palette.navy, palette.pink, 0, 16);
+      }
+    }
+  };
+
+  let y = tableTop + headerHeight;
+  data.results.forEach((result, index) => {
+    if (index % 2 === 1) {
+      pdf.setFillColor(...palette.tint);
+      pdf.rect(left + 0.3, y, width - 0.6, rowHeight, "F");
+    }
+    pdf.setDrawColor(...palette.border);
+    pdf.setLineWidth(0.15);
+    pdf.line(left + 0.3, y + rowHeight, right - 0.3, y + rowHeight);
+    const mid = y + rowHeight / 2;
+    const base = mid + 1.1;
+    pdf.setTextColor(...palette.ink);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8.5);
+    pdf.text((pdf.splitTextToSize(result.subject, 60) as string[])[0], col.subject, base);
+    pdf.setFont("helvetica", "normal");
+    pdf.setTextColor(...palette.muted);
+    pdf.text(String(result.marks), col.outOf, base, { align: "right" });
+    pdf.setFont("helvetica", "bold");
+    pdf.setTextColor(...palette.ink);
+    pdf.text(result.absent ? "ABS" : (Math.round(result.scored * 100) / 100).toFixed(2), col.score, base, { align: "right" });
+    if (result.absent) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setTextColor(...palette.muted);
+      pdf.text("—", col.bar, base);
+      pdf.text("—", col.grade, base, { align: "center" });
+    } else {
+      drawBar(col.bar, mid, result.percentage);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(...palette.muted);
+      pdf.text(`${result.percentage.toFixed(2)}%`, col.pct, base);
+      drawChip(result.grade, col.grade, mid);
+    }
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(7.5);
+    pdf.setTextColor(...palette.muted);
+    const comment = result.comment || (result.absent ? "Did not sit this paper" : "");
+    if (comment) pdf.text(clipLines(pdf.splitTextToSize(comment, right - col.comment - 2) as string[], 1), col.comment, base);
+    y += rowHeight;
+  });
+
+  // Average row
+  pdf.setFillColor(...palette.tint);
+  pdf.rect(left + 0.3, y, width - 0.6, averageRowHeight - 0.3, "F");
+  pdf.setDrawColor(...palette.pink);
+  pdf.setLineWidth(0.5);
+  pdf.line(left + 0.3, y, right - 0.3, y);
+  const avgMid = y + averageRowHeight / 2;
+  const avgBase = avgMid + 1.1;
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(8.5);
+  pdf.setTextColor(...palette.navy);
+  pdf.text("Average", col.subject, avgBase);
+  pdf.text("–", col.outOf, avgBase, { align: "right" });
+  pdf.text(data.average.toFixed(2), col.score, avgBase, { align: "right" });
+  drawBar(col.bar, avgMid, data.average, true);
+  pdf.setFontSize(7.5);
+  pdf.text(`${data.average.toFixed(2)}%`, col.pct, avgBase);
+  drawChip(data.overallGrade, col.grade, avgMid);
+  pdf.setFontSize(8);
+  pdf.text(calculateGrade(data.average).meaning, col.comment, avgBase);
+  y += averageRowHeight;
+
+  /* ---------- Comments ---------- */
+  y += 4;
+  const gap = 4;
+  const commentW = (width - gap) / 2;
+  const commentH = 25;
+  [
+    { label: "TEACHER'S COMMENT", text: data.teacherComment, name: data.teacherName, role: "Class teacher", tinted: false },
+    { label: "PRINCIPAL'S OVERALL COMMENT", text: data.principalComment || "Awaiting principal review.", name: data.principalName, role: "Principal", tinted: true },
+  ].forEach((item, index) => {
+    const x = left + index * (commentW + gap);
+    pdf.setDrawColor(...(item.tinted ? palette.pink : palette.border));
+    pdf.setLineWidth(item.tinted ? 0.2 : 0.25);
+    pdf.setFillColor(...(item.tinted ? ([253, 232, 243] as [number, number, number]) : palette.paper));
+    pdf.roundedRect(x, y, commentW, commentH, 2.5, 2.5, "FD");
+    caption(item.label, x + 4.5, y + 6);
+    pdf.setFont("times", "italic");
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(...palette.ink);
+    pdf.text(clipLines(pdf.splitTextToSize(item.text || "—", commentW - 9) as string[], 3), x + 4.5, y + 11.5);
+    if (item.name) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...palette.muted);
+      pdf.text(`${item.role} · ${item.name}`, x + 4.5, y + commentH - 3);
+    }
+  });
+  y += commentH + 3;
+
+  /* ---------- Attendance ---------- */
+  const attendanceH = 26;
+  pdf.setDrawColor(...palette.border);
+  pdf.setLineWidth(0.25);
+  pdf.setFillColor(...palette.paper);
+  pdf.roundedRect(left, y, width, attendanceH, 2.5, 2.5, "FD");
+  const a = data.attendance;
+  caption("ATTENDANCE", left + 5, y + 6);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(12.5);
+  pdf.setTextColor(...palette.navy);
+  pdf.text(`${a.present} / ${a.totalDays} days`, left + 5, y + 12.5);
+  const barX = left + 5;
+  const barW = 74;
+  const barY = y + 15.5;
+  pdf.setFillColor(226, 228, 240);
+  pdf.roundedRect(barX, barY, barW, 1.8, 0.9, 0.9, "F");
+  const segmentTotal = Math.max(a.present + a.late + (a.excused ?? 0) + a.absent, 0);
+  if (segmentTotal > 0) {
+    let segmentX = barX;
+    (["present", "late", "excused", "absent"] as const).forEach((key) => {
+      const count = key === "excused" ? (a.excused ?? 0) : a[key];
+      const segmentW = (count / segmentTotal) * barW;
+      if (segmentW <= 0) return;
+      pdf.setFillColor(...ATTENDANCE_COLOURS[key]);
+      pdf.rect(segmentX, barY, segmentW, 1.8, "F");
+      segmentX += segmentW;
+    });
+  }
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(6.5);
+  pdf.setTextColor(...palette.muted);
+  pdf.text(`${a.calendarLabel} through ${a.throughDate} · ${a.schoolDays} school days`, barX, y + 21);
+  const absentText = a.absentDates.length ? `Unexcused absence dates: ${a.absentDates.join(", ")}` : "Unexcused absence dates: none recorded";
+  pdf.text(clipLines(pdf.splitTextToSize(absentText, width - 10) as string[], 1), barX, y + 24.2);
+
+  const absentX = left + 96;
+  caption("ABSENT", absentX, y + 6);
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(12.5);
+  pdf.setTextColor(...palette.navy);
+  pdf.text(`${a.absent} ${a.absent === 1 ? "day" : "days"}`, absentX, y + 12.5);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(6.5);
+  pdf.setTextColor(...palette.muted);
+  pdf.text(`${a.excused ?? 0} excused · ${a.late} late`, absentX, y + 16.5);
+
+  const otherX = left + 138;
+  caption("OTHER", otherX, y + 6);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(9);
+  pdf.setTextColor(...palette.ink);
+  pdf.text(`${a.unrecorded} unmarked`, otherX, y + 12.5);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(6.5);
+  pdf.setTextColor(...palette.muted);
+  pdf.text(`${a.sickBay ?? 0} sick bay · ${a.suspended ?? 0} suspended`, otherX, y + 16.5);
+
+  /* ---------- Signatures ---------- */
+  const signY = 263;
+  const signW = (width - 16) / 2;
+  [
+    { role: "CLASS TEACHER", name: data.teacherName, image: teacherSignature },
+    { role: "PRINCIPAL", name: data.principalName, image: principalSignature },
+  ].forEach((item, index) => {
+    const x = left + index * (signW + 16);
+    if (item.image) {
+      try {
+        pdf.addImage(item.image, item.image.startsWith("data:image/jpeg") ? "JPEG" : "PNG", x, signY - 11, 32, 10.5);
+      } catch {
+        // an unreadable signature just leaves the line blank
+      }
+    }
+    pdf.setDrawColor(...palette.ink);
+    pdf.setLineWidth(0.25);
+    pdf.line(x, signY, x + signW, signY);
+    caption(item.role, x, signY + 4);
+    if (item.name) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(...palette.ink);
+      pdf.text(item.name, x, signY + 8);
+    }
+  });
+
+  /* ---------- Footer: QR + generated note ---------- */
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(7);
+  pdf.setTextColor(...palette.muted);
+  const qr = data.qrUrl ? qrMatrix(data.qrUrl) : null;
+  let noteX = left;
+  if (qr) {
+    const quiet = 2;
+    const modules = qr.length + quiet * 2;
+    const side = 17;
+    const unit = side / modules;
+    const qrTop = pageHeight - 8 - side;
+    pdf.setFillColor(255, 255, 255);
+    pdf.setDrawColor(...palette.border);
+    pdf.rect(left, qrTop, side, side, "FD");
+    pdf.setFillColor(11, 27, 58);
+    qr.forEach((row, r) => row.forEach((dark, c) => {
+      if (dark) pdf.rect(left + (c + quiet) * unit, qrTop + (r + quiet) * unit, unit + 0.02, unit + 0.02, "F");
+    }));
+    noteX = left + side + 4;
+    pdf.text("This report is electronically generated.", noteX, qrTop + 7);
+    pdf.text("Scan the code to open it in the student's portal account.", noteX, qrTop + 11);
+  } else {
+    pdf.text("This report is electronically generated.", noteX, pageHeight - 9);
+  }
+  pdf.text(`${schoolContact.name} · Masvingo, Zimbabwe`, right, pageHeight - 9, { align: "right" });
+}
 
 export const exportFeeStatementPdf = async (data: FeeStatementPdfData) => {
   const JsPdf = await loadJsPdf();
