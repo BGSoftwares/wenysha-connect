@@ -24,6 +24,28 @@ import schoolAssembly from "@/assets/new-school-media/school-assembly.jpeg";
 import examWishesShirt from "@/assets/new-school-media/exam-wishes-shirt.jpeg";
 import communityCelebration from "@/assets/new-school-media/school-community-celebration.jpeg";
 import novemberExams from "@/assets/new-school-media/november-2026-exams-poster.jpeg";
+import funDay01 from "@/assets/new-school-media/gallery-01.jpg";
+import funDay02 from "@/assets/new-school-media/gallery-02.jpg";
+import funDay03 from "@/assets/new-school-media/gallery-03.jpg";
+import funDay04 from "@/assets/new-school-media/gallery-04.jpg";
+import funDay05 from "@/assets/new-school-media/gallery-05.jpg";
+import funDay06 from "@/assets/new-school-media/gallery-06.jpg";
+import funDay07 from "@/assets/new-school-media/gallery-07.jpg";
+import funDay08 from "@/assets/new-school-media/gallery-08.jpg";
+import funDay09 from "@/assets/new-school-media/gallery-09.jpg";
+import funDay10 from "@/assets/new-school-media/gallery-10.jpg";
+import funDay11 from "@/assets/new-school-media/gallery-11.jpg";
+import funDay12 from "@/assets/new-school-media/gallery-12.jpg";
+import funDay13 from "@/assets/new-school-media/gallery-13.jpg";
+import funDay14 from "@/assets/new-school-media/gallery-14.jpg";
+import funDay15 from "@/assets/new-school-media/gallery-15.jpg";
+import funDay16 from "@/assets/new-school-media/gallery-16.jpg";
+import funDay17 from "@/assets/new-school-media/gallery-17.jpg";
+import funDay18 from "@/assets/new-school-media/gallery-18.jpg";
+import funDay19 from "@/assets/new-school-media/gallery-19.jpg";
+import funDay20 from "@/assets/new-school-media/gallery-20.jpg";
+import funDay21 from "@/assets/new-school-media/gallery-21.jpg";
+import funDay22 from "@/assets/new-school-media/gallery-22.jpg";
 import { Layout } from "@/components/layout/Layout";
 import { Image, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -138,6 +160,138 @@ const galleryItems: GalleryItem[] = [
     title: "November 2026 Exams",
     alt: "Best wishes in your exams, Class of November 2026 poster",
     isPoster: true,
+  },
+  {
+    src: funDay01,
+    category: "School Photos" as const,
+    title: "Sports day smiles",
+    alt: "Able God College learners in football jerseys and hats posing together on the sports field",
+  },
+  {
+    src: funDay02,
+    category: "School Photos" as const,
+    title: "Jersey day crew",
+    alt: "Learners in football jerseys laughing together outdoors at Able God College",
+  },
+  {
+    src: funDay03,
+    category: "School Photos" as const,
+    title: "Fun day moments",
+    alt: "Able God College learners chatting and laughing during the fun day",
+  },
+  {
+    src: funDay04,
+    category: "School Photos" as const,
+    title: "Resting in the shade",
+    alt: "Learners in red jerseys and hats sitting together under an umbrella at sports day",
+  },
+  {
+    src: funDay05,
+    category: "School Photos" as const,
+    title: "Team spirit",
+    alt: "Able God College learners in red football jerseys enjoying sports day",
+  },
+  {
+    src: funDay06,
+    category: "School Photos" as const,
+    title: "Friends at sports day",
+    alt: "Learners and friends seated together outdoors during sports day",
+  },
+  {
+    src: funDay07,
+    category: "School Photos" as const,
+    title: "Sun hats and good friends",
+    alt: "Two Able God College learners in sun hats posing on the school grounds",
+  },
+  {
+    src: funDay08,
+    category: "School Photos" as const,
+    title: "Cheering together",
+    alt: "A large group of learners in jerseys and hats gathered on the sports field",
+  },
+  {
+    src: funDay09,
+    category: "School Photos" as const,
+    title: "Marking progress reports",
+    alt: "Able God College teachers marking progress report books in a classroom",
+  },
+  {
+    src: funDay10,
+    category: "School Photos" as const,
+    title: "Staff at work on reports",
+    alt: "Teachers working through progress report books at their desks",
+  },
+  {
+    src: funDay11,
+    category: "School Photos" as const,
+    title: "Reports in progress",
+    alt: "Able God College staff marking progress reports together around a table",
+  },
+  {
+    src: funDay12,
+    category: "School Photos" as const,
+    title: "Braai day on the grill",
+    alt: "Staff grilling pork chops on an open braai beside the pink wall at Able God College",
+  },
+  {
+    src: funDay13,
+    category: "School Photos" as const,
+    title: "Tending the braai",
+    alt: "A staff member in an Able God College Best Wishes T-shirt turning meat on the grill while a colleague serves",
+  },
+  {
+    src: funDay14,
+    category: "School Photos" as const,
+    title: "Meat on the braai",
+    alt: "Staff in football jerseys placing fresh pork chops on a braai stand",
+  },
+  {
+    src: funDay15,
+    category: "School Photos" as const,
+    title: "Braai in the afternoon sun",
+    alt: "Staff in jerseys and hats gathered around the braai with salad ready",
+  },
+  {
+    src: funDay16,
+    category: "School Photos" as const,
+    title: "Lunch is served",
+    alt: "Staff in football jerseys sharing sadza, tomato and onion salad at a table outdoors",
+  },
+  {
+    src: funDay17,
+    category: "School Photos" as const,
+    title: "Staff lunch together",
+    alt: "Colleagues chatting over plates of sadza and salad beside the school building",
+  },
+  {
+    src: funDay18,
+    category: "School Photos" as const,
+    title: "Checking the chops",
+    alt: "Staff in red jerseys and caps looking over meat grilling on the braai",
+  },
+  {
+    src: funDay19,
+    category: "School Photos" as const,
+    title: "Grill team",
+    alt: "Staff in red jerseys and bucket hats grilling meat together",
+  },
+  {
+    src: funDay20,
+    category: "School Photos" as const,
+    title: "Jersey day on campus",
+    alt: "Two Able God College learners in a pink jersey and tracksuit jacket along the classroom block",
+  },
+  {
+    src: funDay21,
+    category: "School Photos" as const,
+    title: "Sharing the meal",
+    alt: "Staff and learners gathered around a table of sadza, braaied meat and salad",
+  },
+  {
+    src: funDay22,
+    category: "School Photos" as const,
+    title: "Enjoying the braai",
+    alt: "Staff and learners eating braaied meat with sadza and fresh salad outdoors",
   },
 ].map((item, index) => ({ ...item, id: index + 1 }));
 
