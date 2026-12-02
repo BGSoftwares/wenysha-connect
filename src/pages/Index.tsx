@@ -7,6 +7,7 @@ import AdmissionsSection from "@/components/home/AdmissionsSection";
 import SchoolInformationPosters from "@/components/public/SchoolInformationPosters";
 import SchoolCommunitySection from "@/components/public/SchoolCommunitySection";
 import SchoolHighlightsSection from "@/components/public/SchoolHighlightsSection";
+import PrivacyPolicyBanner from "@/components/home/PrivacyPolicyBanner";
 import PrincipalRemarksSection from "@/components/public/PrincipalRemarksSection";
 import SchoolStructureSection from "@/components/home/SchoolStructureSection";
 import HomePurposeSection from "@/components/home/HomePurposeSection";
@@ -79,6 +80,8 @@ const Index = () => (
     <Reveal><SchoolCommunitySection /></Reveal>
 
     <Reveal><AdmissionsSection /></Reveal>
+
+    <Reveal><PrivacyPolicyBanner /></Reveal>
 
     <section className="bg-[#10264f] py-10 text-white">
       <div className="container mx-auto flex flex-col items-center justify-between gap-5 px-4 text-center md:flex-row md:text-left">
