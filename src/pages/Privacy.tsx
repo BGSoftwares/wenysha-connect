@@ -1,28 +1,14 @@
-import { useState } from "react";
 import { Download, Loader2, Shield } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
+import { usePrivacyPolicyDownload } from "@/hooks/usePrivacyPolicyDownload";
 import { dataPrivacyPolicy, itemLabels } from "@/lib/privacyPolicy";
 
 const Privacy = () => {
-  const { toast } = useToast();
-  const [downloading, setDownloading] = useState(false);
+  const { download, downloading } = usePrivacyPolicyDownload();
   const policy = dataPrivacyPolicy;
   const { contacts } = policy;
-
-  const download = async () => {
-    setDownloading(true);
-    try {
-      const { downloadPrivacyPolicyPdf } = await import("@/lib/privacyPolicyPdf");
-      await downloadPrivacyPolicyPdf();
-    } catch {
-      toast({ title: "Download failed", description: "The policy PDF could not be created. Please try again.", variant: "destructive" });
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   return (
     <Layout>
