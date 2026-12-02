@@ -24,6 +24,17 @@ import schoolAssembly from "@/assets/new-school-media/school-assembly.jpeg";
 import examWishesShirt from "@/assets/new-school-media/exam-wishes-shirt.jpeg";
 import communityCelebration from "@/assets/new-school-media/school-community-celebration.jpeg";
 import novemberExams from "@/assets/new-school-media/november-2026-exams-poster.jpeg";
+import funDay01 from "@/assets/new-school-media/gallery-01.jpg";
+import funDay02 from "@/assets/new-school-media/gallery-02.jpg";
+import funDay03 from "@/assets/new-school-media/gallery-03.jpg";
+import funDay04 from "@/assets/new-school-media/gallery-04.jpg";
+import funDay05 from "@/assets/new-school-media/gallery-05.jpg";
+import funDay06 from "@/assets/new-school-media/gallery-06.jpg";
+import funDay07 from "@/assets/new-school-media/gallery-07.jpg";
+import funDay08 from "@/assets/new-school-media/gallery-08.jpg";
+import funDay09 from "@/assets/new-school-media/gallery-09.jpg";
+import funDay10 from "@/assets/new-school-media/gallery-10.jpg";
+import funDay11 from "@/assets/new-school-media/gallery-11.jpg";
 import { Layout } from "@/components/layout/Layout";
 import { Image, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -138,6 +149,72 @@ const galleryItems: GalleryItem[] = [
     title: "November 2026 Exams",
     alt: "Best wishes in your exams, Class of November 2026 poster",
     isPoster: true,
+  },
+  {
+    src: funDay01,
+    category: "School Photos" as const,
+    title: "Sports day smiles",
+    alt: "Able God College learners in football jerseys and hats posing together on the sports field",
+  },
+  {
+    src: funDay02,
+    category: "School Photos" as const,
+    title: "Jersey day crew",
+    alt: "Learners in football jerseys laughing together outdoors at Able God College",
+  },
+  {
+    src: funDay03,
+    category: "School Photos" as const,
+    title: "Fun day moments",
+    alt: "Able God College learners chatting and laughing during the fun day",
+  },
+  {
+    src: funDay04,
+    category: "School Photos" as const,
+    title: "Resting in the shade",
+    alt: "Learners in red jerseys and hats sitting together under an umbrella at sports day",
+  },
+  {
+    src: funDay05,
+    category: "School Photos" as const,
+    title: "Team spirit",
+    alt: "Able God College learners in red football jerseys enjoying sports day",
+  },
+  {
+    src: funDay06,
+    category: "School Photos" as const,
+    title: "Friends at sports day",
+    alt: "Learners and friends seated together outdoors during sports day",
+  },
+  {
+    src: funDay07,
+    category: "School Photos" as const,
+    title: "Sun hats and good friends",
+    alt: "Two Able God College learners in sun hats posing on the school grounds",
+  },
+  {
+    src: funDay08,
+    category: "School Photos" as const,
+    title: "Cheering together",
+    alt: "A large group of learners in jerseys and hats gathered on the sports field",
+  },
+  {
+    src: funDay09,
+    category: "School Photos" as const,
+    title: "Marking progress reports",
+    alt: "Able God College teachers marking progress report books in a classroom",
+  },
+  {
+    src: funDay10,
+    category: "School Photos" as const,
+    title: "Staff at work on reports",
+    alt: "Teachers working through progress report books at their desks",
+  },
+  {
+    src: funDay11,
+    category: "School Photos" as const,
+    title: "Reports in progress",
+    alt: "Able God College staff marking progress reports together around a table",
   },
 ].map((item, index) => ({ ...item, id: index + 1 }));
 
