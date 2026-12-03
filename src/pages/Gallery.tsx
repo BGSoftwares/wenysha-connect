@@ -46,6 +46,38 @@ import funDay19 from "@/assets/new-school-media/gallery-19.jpg";
 import funDay20 from "@/assets/new-school-media/gallery-20.jpg";
 import funDay21 from "@/assets/new-school-media/gallery-21.jpg";
 import funDay22 from "@/assets/new-school-media/gallery-22.jpg";
+import funDay23 from "@/assets/new-school-media/gallery-23.jpg";
+import funDay24 from "@/assets/new-school-media/gallery-24.jpg";
+import funDay25 from "@/assets/new-school-media/gallery-25.jpg";
+import funDay26 from "@/assets/new-school-media/gallery-26.jpg";
+import funDay27 from "@/assets/new-school-media/gallery-27.jpg";
+import funDay28 from "@/assets/new-school-media/gallery-28.jpg";
+import funDay29 from "@/assets/new-school-media/gallery-29.jpg";
+import funDay30 from "@/assets/new-school-media/gallery-30.jpg";
+import funDay31 from "@/assets/new-school-media/gallery-31.jpg";
+import funDay32 from "@/assets/new-school-media/gallery-32.jpg";
+import funDay33 from "@/assets/new-school-media/gallery-33.jpg";
+import funDay34 from "@/assets/new-school-media/gallery-34.jpg";
+import funDay35 from "@/assets/new-school-media/gallery-35.jpg";
+import funDay36 from "@/assets/new-school-media/gallery-36.jpg";
+import funDay37 from "@/assets/new-school-media/gallery-37.jpg";
+import funDay38 from "@/assets/new-school-media/gallery-38.jpg";
+import funDay39 from "@/assets/new-school-media/gallery-39.jpg";
+import funDay40 from "@/assets/new-school-media/gallery-40.jpg";
+import funDay41 from "@/assets/new-school-media/gallery-41.jpg";
+import funDay42 from "@/assets/new-school-media/gallery-42.jpg";
+import funDay43 from "@/assets/new-school-media/gallery-43.jpg";
+import funDay44 from "@/assets/new-school-media/gallery-44.jpg";
+import funDay45 from "@/assets/new-school-media/gallery-45.jpg";
+import funDay46 from "@/assets/new-school-media/gallery-46.jpg";
+import funDay47 from "@/assets/new-school-media/gallery-47.jpg";
+import funDay48 from "@/assets/new-school-media/gallery-48.jpg";
+import funDay49 from "@/assets/new-school-media/gallery-49.jpg";
+import funDay50 from "@/assets/new-school-media/gallery-50.jpg";
+import funDay51 from "@/assets/new-school-media/gallery-51.jpg";
+import funDay52 from "@/assets/new-school-media/gallery-52.jpg";
+import funDay53 from "@/assets/new-school-media/gallery-53.jpg";
+import funDay54 from "@/assets/new-school-media/gallery-54.jpg";
 import { Layout } from "@/components/layout/Layout";
 import { Image, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -292,6 +324,198 @@ const galleryItems: GalleryItem[] = [
     category: "School Photos" as const,
     title: "Enjoying the braai",
     alt: "Staff and learners eating braaied meat with sadza and fresh salad outdoors",
+  },
+  {
+    src: funDay23,
+    category: "School Photos" as const,
+    title: "ECD graduation certificate",
+    alt: "An Able God Junior ECD graduate in cap and gown holding a certificate of completion with family and the school director",
+  },
+  {
+    src: funDay24,
+    category: "School Photos" as const,
+    title: "Graduate with certificate and gift",
+    alt: "An Able God Junior ECD graduate holding a certificate of completion beside a wrapped graduation gift",
+  },
+  {
+    src: funDay25,
+    category: "School Photos" as const,
+    title: "ECD graduation day",
+    alt: "An Able God Junior ECD graduate with a certificate, gift and the school director in academic regalia",
+  },
+  {
+    src: funDay26,
+    category: "School Photos" as const,
+    title: "Reciting at the ECD graduation",
+    alt: "A young Able God Junior learner reciting into the microphone at the ECD graduation",
+  },
+  {
+    src: funDay27,
+    category: "School Photos" as const,
+    title: "Speaking at the graduation",
+    alt: "A young learner in a navy dress speaking into a microphone at the Able God Junior ECD graduation",
+  },
+  {
+    src: funDay28,
+    category: "School Photos" as const,
+    title: "Barcelona jersey group",
+    alt: "A group of learners in Barcelona jerseys posing on the school grounds with the crowd behind them",
+  },
+  {
+    src: funDay29,
+    category: "School Photos" as const,
+    title: "Red jersey squad",
+    alt: "Learners in red football jerseys posing together at the school sports event",
+  },
+  {
+    src: funDay30,
+    category: "School Photos" as const,
+    title: "Watching from the steps",
+    alt: "Learners and staff seated on the classroom steps watching the school sports day",
+  },
+  {
+    src: funDay31,
+    category: "School Photos" as const,
+    title: "Jersey day pose",
+    alt: "Three students in football jerseys posing in front of a brick wall",
+  },
+  {
+    src: funDay32,
+    category: "School Photos" as const,
+    title: "Liverpool red group",
+    alt: "Learners in red and white jerseys and hats lined up against a brick wall",
+  },
+  {
+    src: funDay33,
+    category: "School Photos" as const,
+    title: "Pink jersey crew",
+    alt: "A group of learners in matching pink jerseys smiling against a brick wall",
+  },
+  {
+    src: funDay34,
+    category: "School Photos" as const,
+    title: "Six friends in jerseys",
+    alt: "Six learners in colourful football jerseys and hats posing together",
+  },
+  {
+    src: funDay35,
+    category: "School Photos" as const,
+    title: "Pink and proud",
+    alt: "Learners in pink jerseys and sunglasses posing against a brick wall",
+  },
+  {
+    src: funDay36,
+    category: "School Photos" as const,
+    title: "Five friends in pink",
+    alt: "Five learners in pink and red jerseys smiling together",
+  },
+  {
+    src: funDay37,
+    category: "School Photos" as const,
+    title: "Blue and pink jerseys",
+    alt: "Five learners in blue, red and pink jerseys laughing together",
+  },
+  {
+    src: funDay38,
+    category: "School Photos" as const,
+    title: "Light blue jerseys",
+    alt: "Five learners in light blue, pink and red jerseys standing together",
+  },
+  {
+    src: funDay39,
+    category: "School Photos" as const,
+    title: "A handshake on sports day",
+    alt: "A learner in a red jersey shaking hands with a staff member in a Barcelona jersey",
+  },
+  {
+    src: funDay40,
+    category: "School Photos" as const,
+    title: "Relaxing on the verandah",
+    alt: "Staff and learners in jerseys sitting on the verandah chairs during the event",
+  },
+  {
+    src: funDay41,
+    category: "School Photos" as const,
+    title: "Seated in the sun",
+    alt: "Learners and staff in football jerseys relaxing outside the classroom block",
+  },
+  {
+    src: funDay42,
+    category: "School Photos" as const,
+    title: "Friends on the verandah",
+    alt: "Four friends in jerseys sharing a laugh while seated outside the classroom",
+  },
+  {
+    src: funDay43,
+    category: "School Photos" as const,
+    title: "Snack time on sports day",
+    alt: "Learners in jerseys holding snack boxes and drinks on the school grounds",
+  },
+  {
+    src: funDay44,
+    category: "School Photos" as const,
+    title: "Treats for everyone",
+    alt: "Crowd of learners in jerseys and caps enjoying snack boxes outside the classroom block",
+  },
+  {
+    src: funDay45,
+    category: "School Photos" as const,
+    title: "Real Madrid white and pink",
+    alt: "Large group of learners in white and pink jerseys posing together on the school grounds",
+  },
+  {
+    src: funDay46,
+    category: "School Photos" as const,
+    title: "Together at the sports day",
+    alt: "Learners in white and pink jerseys smiling together in front of the school buildings",
+  },
+  {
+    src: funDay47,
+    category: "School Photos" as const,
+    title: "Two friends in Barcelona jerseys",
+    alt: "Two learners in Barcelona jerseys posing with the crowd behind them",
+  },
+  {
+    src: funDay48,
+    category: "School Photos" as const,
+    title: "Barcelona fans",
+    alt: "Group of learners in Barcelona jerseys posing at the school event",
+  },
+  {
+    src: funDay49,
+    category: "School Photos" as const,
+    title: "Arsenal red squad",
+    alt: "Group of learners in red Arsenal jerseys posing together outdoors",
+  },
+  {
+    src: funDay50,
+    category: "School Photos" as const,
+    title: "Staff on the verandah",
+    alt: "Four staff members in football jerseys seated outside the classroom block",
+  },
+  {
+    src: funDay51,
+    category: "School Photos" as const,
+    title: "Staff relaxing together",
+    alt: "Four staff members in jerseys sitting together in front of a brick wall",
+  },
+  {
+    src: funDay52,
+    category: "School Photos" as const,
+    title: "Examination in progress",
+    alt: "Staff in jerseys smiling outside a classroom with an Able God College examination-in-progress sign",
+  },
+  {
+    src: funDay53,
+    category: "School Photos" as const,
+    title: "Laughing at the classroom door",
+    alt: "A staff member in a red jersey laughing while learners look out of the classroom door",
+  },
+  {
+    src: funDay54,
+    category: "School Photos" as const,
+    title: "Three colleagues",
+    alt: "Three staff members in jerseys seated outside the classroom block",
   },
 ].map((item, index) => ({ ...item, id: index + 1 }));
 
