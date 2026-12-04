@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
 import { admissionSchema, type AdmissionFormData, validateFile } from "@/lib/validations";
+import { applicationsService, type Application } from "@/services/applications";
 import { Loader2, Upload, CheckCircle, XCircle, FileText } from "lucide-react";
 
 interface AdmissionFormModalProps {
@@ -15,13 +15,18 @@ interface AdmissionFormModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const WHATSAPP_NUMBER = "263784654328";
+const CLASS_OPTIONS = ["Form 1", "Form 2", "Form 3", "Form 4"];
+
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
 const AdmissionFormModal = ({ open, onOpenChange }: AdmissionFormModalProps) => {
-  const { toast } = useToast();
   const [status, setStatus] = useState<FormStatus>("idle");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [applyingFor, setApplyingFor] = useState("Form 1");
+  const [reference, setReference] = useState<number | null>(null);
+  const [submittedData, setSubmittedData] = useState<AdmissionFormData | null>(null);
 
   const form = useForm<AdmissionFormData>({
     resolver: zodResolver(admissionSchema),
@@ -55,13 +60,20 @@ const AdmissionFormModal = ({ open, onOpenChange }: AdmissionFormModalProps) => 
     }
   };
 
-  const onSubmit = async (data: AdmissionFormData) => {
-    setStatus("submitting");
-    try {
-      const message = `*NEW ADMISSION APPLICATION*
-      
+  const resetAll = () => {
+    form.reset();
+    setSelectedFile(null);
+    setFileError(null);
+    setApplyingFor("Form 1");
+    setSubmittedData(null);
+  };
+
+  const whatsappMessage = (data: AdmissionFormData) =>
+    `*NEW ADMISSION APPLICATION*
+
 *Student Details:*
 Full Name: ${data.fullName}
+Applying for: ${applyingFor}
 Email: ${data.email}
 Phone: ${data.phone}
 Gender: ${data.gender}
@@ -78,43 +90,64 @@ Phone: ${data.guardianPhone}
 
 Submitted from: Able God College Website`;
 
-      const encodedMessage = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/263784654328?text=${encodedMessage}`;
-      window.open(whatsappUrl, "_blank");
+  const openWhatsApp = (data: AdmissionFormData) => {
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage(data))}`, "_blank", "noopener,noreferrer");
+  };
 
+  const onSubmit = async (data: AdmissionFormData) => {
+    setStatus("submitting");
+    setSubmittedData(data);
+    try {
+      const saved = await applicationsService.create({
+        full_name: data.fullName.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        gender: data.gender,
+        date_of_birth: data.dateOfBirth || null,
+        address: data.address?.trim() ?? "",
+        previous_school: data.previousSchool?.trim() ?? "",
+        result_slip: selectedFile ? selectedFile.name : "",
+        guardian_name: data.guardianName.trim(),
+        guardian_phone: data.guardianPhone.trim(),
+        applying_for: applyingFor,
+      } as Partial<Application>);
+      setReference(saved?.id ?? null);
       setStatus("success");
-      toast({
-        title: "Application Submitted",
-        description: "You will be redirected to WhatsApp to complete your application.",
-      });
-
-      setTimeout(() => {
-        form.reset();
-        setSelectedFile(null);
-        setStatus("idle");
-        onOpenChange(false);
-      }, 2000);
     } catch {
       setStatus("error");
-      toast({
-        title: "Submission Failed",
-        description: "Something went wrong. Please try again.",
-        variant: "destructive",
-      });
-      setTimeout(() => setStatus("idle"), 3000);
+    }
+  };
+
+  const closeDialog = (next: boolean) => {
+    onOpenChange(next);
+    if (!next && status === "success") {
+      resetAll();
+      setStatus("idle");
+      setReference(null);
     }
   };
 
   if (status === "success") {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={closeDialog}>
         <DialogContent className="max-w-md bg-background">
-          <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+          <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
             <CheckCircle className="h-16 w-16 text-primary animate-in zoom-in duration-300" />
-            <h3 className="font-heading text-xl font-bold text-foreground">Application Sent!</h3>
+            <DialogTitle className="font-heading text-xl font-bold text-foreground">Application received</DialogTitle>
             <p className="text-muted-foreground text-sm">
-              Your admission application has been forwarded via WhatsApp. Our admissions team will review it shortly.
+              The admissions office can now see your application and will contact you on the phone number you gave.
+              {reference ? <> Your reference number is <span className="font-semibold text-foreground">#{reference}</span>.</> : null}
             </p>
+            <div className="flex w-full flex-col gap-2 pt-2 sm:flex-row">
+              {submittedData && (
+                <Button type="button" variant="outline" className="flex-1" onClick={() => openWhatsApp(submittedData)}>
+                  Send a copy on WhatsApp
+                </Button>
+              )}
+              <Button type="button" className="flex-1" onClick={() => closeDialog(false)}>
+                Close
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -122,8 +155,8 @@ Submitted from: Able God College Website`;
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-background">
+    <Dialog open={open} onOpenChange={closeDialog}>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-background">
         <DialogHeader className="border-b border-border pb-4">
           <DialogTitle className="font-heading text-2xl text-primary text-center">
             Admission Application
@@ -134,9 +167,16 @@ Submitted from: Able God College Website`;
         </DialogHeader>
 
         {status === "error" && (
-          <div className="flex items-center gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm" role="alert">
-            <XCircle className="h-5 w-5 flex-shrink-0" />
-            <p>Submission failed. Please check your information and try again.</p>
+          <div className="flex flex-col gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm" role="alert">
+            <div className="flex items-start gap-3">
+              <XCircle className="h-5 w-5 flex-shrink-0" />
+              <p>We could not save your application. Check your internet connection and try again, or send it to the office on WhatsApp.</p>
+            </div>
+            {submittedData && (
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => openWhatsApp(submittedData)}>
+                Send via WhatsApp instead
+              </Button>
+            )}
           </div>
         )}
 
@@ -162,7 +202,7 @@ Submitted from: Able God College Website`;
                 )}
               />
 
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="email"
@@ -191,7 +231,7 @@ Submitted from: Able God College Website`;
                 />
               </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="gender"
@@ -226,6 +266,20 @@ Submitted from: Able God College Website`;
                     </FormItem>
                   )}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="applying-for" className="text-sm font-medium text-foreground">Applying for *</label>
+                <Select value={applyingFor} onValueChange={setApplyingFor}>
+                  <SelectTrigger id="applying-for">
+                    <SelectValue placeholder="Select class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CLASS_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>{option}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <FormField
@@ -311,7 +365,7 @@ Submitted from: Able God College Website`;
                 Parent/Guardian Information
               </h3>
 
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="guardianName"
@@ -342,7 +396,7 @@ Submitted from: Able God College Website`;
             </div>
 
             {/* Form Actions */}
-            <div className="flex gap-4 pt-4 border-t border-border">
+            <div className="flex flex-col-reverse gap-3 pt-4 border-t border-border sm:flex-row sm:gap-4">
               <Button
                 type="submit"
                 className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
@@ -360,11 +414,7 @@ Submitted from: Able God College Website`;
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  form.reset();
-                  setSelectedFile(null);
-                  setFileError(null);
-                }}
+                onClick={resetAll}
                 className="border-border text-muted-foreground hover:bg-secondary"
                 disabled={status === "submitting"}
               >

@@ -6,12 +6,14 @@ export interface Application {
   email: string;
   phone: string;
   gender: string;
-  date_of_birth: string;
+  date_of_birth: string | null;
   address: string;
   previous_school: string;
   result_slip?: string | null;
   guardian_name: string;
   guardian_phone: string;
+  applying_for?: string;
+  status?: string;
   created_at: string;
 }
 
