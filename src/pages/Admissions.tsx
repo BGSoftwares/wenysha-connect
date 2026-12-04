@@ -22,8 +22,8 @@ import {
   GraduationCap,
   Download,
   Phone,
-  Mail,
   MapPin,
+  Mail,
   CreditCard,
   ArrowRight,
   ShieldCheck,
@@ -198,6 +198,10 @@ const admissionsFaqs = [
   },
 ];
 
+const overallPass = zimsecPassRates.find((r) => r.group === "Overall")!;
+const girlsPass = zimsecPassRates.find((r) => r.group === "Girls")!;
+const boysPass = zimsecPassRates.find((r) => r.group === "Boys")!;
+
 const Admissions = () => {
   const [activeTabId, setActiveTabId] = useState<"form1" | "midstream">("form1");
   const [showEnquiryModal, setShowEnquiryModal] = useState(false);
@@ -321,10 +325,10 @@ const Admissions = () => {
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Award className="h-5 w-5" />
                     </span>
-                    <h3 className="font-heading text-base font-bold text-foreground">74.5% ZIMSEC Pass</h3>
+                    <h3 className="font-heading text-base font-bold text-foreground">{overallPass.rate2025}% ZIMSEC Pass</h3>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Proven academic track record with 84.5% girls and 62.3% boys pass rate in 2025 examinations.
+                    Proven academic track record with {girlsPass.rate2025}% girls and {boysPass.rate2025}% boys pass rate in 2025 examinations.
                   </p>
                 </div>
 
@@ -560,7 +564,7 @@ const Admissions = () => {
             </p>
           </div>
 
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
+          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Application Fee */}
             <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between">
               <div>
@@ -612,7 +616,7 @@ const Admissions = () => {
             </div>
 
             {/* Flexible Payment Channels */}
-            <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between sm:col-span-2 lg:col-span-2">
+            <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-accent/20 flex items-center justify-center mb-4">
                   <CreditCard className="w-6 h-6 text-accent" />
@@ -626,7 +630,7 @@ const Admissions = () => {
             </div>
 
             {/* Advance Payment Notice Banner */}
-            <div className="bg-primary/5 rounded-2xl border border-primary/20 p-6 shadow-sm flex items-start gap-4 sm:col-span-2 lg:col-span-3">
+            <div className="bg-primary/5 rounded-2xl border border-primary/20 p-6 shadow-sm flex items-start gap-4 sm:col-span-2">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary mt-1">
                 <Clock className="w-5 h-5" />
               </span>
@@ -655,9 +659,9 @@ const Admissions = () => {
             </p>
           </div>
 
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
+          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Card 1: Apply Online */}
-            <div className="bg-card text-card-foreground rounded-2xl p-8 shadow-2xl flex flex-col items-center text-center justify-between border border-border">
+            <div className="bg-card text-card-foreground rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center justify-between border border-border">
               <div className="space-y-4 flex flex-col items-center">
                 <div className="w-16 h-16 rounded-2xl bg-accent/20 flex items-center justify-center">
                   <FileText className="w-8 h-8 text-accent" />
@@ -680,7 +684,7 @@ const Admissions = () => {
             </div>
 
             {/* Card 2: Download Printable Form */}
-            <div className="bg-card text-card-foreground rounded-2xl p-8 shadow-2xl flex flex-col items-center text-center justify-between border border-border">
+            <div className="bg-card text-card-foreground rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center justify-between border border-border">
               <div className="space-y-4 flex flex-col items-center">
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
                   <Download className="w-8 h-8 text-primary" />
@@ -720,7 +724,7 @@ const Admissions = () => {
 
           <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8">
             {/* Opening Hours */}
-            <div className="bg-card rounded-2xl border border-border p-8 shadow-sm">
+            <div className="bg-card rounded-2xl border border-border p-5 sm:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6 pb-4 border-b border-border">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
                   <Clock className="w-5 h-5" />
@@ -741,7 +745,7 @@ const Admissions = () => {
             </div>
 
             {/* Get in Touch */}
-            <div className="bg-card rounded-2xl border border-border p-8 shadow-sm flex flex-col justify-between">
+            <div className="bg-card rounded-2xl border border-border p-5 sm:p-8 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-6 pb-4 border-b border-border">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -775,7 +779,6 @@ const Admissions = () => {
                       </p>
                     </div>
                   </div>
-
                   <div className="flex items-start gap-3">
                     <Mail className="w-4 h-4 text-accent shrink-0 mt-1" />
                     <div>
