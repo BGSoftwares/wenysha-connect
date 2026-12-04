@@ -564,7 +564,7 @@ const Admissions = () => {
             </p>
           </div>
 
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
+          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Application Fee */}
             <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between">
               <div>
@@ -616,7 +616,7 @@ const Admissions = () => {
             </div>
 
             {/* Flexible Payment Channels */}
-            <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between sm:col-span-2">
+            <div className="bg-card rounded-2xl border border-border p-7 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-accent/20 flex items-center justify-center mb-4">
                   <CreditCard className="w-6 h-6 text-accent" />
@@ -659,7 +659,7 @@ const Admissions = () => {
             </p>
           </div>
 
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
+          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Card 1: Apply Online */}
             <div className="bg-card text-card-foreground rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center justify-between border border-border">
               <div className="space-y-4 flex flex-col items-center">
