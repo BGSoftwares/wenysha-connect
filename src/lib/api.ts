@@ -4,6 +4,7 @@
  */
 
 import { queryClient } from "./queryClient";
+import { clearReadCache, isCacheable, loadRead, saveRead } from "./offlineReadCache";
 
 const getApiBaseUrl = (): string => {
   const url = import.meta.env.VITE_API_BASE_URL;
@@ -50,6 +51,7 @@ export function setTokens(access: string, refresh: string, user?: { id: number; 
 
 export function clearAuth(): void {
   queryClient.clear();
+  clearReadCache();
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
   localStorage.removeItem(USER_KEY);
@@ -143,7 +145,15 @@ async function request<T>(
   try {
     res = await fetch(url, { ...init, headers });
   } catch {
-    throw { detail: "Unable to reach the server. Please check your internet connection or try again later." } as ApiError;
+    // Only a plain read can be answered from the saved copy; anything that changes data must really reach the server.
+    const userId = getStoredUser()?.id;
+    if ((init.method ?? "GET") === "GET" && userId !== undefined && isCacheable(path)) {
+      const saved = loadRead<T>(userId, url);
+      if (saved) return saved.data;
+    }
+    const offline: ApiError = { detail: "Unable to reach the server. Please check your internet connection or try again later." };
+    Object.defineProperty(offline, "offline", { value: true, enumerable: false });
+    throw offline;
   }
   // Renew an expired access token once, then retry the protected request.
   if (res.status === 401 && token && !/\/auth\/(login|token\/refresh)\//.test(path)) {
@@ -164,6 +174,10 @@ async function request<T>(
     // Not enumerable, so it never shows up among the form-field errors.
     Object.defineProperty(err, "status", { value: res.status, enumerable: false });
     throw err;
+  }
+  if ((init.method ?? "GET") === "GET" && isCacheable(path)) {
+    const userId = getStoredUser()?.id;
+    if (userId !== undefined) saveRead(userId, url, data);
   }
   return data as T;
 }
