@@ -78,6 +78,20 @@ import funDay51 from "@/assets/new-school-media/gallery-51.jpg";
 import funDay52 from "@/assets/new-school-media/gallery-52.jpg";
 import funDay53 from "@/assets/new-school-media/gallery-53.jpg";
 import funDay54 from "@/assets/new-school-media/gallery-54.jpg";
+import funDay55 from "@/assets/new-school-media/gallery-55.jpg";
+import funDay56 from "@/assets/new-school-media/gallery-56.jpg";
+import funDay57 from "@/assets/new-school-media/gallery-57.jpg";
+import funDay58 from "@/assets/new-school-media/gallery-58.jpg";
+import funDay59 from "@/assets/new-school-media/gallery-59.jpg";
+import funDay60 from "@/assets/new-school-media/gallery-60.jpg";
+import funDay61 from "@/assets/new-school-media/gallery-61.jpg";
+import funDay62 from "@/assets/new-school-media/gallery-62.jpg";
+import funDay63 from "@/assets/new-school-media/gallery-63.jpg";
+import funDay64 from "@/assets/new-school-media/gallery-64.jpg";
+import funDay65 from "@/assets/new-school-media/gallery-65.jpg";
+import funDay66 from "@/assets/new-school-media/gallery-66.jpg";
+import funDay67 from "@/assets/new-school-media/gallery-67.jpg";
+import funDay68 from "@/assets/new-school-media/gallery-68.jpg";
 import { Layout } from "@/components/layout/Layout";
 import { Image, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -516,6 +530,90 @@ const galleryItems: GalleryItem[] = [
     category: "School Photos" as const,
     title: "Three colleagues",
     alt: "Three staff members in jerseys seated outside the classroom block",
+  },
+  {
+    src: funDay55,
+    category: "School Photos" as const,
+    title: "Prize-giving with the principal",
+    alt: "Four learners in school tracksuits and hats with the principal in graduation regalia, holding envelopes",
+  },
+  {
+    src: funDay56,
+    category: "School Photos" as const,
+    title: "Principal congratulating a teacher",
+    alt: "The principal in graduation regalia shaking hands with a teacher in a school hat",
+  },
+  {
+    src: funDay57,
+    category: "School Photos" as const,
+    title: "Prize-giving group photo",
+    alt: "Learners in school uniform holding certificates beside the principal",
+  },
+  {
+    src: funDay58,
+    category: "School Photos" as const,
+    title: "Prize-giving with a teacher",
+    alt: "Learners and a teacher standing beside the principal after the prize-giving",
+  },
+  {
+    src: funDay59,
+    category: "School Photos" as const,
+    title: "Learners with the principal",
+    alt: "Six learners in uniform with the principal after receiving their awards",
+  },
+  {
+    src: funDay60,
+    category: "School Photos" as const,
+    title: "Prize-giving class group",
+    alt: "Learners in pink shirts and tracksuits standing with the principal in graduation regalia",
+  },
+  {
+    src: funDay61,
+    category: "School Photos" as const,
+    title: "Best improving and overall best awards",
+    alt: "A learner and a teacher with the principal holding two certificates of achievement",
+  },
+  {
+    src: funDay62,
+    category: "School Photos" as const,
+    title: "Certificates of achievement",
+    alt: "Learners holding certificates of achievement beside the principal",
+  },
+  {
+    src: funDay63,
+    category: "School Photos" as const,
+    title: "Overall best and best achiever awards",
+    alt: "A learner and a teacher with the principal holding two certificates",
+  },
+  {
+    src: funDay64,
+    category: "School Photos" as const,
+    title: "Best achiever certificate",
+    alt: "A learner receiving a best achiever certificate from the principal with a teacher",
+  },
+  {
+    src: funDay65,
+    category: "School Photos" as const,
+    title: "Best achiever award",
+    alt: "A learner holding a best achiever certificate between a teacher and the principal",
+  },
+  {
+    src: funDay66,
+    category: "School Photos" as const,
+    title: "Sports award presentation",
+    alt: "A learner holding a sports award certificate between a teacher and the principal",
+  },
+  {
+    src: funDay67,
+    category: "School Photos" as const,
+    title: "Best achiever handshake",
+    alt: "A learner shaking hands with a teacher while the principal holds a best achiever certificate",
+  },
+  {
+    src: funDay68,
+    category: "School Photos" as const,
+    title: "Overall best award, Sciences",
+    alt: "A learner with a teacher and the principal holding two certificates of achievement",
   },
 ].map((item, index) => ({ ...item, id: index + 1 }));
 
