@@ -21,6 +21,17 @@ const ACCEPTED = {
     reviewBy: "2027-02-01",
   },
 };
+const ACCEPTED_DOMPURIFY = {
+  "GHSA-hrxw-jjj6-2g2j": {
+    package: "dompurify",
+    reason:
+      "SAFE_FOR_TEMPLATES bypass, fixed in dompurify 3.5.0. dompurify only arrives through jspdf's optional dependency and our code " +
+      "never calls DOMPurify or jsPDF's html() method, so no user content is sanitised with that option. Short review date: " +
+      "upgrade dompurify to 3.5.x (npm update dompurify) and delete this entry.",
+    reviewBy: "2026-12-31",
+  },
+};
+Object.assign(ACCEPTED, ACCEPTED_DOMPURIFY);
 const BLOCKING = new Set(["high", "critical"]);
 
 function loadAudit() {
