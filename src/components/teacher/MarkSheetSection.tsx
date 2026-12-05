@@ -4,7 +4,8 @@ import { loadJsPdf } from "@/lib/loadJsPdf";
 import { toast } from "sonner";
 import { Download, Send, Save, Share2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api, getErrorMessage } from "@/lib/api";
+import { api, getErrorMessage, getStoredUser } from "@/lib/api";
+import { enqueue, isOfflineError } from "@/lib/offlineOutbox";
 import { calculateGrade, formatScore, getGradeComment } from "@/lib/grading";
 import { EXAM_REPORT_TYPES, useSaveExamMarkSheet, type ExamMark, type ExamReportType } from "@/lib/hooks";
 import { formatLocalDateTime } from "@/lib/examDisplay";
@@ -117,6 +118,33 @@ const MarkSheetSection = ({ students, marks, examId, examName, reportType, subje
       toast.success(`Saved marks for ${entered.length} learners`);
       return true;
     } catch (e) {
+      if (isOfflineError(e)) {
+        const userId = getStoredUser()?.id;
+        if (userId !== undefined) {
+          enqueue({
+            key: `marks:${examId}:${classId}:${subjectId}`,
+            kind: "marks",
+            path: "/exams/mark-sheets/",
+            body: {
+              exam: examId,
+              school_class: classId,
+              subject: subjectId,
+              marks: entered.map(student => ({
+                student: student.id,
+                total_marks: totalOf(rows[student.id].total),
+                scored: rows[student.id].absent ? 0 : Number(rows[student.id].score),
+                absent: rows[student.id].absent,
+                comment: rows[student.id].comment.trim(),
+              })),
+            },
+            label: `Marks for ${entered.length} learners`,
+            userId,
+          });
+          entered.forEach(student => dirtyRows.current.delete(student.id));
+          toast.warning(`No connection. Marks for ${entered.length} learners are saved on this phone and will be sent when you are back online.`);
+          return true;
+        }
+      }
       toast.error(getErrorMessage(e));
       return false;
     } finally { setBusy(false); }
@@ -260,7 +288,9 @@ const MarkSheetSection = ({ students, marks, examId, examName, reportType, subje
     try {
       await api.post("/exams/mark-submissions/", { exam: examId, subject: subjectId, school_class: classId, teacher_name: teacherName, note: `${entered.length} of ${students.length} learners marked` });
       toast.success("Marks sent to the admin and made available to the class teacher.");
-    } catch (e) { toast.error(getErrorMessage(e)); }
+    } catch (e) {
+      toast.error(isOfflineError(e) ? "Your marks are saved on this phone. Press the send button again once you are back online." : getErrorMessage(e));
+    }
   };
 
   const shareWhatsApp = async () => {

@@ -31,7 +31,10 @@ import {
   Database
 } from "lucide-react";
 import logo from "/able-god-college-logo.png";
-import { signOutAndLeave, getErrorMessage } from "@/lib/api";
+import { signOutAndLeave, getErrorMessage, getStoredUser } from "@/lib/api";
+import { enqueue, isOfflineError } from "@/lib/offlineOutbox";
+import { useOutboxItems } from "@/hooks/useOutbox";
+import OfflineSyncBanner from "@/components/OfflineSyncBanner";
 import GetAppButton from "@/components/GetAppButton";
 import MarkSheetSection from "@/components/teacher/MarkSheetSection";
 import ClassRegisterSection from "@/components/teacher/ClassRegisterSection";
@@ -88,6 +91,14 @@ const navigation = [
   { name: "Profile", icon: User, id: "profile" },
 ];
 
+type AttendanceDraft = {
+  student: number;
+  date: string;
+  status: "present" | "absent" | "late";
+  session: "morning" | "afternoon" | "evening";
+  reason?: string;
+};
+
 const TeacherDashboard = () => {
   const [activeNav, setActiveNav] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -112,14 +123,6 @@ const TeacherDashboard = () => {
   }>>([]);
   const [attendanceDate, setAttendanceDate] = useState(formatLocalDateKey(new Date()));
   const [attendanceSession, setAttendanceSession] = useState<"morning" | "afternoon" | "evening">("morning");
-  const [attendanceDrafts, setAttendanceDrafts] = useState<Array<{
-    student: number;
-    date: string;
-    status: "present" | "absent" | "late";
-    session: "morning" | "afternoon" | "evening";
-    reason?: string;
-  }>>([]);
-  const [attendanceDraftKeyLoaded, setAttendanceDraftKeyLoaded] = useState<string | null>(null);
 
   // Data Hooks
   const { data: teacher, isLoading: isLoadingProfile } = useTeacherProfile();
@@ -453,8 +456,26 @@ const TeacherDashboard = () => {
       reason: calendarOverride.day_type === "school_day" ? undefined : calendarOverride.note || `This date is marked as ${calendarOverride.day_type.replace("_", " ")}.`,
     }
     : defaultAttendanceDateStatus;
-  const attendanceDraftKey = `attendance-drafts:${teacher?.id ?? "teacher"}:${selectedClassId ?? "class"}:${attendanceDate}:${attendanceSession}`;
-  const syncAttendanceDrafts = bulkAttendanceMutation.mutateAsync;
+  const outboxItems = useOutboxItems(getStoredUser()?.id);
+  const attendanceDrafts = useMemo(
+    () => outboxItems
+      .filter(item => item.kind === "attendance" && item.status === "pending")
+      .map(item => item.body as AttendanceDraft)
+      .filter(draft => draft.date === attendanceDate && draft.session === attendanceSession),
+    [outboxItems, attendanceDate, attendanceSession],
+  );
+  const queueAttendance = (drafts: AttendanceDraft[]) => {
+    const userId = getStoredUser()?.id;
+    if (userId === undefined) return;
+    drafts.forEach(draft => enqueue({
+      key: `attendance:${draft.student}:${draft.date}:${draft.session}`,
+      kind: "attendance",
+      path: "/attendance/attendance/",
+      body: draft,
+      label: `Attendance: ${draft.date} ${draft.session}`,
+      userId,
+    }));
+  };
   const attendanceByStudent = new Map(attendanceRecords.map((record) => [record.student, record]));
   const attendanceDraftByStudent = new Map(attendanceDrafts.map(draft => [draft.student, draft]));
   const classAttendance = classStudents.map(student => ({
@@ -462,47 +483,6 @@ const TeacherDashboard = () => {
     status: attendanceDraftByStudent.get(student.id)?.status || attendanceByStudent.get(student.id)?.status || "unmarked",
   }));
   const anyAttendanceMarked = classAttendance.some(({ status }) => status !== "unmarked");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(attendanceDraftKey);
-      const parsed: unknown = saved ? JSON.parse(saved) : [];
-      const validDrafts = Array.isArray(parsed) ? parsed.filter(item =>
-        item && typeof item.student === "number" &&
-        item.date === attendanceDate &&
-        item.session === attendanceSession &&
-        ["present", "absent", "late"].includes(item.status),
-      ) : [];
-      setAttendanceDrafts(validDrafts);
-    } catch (error) {
-      console.error("Could not read saved attendance drafts.", error);
-      setAttendanceDrafts([]);
-    }
-    setAttendanceDraftKeyLoaded(attendanceDraftKey);
-  }, [attendanceDate, attendanceDraftKey, attendanceSession]);
-
-  useEffect(() => {
-    if (attendanceDraftKeyLoaded !== attendanceDraftKey) return;
-    if (attendanceDrafts.length) localStorage.setItem(attendanceDraftKey, JSON.stringify(attendanceDrafts));
-    else localStorage.removeItem(attendanceDraftKey);
-  }, [attendanceDraftKey, attendanceDraftKeyLoaded, attendanceDrafts]);
-
-  useEffect(() => {
-    if (!attendanceDrafts.length || !attendanceDateStatus.isSchoolDay) return;
-    const syncDrafts = async () => {
-      if (!navigator.onLine) return;
-      try {
-        await syncAttendanceDrafts(attendanceDrafts);
-        setAttendanceDrafts([]);
-        toast.success("Offline attendance drafts synced.");
-      } catch (error) {
-        toast.error(`Attendance drafts could not sync: ${getErrorMessage(error)}`);
-      }
-    };
-    window.addEventListener("online", syncDrafts);
-    if (navigator.onLine) void syncDrafts();
-    return () => window.removeEventListener("online", syncDrafts);
-  }, [attendanceDateStatus.isSchoolDay, attendanceDrafts, syncAttendanceDrafts]);
 
   const saveAttendanceStatus = async (studentId: number, status: "present" | "absent" | "late") => {
     if (!attendanceDateStatus.isSchoolDay) return;
@@ -514,11 +494,10 @@ const TeacherDashboard = () => {
     const draft = { student: studentId, date: attendanceDate, session: attendanceSession, status, ...(reason ? { reason } : {}) };
     try {
       await updateAttendanceMutation.mutateAsync(draft);
-      setAttendanceDrafts(current => current.filter(item => item.student !== studentId));
     } catch (error) {
-      if (!navigator.onLine) {
-        setAttendanceDrafts(current => [...current.filter(item => item.student !== studentId), draft]);
-        toast.warning("No connection. Attendance saved as an offline draft.");
+      if (isOfflineError(error)) {
+        queueAttendance([draft]);
+        toast.warning("No connection. Attendance is saved on this phone and will be sent when you are back online.");
       } else {
         toast.error(getErrorMessage(error));
       }
@@ -546,12 +525,11 @@ const TeacherDashboard = () => {
     const updates = drafts.map(draft => ({ ...draft, ...(reason ? { reason } : {}) }));
     try {
       await bulkAttendanceMutation.mutateAsync(updates);
-      setAttendanceDrafts([]);
       toast.success(`Marked ${classStudents.length} learners present.`);
     } catch (error) {
-      if (!navigator.onLine) {
-        setAttendanceDrafts(drafts);
-        toast.warning("No connection. The class register is saved as an offline draft.");
+      if (isOfflineError(error)) {
+        queueAttendance(updates);
+        toast.warning("No connection. The class register is saved on this phone and will be sent when you are back online.");
       } else toast.error(getErrorMessage(error));
     }
   };
@@ -1319,6 +1297,7 @@ const TeacherDashboard = () => {
         </header>
 
         <div className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
+          <OfflineSyncBanner />
           {renderContentSection()}
         </div>
       </main>
