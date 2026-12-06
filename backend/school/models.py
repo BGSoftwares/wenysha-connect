@@ -397,3 +397,76 @@ class ProjectItem(models.Model):
 
     def __str__(self):
         return f'{self.project_id}: {self.title}'
+
+
+def student_id_photo_path(instance, filename):
+    """Random file name: a learner's photo address cannot be guessed from their name or number."""
+    import uuid
+    from pathlib import Path
+    return f'student_id_photos/{uuid.uuid4().hex}{Path(filename).suffix.lower()}'
+
+
+class StudentIdCard(models.Model):
+    """One ID card record per learner: the photo printed on it and whether it has been issued."""
+    STATUS_CHOICES = [('pending', 'Waiting to be issued'), ('issued', 'Issued'), ('revoked', 'Withdrawn')]
+
+    student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name='id_card')
+    photo = models.FileField(upload_to=student_id_photo_path, blank=True)
+    photo_updated_at = models.DateTimeField(null=True, blank=True)
+    photo_updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    issued_at = models.DateTimeField(null=True, blank=True)
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    reissue_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'ID card for {self.student}'
+
+
+class StudentIdCardLog(models.Model):
+    """Every change to an ID card, kept for administrators. Names and numbers are copied so the trail survives deletions."""
+    ACTION_CHOICES = [
+        ('photo_added', 'Photo added'),
+        ('photo_changed', 'Photo changed'),
+        ('photo_removed', 'Photo removed'),
+        ('issued', 'Issued'),
+        ('reissued', 'Reissued'),
+        ('revoked', 'Withdrawn'),
+    ]
+
+    card = models.ForeignKey(StudentIdCard, on_delete=models.SET_NULL, null=True, blank=True, related_name='logs')
+    student = models.ForeignKey(Student, on_delete=models.SET_NULL, null=True, blank=True, related_name='id_card_logs')
+    student_number = models.CharField(max_length=32)
+    student_name = models.CharField(max_length=255)
+    class_name = models.CharField(max_length=64, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    actor_name = models.CharField(max_length=255, blank=True)
+    action = models.CharField(max_length=16, choices=ACTION_CHOICES)
+    detail = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['student', 'created_at'], name='idcardlog_student_created'),
+            models.Index(fields=['action', 'created_at'], name='idcardlog_action_created'),
+        ]
+
+    def __str__(self):
+        return f'{self.student_number} {self.action}'
+
+
+from django.db.models.signals import post_delete  # noqa: E402
+from django.dispatch import receiver  # noqa: E402
+
+
+@receiver(post_delete, sender=StudentIdCard)
+def delete_id_photo_file(sender, instance, **kwargs):
+    """Removing a learner also removes their photo file from disk."""
+    if instance.photo:
+        instance.photo.delete(save=False)

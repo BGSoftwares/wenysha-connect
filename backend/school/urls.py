@@ -7,6 +7,7 @@ from .views import (
     AttendanceViewSet, TimetableViewSet
 )
 
+from .id_cards import StudentIdCardViewSet
 from .projects import ProjectViewSet, ProjectItemViewSet
 
 router = DefaultRouter()
@@ -14,6 +15,7 @@ router.register(r'classes', SchoolClassViewSet, basename='class')
 router.register(r'teachers', TeacherViewSet)
 router.register(r'subjects', SubjectViewSet)
 router.register(r'students', StudentViewSet)
+router.register(r'id-cards', StudentIdCardViewSet, basename='id-card')
 router.register(r'allocations', TeacherSubjectClassViewSet, basename='allocation')
 
 # Academic
