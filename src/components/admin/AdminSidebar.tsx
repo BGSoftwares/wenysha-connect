@@ -46,6 +46,7 @@ const navigation: NavItem[] = [
     children: [
       { name: "All Students", id: "students" },
       { name: "School Directory", id: "directory" },
+      { name: "ID Cards", id: "id-cards" },
       { name: "Admission", id: "admission" },
       { name: "Promotion", id: "promotion" },
     ]

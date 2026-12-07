@@ -28,10 +28,12 @@ import {
   Sparkles,
   MessageSquare,
   ClipboardList,
-  Database
+  Database,
+  Contact
 } from "lucide-react";
 import logo from "/able-god-college-logo.png";
 import { signOutAndLeave, getErrorMessage, getStoredUser } from "@/lib/api";
+import IdCardsSection from "@/components/idcards/IdCardsSection";
 import { enqueue, isOfflineError } from "@/lib/offlineOutbox";
 import { useOutboxItems } from "@/hooks/useOutbox";
 import OfflineSyncBanner from "@/components/OfflineSyncBanner";
@@ -78,6 +80,7 @@ const navigation = [
   { name: "Dashboard", icon: Home, id: "dashboard" },
   { name: "My Classes", icon: Users, id: "classes" },
   { name: "Class Register", icon: Users, id: "class-register" },
+  { name: "ID Cards", icon: Contact, id: "id-cards" },
   { name: "Subjects", icon: BookOpen, id: "subjects" },
   { name: "Grading", icon: FileText, id: "grading" },
   { name: "AI Coach", icon: Sparkles, id: "ai-coach" },
@@ -1188,6 +1191,7 @@ const TeacherDashboard = () => {
     switch (activeNav) {
       case "dashboard": return renderDashboard();
       case "classes": return renderClasses();
+      case "id-cards": return <IdCardsSection isAdmin={false} />;
       case "class-register": return <ClassRegisterSection classes={managedClasses} students={students} />;
       case "subjects": return renderSubjects();
       case "grading": return renderGrading();

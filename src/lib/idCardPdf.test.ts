@@ -54,6 +54,39 @@ describe("initialsOf", () => {
   });
 });
 
+describe("drawIdCardFront photo", () => {
+  const photo = "data:image/jpeg;base64,/9j/4AAQ";
+
+  it("places the learner's photo in the picture frame and not the initials", () => {
+    const doc = fakeDoc();
+    drawIdCardFront(doc as never, 10, 20, { ...student, photo }, null, palette, 2026);
+    const calls = doc.addImage.mock.calls.filter((call) => call[0] === photo);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(1)).toEqual(["JPEG", 15, 40.5, 21, 26.5]);
+    expect(doc.texts).not.toContain("PH");
+  });
+
+  it("prints initials when there is no photo", () => {
+    const doc = fakeDoc();
+    drawIdCardFront(doc as never, 0, 0, { ...student, photo: null }, null, palette, 2026);
+    expect(doc.addImage.mock.calls.filter((call) => String(call[0]).startsWith("data:image"))).toHaveLength(0);
+    expect(doc.texts).toContain("PH");
+  });
+
+  it("falls back to initials, without failing the print, when the photo cannot be read", () => {
+    const doc = fakeDoc();
+    doc.addImage.mockImplementation(() => { throw new Error("bad image"); });
+    expect(() => drawIdCardFront(doc as never, 0, 0, { ...student, photo }, null, palette, 2026)).not.toThrow();
+    expect(doc.texts).toContain("PH");
+  });
+
+  it("recognises a PNG photo", () => {
+    const doc = fakeDoc();
+    drawIdCardFront(doc as never, 0, 0, { ...student, photo: "data:image/png;base64,iVBOR" }, null, palette, 2026);
+    expect(doc.addImage.mock.calls.some((call) => call[1] === "PNG")).toBe(true);
+  });
+});
+
 describe("drawIdCardFront", () => {
   it("prints the name, class, student number and year", () => {
     const doc = fakeDoc();
