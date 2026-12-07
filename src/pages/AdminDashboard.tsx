@@ -21,6 +21,7 @@ import GallerySection from "@/components/admin/GallerySection";
 import HeroCarouselSection from "@/components/admin/HeroCarouselSection";
 import TimetableSection from "@/components/admin/TimetableSection";
 import StudentDirectorySection from "@/components/admin/StudentDirectorySection";
+import IdCardsSection from "@/components/idcards/IdCardsSection";
 import { StudentPortalCredentialsDialog, type StudentPortalCredentials } from "@/components/admin/StudentPortalCredentials";
 
 // Existing Specialized Sections
@@ -353,6 +354,7 @@ const AdminDashboard = () => {
       map: "Map",
       "report-cards": "Report Cards",
       directory: "School Directory",
+      "id-cards": "Student ID Cards",
       "users-roles": "User Accounts & Roles",
       roles: "User Accounts & Roles",
       settings: "Settings",
@@ -384,6 +386,7 @@ const AdminDashboard = () => {
           onDeleteStudent={handleDeleteStudent}
         />
       );
+      case "id-cards": return <IdCardsSection isAdmin />;
       case "directory": return <StudentDirectorySection onManageGuardians={() => setActiveNav("parents")} />;
       case "admission": return <AdmissionSection />;
       case "promotion": return <PromotionSection />;

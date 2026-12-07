@@ -9,6 +9,8 @@ export interface IdCardStudent {
   name: string;
   class_name: string;
   gender?: string;
+  /** The learner's photo as a data URL (JPEG or PNG). Initials are printed in the frame when there is none. */
+  photo?: string | null;
 }
 
 export interface IdCardOptions {
@@ -25,7 +27,7 @@ const CARD_H = 54;
 const GAP = 4;
 const PER_PAGE = 10; // two columns by five rows
 
-/** Up to two initials from a name, for the picture frame until student photos are available. */
+/** Up to two initials from a name, for the picture frame when a learner has no photo yet. */
 export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
@@ -89,17 +91,33 @@ export function drawIdCardFront(doc: jsPDF, x: number, y: number, student: IdCar
   doc.setFontSize(7);
   doc.text("STUDENT ID", x + CARD_W - 14.5, y + 8.55, { align: "center" });
 
-  // Picture frame (initials until photos are stored)
+  // Picture frame: the learner's photo, or their initials until one is taken
   const frameX = x + 5;
   const frameY = y + 20.5;
+  const frameW = 21;
+  const frameH = 26.5;
   doc.setFillColor(...palette.tint);
   doc.setDrawColor(...palette.pink);
   doc.setLineWidth(0.5);
-  doc.roundedRect(frameX, frameY, 21, 26.5, 1.8, 1.8, "FD");
-  doc.setTextColor(...palette.navy);
-  doc.setFont("times", "bold");
-  doc.setFontSize(21);
-  doc.text(initialsOf(student.name), frameX + 10.5, frameY + 16.2, { align: "center" });
+  let drewPhoto = false;
+  if (student.photo) {
+    try {
+      const format = student.photo.startsWith("data:image/png") ? "PNG" : "JPEG";
+      doc.addImage(student.photo, format, frameX, frameY, frameW, frameH);
+      drewPhoto = true;
+    } catch {
+      drewPhoto = false; // a damaged photo falls back to initials rather than stopping the whole print
+    }
+  }
+  if (drewPhoto) {
+    doc.roundedRect(frameX, frameY, frameW, frameH, 1.2, 1.2, "S");
+  } else {
+    doc.roundedRect(frameX, frameY, frameW, frameH, 1.8, 1.8, "FD");
+    doc.setTextColor(...palette.navy);
+    doc.setFont("times", "bold");
+    doc.setFontSize(21);
+    doc.text(initialsOf(student.name), frameX + 10.5, frameY + 16.2, { align: "center" });
+  }
 
   // Details
   const textX = x + 30;

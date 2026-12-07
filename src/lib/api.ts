@@ -205,7 +205,8 @@ export const api = {
     request<T>(path, { method: "DELETE" }),
 };
 
-export async function downloadAuthenticatedFile(path: string, filename: string): Promise<void> {
+/** Fetches a file that only signed-in people may see (the browser cannot attach the login to a plain image link). */
+export async function fetchAuthenticatedBlob(path: string): Promise<Blob> {
   const base = getApiBaseUrl();
   const apiBase = new URL(base, window.location.origin);
   const url = path.startsWith("http")
@@ -230,8 +231,11 @@ export async function downloadAuthenticatedFile(path: string, filename: string):
     const data = await response.json().catch(() => ({}));
     throw data && typeof data === "object" ? data : { detail: "Could not download this file." };
   }
+  return response.blob();
+}
 
-  const objectUrl = URL.createObjectURL(await response.blob());
+export async function downloadAuthenticatedFile(path: string, filename: string): Promise<void> {
+  const objectUrl = URL.createObjectURL(await fetchAuthenticatedBlob(path));
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
   anchor.download = filename || "download";
