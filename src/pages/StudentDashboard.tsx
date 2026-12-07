@@ -15,7 +15,8 @@ import {
   Users,
   CheckCircle,
   User,
-  Award
+  Award,
+  Contact
 } from "lucide-react";
 import logo from "/able-god-college-logo.png";
 import ReportCardSection from "@/components/student/ReportCardSection";
@@ -23,6 +24,7 @@ import StudentFeesSection from "@/components/student/StudentFeesSection";
 import ResultsSection from "@/components/student/ResultsSection";
 import ELearningSection from "@/components/student/ELearningSection";
 import StudentLibrarySection from "@/components/student/StudentLibrarySection";
+import IdCardsSection from "@/components/idcards/IdCardsSection";
 import StudentSettingsSection from "@/components/student/StudentSettingsSection";
 import StudentAttendanceSection from "@/components/student/StudentAttendanceSection";
 import NotificationsFeed from "@/components/dashboard/NotificationsFeed";
@@ -50,6 +52,7 @@ const navigation = [
   { name: "Library", icon: BookOpen, id: "library" },
   { name: "Fees", icon: DollarSign, id: "fees" },
   { name: "Timetable", icon: Calendar, id: "timetable" },
+  { name: "My ID Card", icon: Contact, id: "id-card" },
   { name: "Settings", icon: Settings, id: "settings" },
 ];
 
@@ -339,6 +342,7 @@ const StudentDashboard = () => {
       case "results": return resultsLocked ? lockedResultsMessage : <ResultsSection studentId={profile.id} />;
       case "elearning": return <ELearningSection className={profile.class_name} />;
       case "library": return <StudentLibrarySection />;
+      case "id-card": return <IdCardsSection isAdmin={false} readOnly />;
       case "settings": return <StudentSettingsSection />;
       case "dashboard":
       default: return renderDashboard();

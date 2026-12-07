@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from core.models import Role, UserProfile
+from parents.models import Parent, StudentParent
 from school.models import SchoolClass, Student, StudentIdCard, StudentIdCardLog, Teacher
 
 JPEG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00' + b'\x00' * 64 + b'\xff\xd9'
@@ -63,8 +64,43 @@ class StudentIdCardTests(TestCase):
         rows = self.as_user(self.admin).get('/api/school/id-cards/').json()
         self.assertEqual({row['name'] for row in rows}, {'Tendai Moyo', 'Rudo Dube'})
 
-    def test_learners_cannot_use_id_cards(self):
-        self.assertEqual(self.as_user(self.student_user).get('/api/school/id-cards/').status_code, 403)
+    def test_a_user_with_no_portal_role_cannot_use_id_cards(self):
+        nobody = User.objects.create_user('nobody', 'n@example.com', 'pass-12345')
+        self.assertEqual(self.as_user(nobody).get('/api/school/id-cards/').status_code, 403)
+
+    def test_a_learner_sees_only_their_own_card_read_only(self):
+        self.learner.user = self.student_user
+        self.learner.save()
+        rows = self.as_user(self.student_user).get('/api/school/id-cards/').json()
+        self.assertEqual([row['name'] for row in rows], ['Tendai Moyo'])
+        self.assertTrue(rows[0]['has_account'])
+        self.assertEqual(rows[0]['account_username'], 'learner1')
+        self.assertEqual(self.client.post(self.url(self.learner, 'photo/'), {'photo': photo()}, format='multipart').status_code, 403)
+        self.assertEqual(self.client.post(self.url(self.learner, 'issue/')).status_code, 403)
+        self.assertEqual(self.client.delete(self.url(self.learner, 'photo/')).status_code, 403)
+        self.assertEqual(self.client.get(self.url(self.stranger, 'photo/')).status_code, 404)
+        self.assertEqual(self.client.get('/api/school/id-cards/logs/').status_code, 403)
+
+    def test_a_parent_sees_only_their_linked_children(self):
+        parent_user = make_user('parent1', 'Parent')
+        parent = Parent.objects.create(user=parent_user, name='Mrs Moyo')
+        StudentParent.objects.create(student=self.learner, parent=parent, relationship='Mother')
+        rows = self.as_user(parent_user).get('/api/school/id-cards/').json()
+        self.assertEqual([row['name'] for row in rows], ['Tendai Moyo'])
+        self.assertEqual(rows[0]['guardians'], ['Mrs Moyo'])
+        self.assertEqual(self.client.post(self.url(self.learner, 'issue/')).status_code, 403)
+        self.assertEqual(self.client.get(self.url(self.stranger, 'photo/')).status_code, 404)
+
+    def test_learner_and_parent_can_download_their_own_photo(self):
+        self.as_user(self.class_teacher_user).post(self.url(self.learner, 'photo/'), {'photo': photo()}, format='multipart')
+        self.learner.user = self.student_user
+        self.learner.save()
+        parent_user = make_user('parent2', 'Parent')
+        StudentParent.objects.create(student=self.learner, parent=Parent.objects.create(user=parent_user, name='P'))
+        for user in (self.student_user, parent_user):
+            response = self.as_user(user).get(self.url(self.learner, 'photo/'))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b''.join(response.streaming_content), JPEG)
 
     # --- photo ---
     def test_class_teacher_can_add_a_photo_and_it_is_logged(self):
@@ -97,14 +133,14 @@ class StudentIdCardTests(TestCase):
         big = SimpleUploadedFile('big.jpg', JPEG + b'0' * (3 * 1024 * 1024), content_type='image/jpeg')
         self.assertEqual(self.as_user(self.class_teacher_user).post(self.url(self.learner, 'photo/'), {'photo': big}, format='multipart').status_code, 400)
 
-    def test_photo_is_only_served_to_people_allowed_to_manage_the_card(self):
+    def test_photo_is_only_served_to_people_linked_to_the_learner(self):
         self.as_user(self.class_teacher_user).post(self.url(self.learner, 'photo/'), {'photo': photo()}, format='multipart')
         ok = self.as_user(self.class_teacher_user).get(self.url(self.learner, 'photo/'))
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(b''.join(ok.streaming_content), JPEG)
         self.assertIn('private', ok['Cache-Control'])
         self.assertEqual(self.as_user(self.other_teacher_user).get(self.url(self.learner, 'photo/')).status_code, 404)
-        self.assertEqual(self.as_user(self.student_user).get(self.url(self.learner, 'photo/')).status_code, 404)
+        self.assertEqual(self.as_user(self.student_user).get(self.url(self.learner, 'photo/')).status_code, 404)  # not linked
         self.client.force_authenticate(None)
         self.assertIn(self.client.get(self.url(self.learner, 'photo/')).status_code, (401, 403))
 
