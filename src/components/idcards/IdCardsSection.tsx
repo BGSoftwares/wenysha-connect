@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, History, Printer, Search, Trash2, Upload } from "lucide-react";
+import { Camera, Download, History, Printer, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api, getErrorMessage } from "@/lib/api";
 import { exportStudentIdCardsPdf, initialsOf, type IdCardStudent } from "@/lib/idCardPdf";
@@ -63,12 +63,22 @@ function PhotoThumb({ row }: { row: IdCardRow }) {
 
 type ReasonRequest = { row: IdCardRow; kind: "reissue" | "revoke" };
 
-const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
+interface IdCardsSectionProps {
+  isAdmin: boolean;
+  /** Learners and parents: see the card and download it, but never change it. */
+  readOnly?: boolean;
+  /** Opens the list already filtered (the admin directory uses this to jump to one learner). */
+  initialSearch?: string;
+  /** Parents: show just the child currently selected in the portal. */
+  onlyStudent?: number;
+}
+
+const IdCardsSection = ({ isAdmin, readOnly = false, initialSearch = "", onlyStudent }: IdCardsSectionProps) => {
   const client = useQueryClient();
   const [view, setView] = useState<"cards" | "log">("cards");
   const [classId, setClassId] = useState("");
   const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [camera, setCamera] = useState<IdCardRow | null>(null);
   const [reason, setReason] = useState<ReasonRequest | null>(null);
   const [reasonText, setReasonText] = useState("");
@@ -78,7 +88,7 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
 
   const { data: classes = [] } = useQuery({
     queryKey: ["id-card-classes"],
-    enabled: isAdmin,
+    enabled: isAdmin && !readOnly,
     queryFn: async () => {
       const response = await api.get<Paged<ClassOption>>("/school/classes/");
       return Array.isArray(response) ? response : response.results ?? [];
@@ -86,10 +96,11 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
   });
 
   const filters = { class: classId, status, search: search.trim() };
-  const { data: rows = [], isLoading, error } = useQuery({
+  const { data: allRows = [], isLoading, error } = useQuery({
     queryKey: ["id-cards", filters],
     queryFn: () => idCardsService.list(filters),
   });
+  const rows = useMemo(() => (onlyStudent ? allRows.filter((row) => row.student === onlyStudent) : allRows), [allRows, onlyStudent]);
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["id-cards"] });
@@ -169,12 +180,14 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
         <div>
           <h2 className="font-heading text-xl font-bold">Student ID cards</h2>
           <p className="text-sm text-muted-foreground">
-            {isAdmin
+            {readOnly
+              ? "Your school ID card. Once the school has issued it you can download and print it here."
+              : isAdmin
               ? "Every learner's card. Photos are taken by each class teacher; you can withdraw or reissue a card and see every change."
               : "Take or upload each learner's photo, then issue the card. The photo is printed on it."}
           </p>
         </div>
-        {isAdmin && (
+        {isAdmin && !readOnly && (
           <div className="inline-flex rounded-lg border border-border p-1 text-sm" role="tablist" aria-label="ID card views">
             <button type="button" role="tab" aria-selected={view === "cards"} onClick={() => setView("cards")} className={`rounded-md px-3 py-1.5 ${view === "cards" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Cards</button>
             <button type="button" role="tab" aria-selected={view === "log"} onClick={() => setView("log")} className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 ${view === "log" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}><History className="h-4 w-4" />Change log</button>
@@ -182,9 +195,9 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
         )}
       </div>
 
-      {view === "log" && isAdmin ? <IdCardLogPanel /> : (
+      {view === "log" && isAdmin && !readOnly ? <IdCardLogPanel /> : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {!readOnly && <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or student number" className="pl-9" aria-label="Search learners" />
@@ -204,16 +217,16 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
             <Button type="button" variant="outline" disabled={printing} onClick={() => void print(rows.filter((row) => row.status === "issued"), "issued-id-cards.pdf")}>
               <Printer className="mr-2 h-4 w-4" />{printing ? "Preparing…" : `Print issued (${counts.issued})`}
             </Button>
-          </div>
+          </div>}
 
-          {!isLoading && rows.length > 0 && (
+          {!readOnly && !isLoading && rows.length > 0 && (
             <p className="text-sm text-muted-foreground">{rows.length} learners · {counts.issued} issued · {counts.withoutPhoto} without a photo</p>
           )}
           {isLoading && <p className="text-sm text-muted-foreground">Loading learners…</p>}
           {error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>}
           {!isLoading && !error && rows.length === 0 && (
             <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              {isAdmin ? "No learners match these filters." : "No learners found. Only the class teacher of a class can make its ID cards."}
+              {readOnly ? "No ID card is linked to this account yet. Ask the school office to link your learner record." : isAdmin ? "No learners match these filters." : "No learners found. Only the class teacher of a class can make its ID cards."}
             </p>
           )}
 
@@ -229,6 +242,19 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
                       {STATUS_LABEL[row.status]}{row.reissue_count ? ` · reissued ${row.reissue_count}×` : ""}
                     </span>
                   </div>
+                  <p className="break-words text-xs text-muted-foreground">
+                    {row.has_account ? `Account: ${row.account_username}${row.account_email ? ` (${row.account_email})` : ""}` : "No login account linked"}
+                    {row.guardians.length > 0 && ` · Guardian: ${row.guardians.join(", ")}`}
+                  </p>
+                  {readOnly ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {row.status === "issued" ? (
+                        <Button type="button" size="sm" disabled={printing} onClick={() => void print([row], `id-card-${row.student_id}.pdf`)}><Download className="mr-1.5 h-4 w-4" />{printing ? "Preparing…" : "Download ID card"}</Button>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">{row.status === "revoked" ? "This card was withdrawn. Contact the school office." : row.has_photo ? "Photo added. The class teacher will issue the card." : "Waiting for the class teacher to take your photo."}</p>
+                      )}
+                    </div>
+                  ) : (
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => setCamera(row)}><Camera className="mr-1.5 h-4 w-4" />{row.has_photo ? "Retake" : "Take photo"}</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => { uploadFor.current = row; fileRef.current?.click(); }}><Upload className="mr-1.5 h-4 w-4" />Upload</Button>
@@ -248,6 +274,7 @@ const IdCardsSection = ({ isAdmin }: { isAdmin: boolean }) => {
                       <Button type="button" size="sm" variant="ghost" disabled={printing} onClick={() => void print([row], `id-card-${row.student_id}.pdf`)}><Printer className="mr-1.5 h-4 w-4" />Print</Button>
                     )}
                   </div>
+                  )}
                 </div>
               </li>
             ))}

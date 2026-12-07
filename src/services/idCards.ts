@@ -16,6 +16,11 @@ export interface IdCardRow {
   issued_at: string | null;
   issued_by: string | null;
   reissue_count: number;
+  date_of_birth: string | null;
+  has_account: boolean;
+  account_username: string | null;
+  account_email: string | null;
+  guardians: string[];
 }
 
 export interface IdCardLogEntry {

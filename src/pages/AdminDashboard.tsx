@@ -1,6 +1,6 @@
 import { WelcomeBanner } from "@/components/dashboard/DashboardExtras";
 import AdminDashboardCharts from "@/components/admin/AdminDashboardCharts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStudents, useTeachers, useClasses, useSubjects, useCreateStudent, useCreateTeacher, useCreateClass, useCreateSubject, useAllocations, useUpdateStudent, useDeleteStudent, type Student, type Teacher, type SchoolClass, type Subject } from "@/lib/hooks";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -55,8 +55,11 @@ import { confirmAction } from "@/lib/confirm";
 const AdminDashboard = () => {
   const queryClient = useQueryClient();
   const [activeNav, setActiveNav] = useState("dashboard");
+  const [idCardSearch, setIdCardSearch] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // A search carried over from the directory should not stick when the ID card page is opened again later.
+  useEffect(() => { if (activeNav !== "id-cards") setIdCardSearch(""); }, [activeNav]);
   const [showModal, setShowModal] = useState<string | null>(null);
 
   // Hook Integration
@@ -386,8 +389,8 @@ const AdminDashboard = () => {
           onDeleteStudent={handleDeleteStudent}
         />
       );
-      case "id-cards": return <IdCardsSection isAdmin />;
-      case "directory": return <StudentDirectorySection onManageGuardians={() => setActiveNav("parents")} />;
+      case "id-cards": return <IdCardsSection key={idCardSearch} isAdmin initialSearch={idCardSearch} />;
+      case "directory": return <StudentDirectorySection onManageGuardians={() => setActiveNav("parents")} onOpenIdCards={(search) => { setIdCardSearch(search); setActiveNav("id-cards"); }} />;
       case "admission": return <AdmissionSection />;
       case "promotion": return <PromotionSection />;
       case "teachers":

@@ -9,9 +9,11 @@ import {
     GraduationCap,
     Clock,
     AlertCircle,
-    User
+    User,
+    Contact
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import IdCardsSection from "@/components/idcards/IdCardsSection";
 import {
     useParentProfile,
     useStudentParentLinks,
@@ -296,7 +298,7 @@ const ParentPortal = () => {
                                 <div className="animate-in fade-in slide-in-from-bottom duration-500">
                                     {/* Detailed Sections */}
                                     <Tabs id="parent-details" value={activeTab} onValueChange={setActiveTab} className="scroll-mt-6 space-y-6">
-                                    <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:grid-cols-3 xl:grid-cols-6">
+                                    <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:grid-cols-3 xl:grid-cols-7">
                                             <TabsTrigger value="academics" className="h-11 rounded-xl px-2 text-xs sm:px-5 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
                                                 <FileText className="h-4 w-4 mr-2" />
                                                 Recent Grades
@@ -316,6 +318,10 @@ const ParentPortal = () => {
                                             <TabsTrigger value="elearning" className="h-11 rounded-xl px-2 text-xs sm:px-5 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
                                                 <FileText className="h-4 w-4 mr-2" />
                                                 E-Learning
+                                            </TabsTrigger>
+                                            <TabsTrigger value="id-card" className="h-11 rounded-xl px-2 text-xs sm:px-5 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
+                                                <Contact className="h-4 w-4 mr-2" />
+                                                ID card
                                             </TabsTrigger>
                                             <TabsTrigger value="profile" className="h-11 rounded-xl px-2 text-xs sm:px-5 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
                                                 <User className="h-4 w-4 mr-2" />
@@ -596,6 +602,8 @@ const ParentPortal = () => {
                                                 ? <ParentELearningSection studentId={selectedStudent.id} className={selectedStudent.class_name} />
                                                 : <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Student class information is not available yet.</CardContent></Card>}
                                         </TabsContent>
+
+                                        <TabsContent value="id-card"><Card className="rounded-3xl border-border p-5 shadow-md sm:p-8"><IdCardsSection isAdmin={false} readOnly onlyStudent={selectedChildId ?? undefined} /></Card></TabsContent>
 
                                         <TabsContent value="profile"><Card className="rounded-3xl border-border p-5 shadow-md sm:p-8"><ProfileSection /></Card></TabsContent>
                                     </Tabs>

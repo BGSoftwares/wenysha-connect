@@ -48,6 +48,7 @@ def write_log(card, student, user, action, detail=''):
 
 
 def card_payload(student, card):
+    account = student.user
     return {
         'student': student.pk,
         'student_id': student.student_id,
@@ -61,6 +62,11 @@ def card_payload(student, card):
         'issued_at': card.issued_at if card else None,
         'issued_by': display_name(card.issued_by) if card and card.issued_by_id else None,
         'reissue_count': card.reissue_count if card else 0,
+        'date_of_birth': student.date_of_birth,
+        'has_account': bool(account),
+        'account_username': account.username if account else None,
+        'account_email': (account.email or None) if account else None,
+        'guardians': [link.parent.name for link in student.parents_link.all()],
     }
 
 
@@ -87,12 +93,19 @@ class StudentIdCardViewSet(viewsets.ViewSet):
 
     # --- scoping -----------------------------------------------------------------
     def _students(self):
-        queryset = Student.objects.select_related('school_class', 'school_class__class_teacher', 'id_card', 'id_card__issued_by')
+        queryset = Student.objects.select_related(
+            'school_class', 'school_class__class_teacher', 'id_card', 'id_card__issued_by', 'user',
+        ).prefetch_related('parents_link__parent')
         user = self.request.user
         if is_admin(user):
             return queryset
-        if portal_role(user) == 'teacher':
+        role = portal_role(user)
+        if role == 'teacher':
             return queryset.filter(school_class__class_teacher__user=user)
+        if role == 'student':
+            return queryset.filter(user=user)
+        if role == 'parent':
+            return queryset.filter(parents_link__parent__user=user).distinct()
         return queryset.none()
 
     def _student(self, pk):
@@ -107,8 +120,8 @@ class StudentIdCardViewSet(viewsets.ViewSet):
 
     # --- list --------------------------------------------------------------------
     def list(self, request):
-        if not (is_admin(request.user) or portal_role(request.user) == 'teacher'):
-            raise PermissionDenied('Only teachers and administrators can manage ID cards.')
+        if portal_role(request.user) not in {'admin', 'teacher', 'student', 'parent'}:
+            raise PermissionDenied('You do not have access to ID cards.')
         students = self._students().filter(status='Active')
         class_id = request.query_params.get('class')
         if class_id and class_id.isdigit():
