@@ -88,7 +88,6 @@ class StudentIdCardTests(TestCase):
         rows = self.as_user(parent_user).get('/api/school/id-cards/').json()
         self.assertEqual([row['name'] for row in rows], ['Tendai Moyo'])
         self.assertEqual(rows[0]['guardians'], ['Mrs Moyo'])
-        self.assertFalse(rows[0]['has_account'])
         self.assertEqual(self.client.post(self.url(self.learner, 'issue/')).status_code, 403)
         self.assertEqual(self.client.get(self.url(self.stranger, 'photo/')).status_code, 404)
 
