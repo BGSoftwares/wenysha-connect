@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import logo from "/able-god-college-logo.png";
 import { signOutAndLeave, getErrorMessage, getStoredUser } from "@/lib/api";
+import IdCardsSection from "@/components/idcards/IdCardsSection";
 import { enqueue, isOfflineError } from "@/lib/offlineOutbox";
 import { useOutboxItems } from "@/hooks/useOutbox";
 import OfflineSyncBanner from "@/components/OfflineSyncBanner";
