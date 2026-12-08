@@ -56,3 +56,7 @@ deploy.env
 backups/
 deploy.env.old
 deploy.env.bak
+
+# database backups must never be committed (they hold learner records and password hashes)
+*.backup
+*.sqlite3.backup
