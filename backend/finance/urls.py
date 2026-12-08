@@ -4,7 +4,7 @@ from .views import (
     FeeStructureViewSet, InvoiceViewSet, PaymentViewSet, DiscountViewSet, BalancesViewSet,
     OnlinePaymentConfigView, OnlinePaymentListCreateView, OnlinePaymentRefreshView, OnlinePaymentConfirmView, PaynowResultView,
     BankDepositListView, BankDepositImportView, BankDepositAssignView, BankDepositIgnoreView, BankWebhookView,
-    ExpenseListCreateView, ExpenseDetailView, IncomeExpenseSummaryView,
+    ExpenseListCreateView, ExpenseDetailView, IncomeExpenseSummaryView, EnrolStudentView,
 )
 
 router = DefaultRouter()
@@ -15,6 +15,7 @@ router.register(r'discounts', DiscountViewSet)
 router.register(r'balances', BalancesViewSet, basename='balance')
 
 urlpatterns = [
+    path('enrolments/', EnrolStudentView.as_view(), name='enrol-student'),
     path('online-payments/config/', OnlinePaymentConfigView.as_view(), name='online-payment-config'),
     path('online-payments/', OnlinePaymentListCreateView.as_view(), name='online-payment-list-create'),
     path('online-payments/by-reference/<str:client_reference>/', OnlinePaymentRefreshView.as_view(), name='online-payment-refresh'),

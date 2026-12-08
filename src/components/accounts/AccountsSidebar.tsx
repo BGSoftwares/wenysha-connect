@@ -19,6 +19,7 @@ import {
   Smartphone,
   Landmark,
   TrendingDown,
+  UserPlus,
 } from "lucide-react";
 import logo from "/able-god-college-logo.png";
 import { useState } from "react";
@@ -33,6 +34,7 @@ interface NavItem {
 
 const navigation: NavItem[] = [
   { name: "Dashboard", icon: Home, id: "dashboard" },
+  { name: "Enrol Student", icon: UserPlus, id: "enrol-student" },
   { 
     name: "Fee Structures", 
     icon: Receipt, 

@@ -168,8 +168,8 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
         </Card>
         <Card className="border-none shadow-elegant bg-white border border-border flex items-center px-6">
           <div className="flex-1">
-            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Active Payment Window</p>
-            <h4 className="font-heading font-black text-foreground">Term 1, 2024</h4>
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Latest Payment Is For</p>
+            <h4 className="font-heading font-black text-foreground">{payments?.[0]?.term ? `${payments[0].term}${payments[0].academic_year ? `, ${payments[0].academic_year}` : ""}` : "—"}</h4>
           </div>
           <div className="p-3 rounded-xl bg-muted/50">
             <CreditCard className="h-6 w-6 text-primary" />
@@ -235,7 +235,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                     <TableRow key={payment.id} className="hover:bg-muted/10 transition-colors">
                       <TableCell className="font-bold text-primary">{payment.receipt_no}</TableCell>
                       <TableCell className="font-medium">{payment.student_name}</TableCell>
-                      <TableCell className="text-muted-foreground">{payment.invoice_no}</TableCell>
+                      <TableCell className="text-muted-foreground">{payment.invoice_no}{payment.term ? <span className="block text-xs">{payment.term}{payment.academic_year ? ` ${payment.academic_year}` : ""}</span> : null}</TableCell>
                       <TableCell className="text-primary font-black">{formatMoney(payment.amount, payment.currency)}</TableCell>
                       <TableCell>{getMethodBadge(payment.method)}</TableCell>
                       <TableCell className="text-xs font-mono">{payment.reference || "---"}</TableCell>

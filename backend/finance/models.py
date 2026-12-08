@@ -26,6 +26,7 @@ class Invoice(models.Model):
     invoice_no = models.CharField(max_length=32, unique=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='invoices')
     term = models.CharField(max_length=32)
+    academic_year = models.CharField(max_length=16, blank=True, default='')  # the year the term belongs to, e.g. 2026
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='USD')
     paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)

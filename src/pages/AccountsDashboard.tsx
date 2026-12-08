@@ -5,6 +5,7 @@ import AccountsHeader from "@/components/accounts/AccountsHeader";
 import AccountsOverview from "@/components/accounts/AccountsOverview";
 import FeeStructuresSection from "@/components/accounts/FeeStructuresSection";
 import InvoicesSection from "@/components/accounts/InvoicesSection";
+import EnrolStudentSection from "@/components/accounts/EnrolStudentSection";
 import PaymentsSection from "@/components/accounts/PaymentsSection";
 import BalancesSection from "@/components/accounts/BalancesSection";
 import DiscountsSection from "@/components/accounts/DiscountsSection";
@@ -27,6 +28,7 @@ const AccountsDashboard = () => {
   const getPageTitle = () => {
     const titles: Record<string, string> = {
       dashboard: "Dashboard",
+      "enrol-student": "Enrol Student",
       "fee-structures": "Fee Structures",
       "add-fee": "Add Fee Structure",
       invoices: "Invoices",
@@ -50,7 +52,9 @@ const AccountsDashboard = () => {
   const renderContent = () => {
     switch (activeNav) {
       case "dashboard":
-        return <div className="space-y-6"><DashboardExtras role="Accounts" actions={[{ label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
+        return <div className="space-y-6"><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
+      case "enrol-student":
+        return <EnrolStudentSection />;
       case "fee-structures":
       case "add-fee":
         return <FeeStructuresSection activeSubNav={activeNav} />;

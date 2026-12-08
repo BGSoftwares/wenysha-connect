@@ -172,7 +172,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                       <TableCell className="font-bold text-primary">{invoice.invoice_no}</TableCell>
                       <TableCell className="font-medium">{invoice.student_name}</TableCell>
                       <TableCell>{invoice.class_name}</TableCell>
-                      <TableCell>{invoice.term}</TableCell>
+                      <TableCell>{invoice.term}{invoice.academic_year ? ` ${invoice.academic_year}` : ""}</TableCell>
                       <TableCell className="font-semibold">{formatMoney(invoice.amount, invoice.currency)}</TableCell>
                       <TableCell className="text-primary">{formatMoney(invoice.paid, invoice.currency)}</TableCell>
                       <TableCell className={parseFloat(invoice.amount) - parseFloat(invoice.paid) > 0 ? "text-destructive font-bold" : "text-primary font-bold"}>
