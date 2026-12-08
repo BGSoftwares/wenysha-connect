@@ -136,7 +136,7 @@ Empty data shows an empty state, never made-up numbers.
 
 - CI fails on any high or critical advisory in production npm packages (`scripts/audit-gate.mjs`) and on Python advisories (`pip-audit`).
   An advisory can be accepted only by adding it to the `ACCEPTED` list in `scripts/audit-gate.mjs` with a reason and a review date;
-  the check fails again once that date passes. Today there is one: a zod memory-exhaustion advisory that does not apply to our forms.
+  the check fails again once that date passes. No high or critical production npm advisory is currently accepted.
 - Dependabot opens weekly update pull requests. Merge them once CI is green.
 - The frontend builds on Node 22 (Dockerfile and CI).
 - nginx re-resolves the `backend` name every 10 seconds, so recreating or scaling backend containers needs no nginx reload.

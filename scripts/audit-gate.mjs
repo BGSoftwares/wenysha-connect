@@ -6,13 +6,6 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const ACCEPTED = {
-  "GHSA-mrhx-c7xc-m3w5": {
-    package: "zod",
-    reason:
-      "Memory exhaustion when validating very large arrays/records. Our three schemas (admission, invoice, payment forms) " +
-      "contain no arrays or records, and the fix needs zod 4 plus a matching @hookform/resolvers upgrade.",
-    reviewBy: "2027-02-01",
-  },
   "GHSA-fc5q-39xc-vjpf": {
     package: "picomatch",
     reason:
@@ -21,24 +14,18 @@ const ACCEPTED = {
     reviewBy: "2027-02-01",
   },
 };
-const ACCEPTED_DOMPURIFY = {
-  "GHSA-hrxw-jjj6-2g2j": {
-    package: "dompurify",
-    reason:
-      "SAFE_FOR_TEMPLATES bypass, fixed in dompurify 3.5.0. dompurify only arrives through jspdf's optional dependency and our code " +
-      "never calls DOMPurify or jsPDF's html() method, so no user content is sanitised with that option. Short review date: " +
-      "upgrade dompurify to 3.5.x (npm update dompurify) and delete this entry.",
-    reviewBy: "2026-12-31",
-  },
-};
-Object.assign(ACCEPTED, ACCEPTED_DOMPURIFY);
 const BLOCKING = new Set(["high", "critical"]);
 
 function loadAudit() {
   const fileFlag = process.argv.indexOf("--file");
   if (fileFlag !== -1) return JSON.parse(readFileSync(process.argv[fileFlag + 1], "utf8"));
+  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
   try {
-    return JSON.parse(execFileSync("npm", ["audit", "--omit=dev", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+    return JSON.parse(execFileSync(npm, ["audit", "--omit=dev", "--json"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      shell: process.platform === "win32",
+    }));
   } catch (error) {
     // npm audit exits non-zero when it finds anything; the JSON is still on stdout.
     if (error.stdout) return JSON.parse(error.stdout);

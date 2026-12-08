@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, GraduationCap, ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { defaultHeroSlides } from "@/lib/heroCarouselDefaults";
+import { defaultHeroSlides, resolveBundledCarouselImage } from "@/lib/heroCarouselDefaults";
 
 type ManagedSlide = {
   id: number;
@@ -34,7 +34,7 @@ const HeroCarousel = () => {
 
   const slides = carousel?.managed && carousel.slides.length > 0
     ? carousel.slides.map((slide) => ({
-        image: slide.image_url,
+        image: resolveBundledCarouselImage(slide.image_url),
         title: slide.title,
         description: slide.description,
         fit: "cover" as const,

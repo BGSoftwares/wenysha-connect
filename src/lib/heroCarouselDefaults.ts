@@ -50,3 +50,36 @@ export const defaultHeroSlides: HeroCarouselSlide[] = [
   { image: communityCelebration, title: "School Community Gathering", description: "Staff and community members together at Able God College.", fit: "cover" },
   { image: novemberExams, title: "November 2026 Exams", description: "Best wishes to the Class of November 2026.", fit: "contain" },
 ];
+
+const bundledImagesByLegacyPath: Record<string, string> = {
+  "/src/assets/slides/slide-6252.jpeg": s6252,
+  "/src/assets/slides/slide-6255.jpeg": s6255,
+  "/src/assets/slides/slide-6256.jpeg": s6256,
+  "/src/assets/slides/slide-6254.jpeg": s6254,
+  "/src/assets/slides/slide-6258.jpeg": s6258,
+  "/src/assets/slides/slide-6259.jpeg": s6259,
+  "/src/assets/slides/slide-6260.jpeg": s6260,
+  "/src/assets/slides/slide-6262.jpeg": s6262,
+  "/src/assets/slides/slide-6263.jpeg": s6263,
+  "/src/assets/slides/slide-6264.jpeg": s6264,
+  "/src/assets/new-school-media/school-community-group-1.jpeg": communityGroup1,
+  "/src/assets/new-school-media/school-community-group-2.jpeg": communityGroup2,
+  "/src/assets/new-school-media/school-community-group-3.jpeg": communityGroup3,
+  "/src/assets/new-school-media/school-community-group-4.jpeg": communityGroup4,
+  "/src/assets/new-school-media/grade7-form1-preparation.jpeg": preparationProgram,
+  "/src/assets/new-school-media/school-community-gathering.jpeg": communityGathering,
+  "/src/assets/new-school-media/group-of-schools-flyer.jpeg": groupOfSchools,
+  "/src/assets/new-school-media/school-assembly.jpeg": schoolAssembly,
+  "/src/assets/new-school-media/exam-wishes-shirt.jpeg": examWishesShirt,
+  "/src/assets/new-school-media/school-community-celebration.jpeg": communityCelebration,
+  "/src/assets/new-school-media/november-2026-exams-poster.jpeg": novemberExams,
+};
+
+export const resolveBundledCarouselImage = (imageUrl: string): string => {
+  try {
+    const path = new URL(imageUrl, "https://assets.invalid").pathname;
+    return bundledImagesByLegacyPath[path] ?? imageUrl;
+  } catch {
+    return imageUrl;
+  }
+};

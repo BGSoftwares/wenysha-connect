@@ -18,7 +18,7 @@ export const admissionSchema = z.object({
     .min(7, "Phone number must be at least 7 digits")
     .max(20, "Phone number is too long")
     .regex(/^\+?[0-9\s()-]+$/, "Please enter a valid phone number"),
-  gender: z.enum(["male", "female"], { required_error: "Please select a gender" }),
+  gender: z.enum(["male", "female"], { message: "Please select a gender" }),
   dateOfBirth: z.string().optional(),
   address: z.string().trim().max(255, "Address must be under 255 characters").optional(),
   previousSchool: z.string().trim().max(255).optional(),

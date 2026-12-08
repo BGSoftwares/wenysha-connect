@@ -38,7 +38,10 @@ export function loadRead<T>(userId: number, url: string): { data: T; savedAt: nu
 
 export function clearReadCache() {
   try {
-    Object.keys(localStorage).filter((key) => key.startsWith(PREFIX)).forEach((key) => localStorage.removeItem(key));
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(
+      (key): key is string => Boolean(key?.startsWith(PREFIX)),
+    );
+    keys.forEach((key) => localStorage.removeItem(key));
   } catch {
     // Nothing to clear.
   }
