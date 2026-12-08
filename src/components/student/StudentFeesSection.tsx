@@ -142,7 +142,7 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
                 const due = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
                 return <tr key={invoice.id}>
                   <td className="px-4 py-3"><p className="font-medium">{invoice.invoice_no}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(invoice.date)}</p></td>
-                  <td className="px-4 py-3">{invoice.term}</td>
+                  <td className="px-4 py-3">{invoice.term}{invoice.academic_year ? ` ${invoice.academic_year}` : ""}</td>
                   <td className="px-4 py-3 text-right">{formatMoney(invoice.amount, invoice.currency)}</td>
                   <td className="px-4 py-3 text-right text-emerald-700">{formatMoney(invoice.paid, invoice.currency)}</td>
                   <td className="px-4 py-3 text-right font-semibold">{formatMoney(due, invoice.currency)}</td>

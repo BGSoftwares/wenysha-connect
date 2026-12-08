@@ -23,13 +23,15 @@ class InvoiceSerializer(serializers.ModelSerializer):
         model = Invoice
         fields = [
             'id', 'invoice_no', 'student', 'student_name', 'student_id_display', 'class_name',
-            'term', 'amount', 'currency', 'paid', 'status', 'date'
+            'term', 'academic_year', 'amount', 'currency', 'paid', 'status', 'date'
         ]
         # 'paid' and 'status' are derived from recorded payments; they can never be set by hand.
         read_only_fields = ['paid', 'status']
         extra_kwargs = {'invoice_no': {'required': False}}
 
     def create(self, validated_data):
+        if not validated_data.get('academic_year'):
+            validated_data['academic_year'] = str(validated_data['date'].year)
         if not validated_data.get('invoice_no'):
             for _ in range(5):
                 candidate = f"AGC-{timezone.localdate():%y%m%d}-{uuid.uuid4().hex[:8].upper()}"
@@ -45,12 +47,14 @@ class PaymentSerializer(serializers.ModelSerializer):
     student_id_display = serializers.CharField(source='invoice.student.student_id', read_only=True)
     invoice_no = serializers.CharField(source='invoice.invoice_no', read_only=True)
     currency = serializers.CharField(source='invoice.currency', read_only=True)
+    term = serializers.CharField(source='invoice.term', read_only=True)
+    academic_year = serializers.CharField(source='invoice.academic_year', read_only=True)
 
     class Meta:
         model = Payment
         fields = [
             'id', 'receipt_no', 'invoice', 'invoice_no', 'student_name', 'student_id_display',
-            'amount', 'currency', 'method', 'reference', 'date', 'recorded_by'
+            'amount', 'currency', 'term', 'academic_year', 'method', 'reference', 'date', 'recorded_by'
         ]
         extra_kwargs = {
             'receipt_no': {'required': False},

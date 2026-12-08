@@ -25,6 +25,7 @@ export interface Invoice {
     student_id_display?: string;
     class_name: string;
     term: string;
+    academic_year?: string;
     amount: string;
     currency: FinanceCurrency;
     paid: string;
@@ -38,6 +39,8 @@ export interface Payment {
     invoice: number;
     invoice_no: string;
     student_name: string;
+    term?: string;
+    academic_year?: string;
     amount: string;
     currency: FinanceCurrency;
     method: string;
@@ -638,6 +641,43 @@ export const useReviewLearningSubmission = () => {
             void queryClient.invalidateQueries({ queryKey: ["learning-submissions"] });
             void queryClient.invalidateQueries({ queryKey: ["learning-assignments"] });
             void queryClient.invalidateQueries({ queryKey: ["grades"] });
+        },
+    });
+};
+
+// --- Enrol a new student, open their invoice and record the first payment in one step ---
+
+export interface EnrolStudentRequest {
+    student: {
+        name: string;
+        gender: string;
+        date_of_birth?: string;
+        address: string;
+        school_class?: number;
+        next_of_kin_details: { name: string; relationship: string; phone: string; email: string; address: string };
+    };
+    new_class?: { name: string; capacity: number };
+    fee: { academic_year: string; term: string; currency: FinanceCurrency; invoice_amount?: string };
+    payment?: { amount: string; method: string; reference: string; date: string };
+}
+
+export interface EnrolStudentResult {
+    student: { id: number; student_id: string; name: string; class_name?: string };
+    invoice: Invoice;
+    payment: Payment | null;
+    class: { id: number; name: string };
+    portal_credentials?: { username: string; temporary_password: string };
+}
+
+export const useEnrolStudent = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (request: EnrolStudentRequest) => api.post<EnrolStudentResult>("/finance/enrolments/", request),
+        onSuccess: () => {
+            // The learner now exists in the register, the class lists, the ledger and the portals.
+            for (const key of ["students", "classes", "invoices", "payments", "student-balances", "student-profile", "exam-ranking", "id-cards"]) {
+                void queryClient.invalidateQueries({ queryKey: [key] });
+            }
         },
     });
 };
