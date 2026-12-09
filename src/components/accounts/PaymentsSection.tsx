@@ -1,8 +1,8 @@
 import { DashboardTable } from "@/components/dashboard/DashboardTable";
 import { useTableNavigation } from "@/hooks/useTableNavigation";
-import { api } from "@/lib/api";
+import { api, getErrorMessage } from "@/lib/api";
 import { exportReceiptPdf } from "@/lib/pdfExport";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,12 +16,12 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Plus, Printer, Upload, CheckCircle2, Search, CreditCard, Receipt, Loader2, Calendar, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
 import { usePayments, useCreatePayment, useInvoices, Payment as PaymentType } from "@/lib/hooks";
-import { paymentSchema, type PaymentFormData } from "@/lib/validations";
+import { paymentSchema, type PaymentFormData, validateFile } from "@/lib/validations";
 import { toast } from "sonner";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 
@@ -39,6 +39,8 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
   const [filterMethod, setFilterMethod] = useState("all");
   const [showRecordModal, setShowRecordModal] = useState(false);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [isRecordingPayment, setIsRecordingPayment] = useState(false);
+  const isRecordingPaymentRef = useRef(false);
 
   const form = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
@@ -81,45 +83,70 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
   };
 
   const onRecordPayment = async (data: PaymentFormData) => {
-    const amount = parseFloat(data.amount);
+    if (isRecordingPaymentRef.current) return;
+    isRecordingPaymentRef.current = true;
+    setIsRecordingPayment(true);
+    let step: "receipt" | "payment" = receiptFile ? "receipt" : "payment";
+    let receiptUploaded = false;
 
-    // Edge case: warn on overpayment
-    if (selectedInvoice && amount > maxPayable) {
-      const confirmed = (await confirmAction(`This payment of $${amount.toLocaleString()} exceeds the outstanding balance of $${maxPayable.toLocaleString()}. The excess will be recorded as an overpayment. Continue?`));
-      if (!confirmed) return;
-    }
-
-        try {
-      let finalRef = data.reference || "";
-      if (receiptFile) {
-        try {
-          const fd = new FormData();
-          fd.append("file", receiptFile);
-          fd.append("title", `Payment Receipt - ${selectedInvoice?.invoice_no || "Inv"} (${receiptFile.name})`);
-          fd.append("subject_name", "Payment Slips");
-          fd.append("class_name", "Accounts");
-          fd.append("uploaded_by", "Accounts Officer");
-          await api.postForm("/content/materials/", fd);
-          finalRef = finalRef ? `${finalRef} [Receipt: ${receiptFile.name}]` : `Receipt: ${receiptFile.name}`;
-        } catch {
-          // continue saving payment
-        }
+    try {
+      const invoice = invoices?.find((item) => item.id.toString() === data.invoiceId);
+      if (!invoice) {
+        toast.error("That invoice is no longer available. Refresh the page and select it again.");
+        return;
       }
 
+      const amount = Number(data.amount);
+      const outstanding = Number(invoice.amount) - Number(invoice.paid);
+      if (amount > outstanding) {
+        const confirmed = await confirmAction(
+          `This payment of ${formatMoney(amount, invoice.currency)} exceeds the outstanding balance of ${formatMoney(outstanding, invoice.currency)}. The excess will be recorded as an overpayment. Continue?`,
+        );
+        if (!confirmed) return;
+      }
+
+      if (receiptFile) {
+        const fd = new FormData();
+        fd.append("file", receiptFile);
+        fd.append("title", `Payment Receipt - ${invoice.invoice_no} (${receiptFile.name})`);
+        fd.append("subject_name", "Payment Slips");
+        fd.append("class_name", "Accounts");
+        await api.postForm("/content/materials/", fd);
+        receiptUploaded = true;
+      }
+
+      step = "payment";
       await createPaymentMutation.mutateAsync({
-        invoice: parseInt(data.invoiceId),
+        invoice: invoice.id,
         amount,
         method: data.method,
-        reference: finalRef,
+        reference: data.reference?.trim() || "",
         date: schoolDateInput(),
       });
       setShowRecordModal(false);
       form.reset();
       setReceiptFile(null);
-      toast.success("Payment recorded successfully with invoice updated");
-    } catch {
-      toast.error("Failed to record payment. Please try again.");
+      toast.success(receiptUploaded ? "Payment recorded and receipt uploaded" : "Payment recorded successfully");
+    } catch (error) {
+      const message = getErrorMessage(error);
+      if (step === "receipt") {
+        toast.error(`Payment was not recorded because the receipt could not be uploaded. ${message}`);
+      } else if (receiptUploaded) {
+        toast.error(`Payment was not recorded. The receipt is saved under Payment Slips; correct the issue and try again. ${message}`);
+      } else {
+        toast.error(`Payment was not recorded. ${message}`);
+      }
+    } finally {
+      isRecordingPaymentRef.current = false;
+      setIsRecordingPayment(false);
     }
+  };
+
+  const closeRecordModal = () => {
+    if (isRecordingPaymentRef.current) return;
+    setShowRecordModal(false);
+    form.reset();
+    setReceiptFile(null);
   };
 
   const currencyTotals = (currency: "USD" | "ZWG", today = false) => (payments || [])
@@ -273,10 +300,15 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
       </Card>
 
       {/* Record Payment Modal — Zod validated with overpayment warning */}
-      <Dialog open={showRecordModal} onOpenChange={(o) => { setShowRecordModal(o); if (!o) form.reset(); }}>
+      <Dialog open={showRecordModal} onOpenChange={(o) => {
+        if (isRecordingPaymentRef.current) return;
+        if (o) setShowRecordModal(true);
+        else closeRecordModal();
+      }}>
         <DialogContent className="max-w-md bg-card border-none shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl font-heading font-black">Record Transaction</DialogTitle>
+            <DialogDescription>Record a payment against an invoice. Attached receipts are saved under Payment Slips.</DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onRecordPayment)} className="space-y-4 py-4" noValidate>
@@ -293,7 +325,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                       <SelectContent className="max-h-64">
                         {invoices?.filter(inv => inv.status !== "paid").map(inv => (
                           <SelectItem key={inv.id} value={inv.id.toString()}>
-                            {inv.invoice_no} - {inv.student_name} (${(parseFloat(inv.amount) - parseFloat(inv.paid)).toLocaleString()} pending)
+                            {inv.invoice_no} - {inv.student_name} ({formatMoney(Number(inv.amount) - Number(inv.paid), inv.currency)} pending)
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -306,7 +338,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
               {selectedInvoice && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">
                   <AlertTriangle className="h-4 w-4 text-accent flex-shrink-0" />
-                  <span>Outstanding balance: <strong className="text-foreground">${maxPayable.toLocaleString()}</strong></span>
+                  <span>Outstanding balance: <strong className="text-foreground">{formatMoney(maxPayable, selectedInvoice.currency)}</strong></span>
                 </div>
               )}
 
@@ -315,9 +347,9 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Payment Amount ($) *</FormLabel>
+                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Payment Amount ({selectedInvoice?.currency || "currency units"}) *</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="0.00" className="h-12" {...field} />
+                      <Input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" className="h-12" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -360,15 +392,31 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                             <div className="rounded-xl border border-dashed border-border p-4 bg-muted/20 space-y-2">
                 <div className="flex items-center gap-2">
                   <Upload className="h-4 w-4 text-primary" />
-                  <label className="text-[10px] font-bold text-accent uppercase tracking-widest">
+                  <label htmlFor="payment-receipt" className="text-[10px] font-bold text-accent uppercase tracking-widest">
                     Attach Receipt Slip / Bank Teller (from device)
                   </label>
                 </div>
                 <input
+                  id="payment-receipt"
                   type="file"
                   accept="image/*,.pdf"
-                  onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-primary-foreground file:text-xs cursor-pointer"
+                  disabled={isRecordingPayment}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    if (!file) {
+                      setReceiptFile(null);
+                      return;
+                    }
+                    const error = validateFile(file);
+                    if (error) {
+                      setReceiptFile(null);
+                      e.target.value = "";
+                      toast.error(error);
+                      return;
+                    }
+                    setReceiptFile(file);
+                  }}
+                  className="w-full text-xs text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-primary-foreground file:text-xs cursor-pointer disabled:opacity-50"
                 />
                 {receiptFile && (
                   <p className="text-xs text-emerald-600 flex items-center gap-1 font-medium">
@@ -378,16 +426,16 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
               </div>
 
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setShowRecordModal(false)} className="h-12 flex-1 rounded-xl">
+                <Button type="button" variant="outline" onClick={closeRecordModal} disabled={isRecordingPayment} className="h-12 flex-1 rounded-xl">
                   Discard
                 </Button>
                 <Button
                   type="submit"
                   variant="gold"
                   className="h-12 flex-1 rounded-xl shadow-lg shadow-accent/20"
-                  disabled={createPaymentMutation.isPending}
+                  disabled={isRecordingPayment || createPaymentMutation.isPending}
                 >
-                  {createPaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post Payment"}
+                  {isRecordingPayment || createPaymentMutation.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Recording...</> : "Post Payment"}
                 </Button>
               </DialogFooter>
             </form>
