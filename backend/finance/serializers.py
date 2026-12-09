@@ -73,22 +73,29 @@ class PaymentSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         invoice = attrs.get('invoice') or getattr(self.instance, 'invoice', None)
         amount = attrs.get('amount', getattr(self.instance, 'amount', None))
-        if invoice is not None and amount is not None:
+        if (
+            invoice is not None
+            and amount is not None
+            and self.context.get('allow_overpayment') is not True
+        ):
             self._check_within_balance(invoice, amount, getattr(self.instance, 'pk', None))
         return attrs
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        # Lock the invoice so two payments recorded at the same moment cannot both fit.
-        invoice = Invoice.objects.select_for_update().get(pk=(validated_data.get('invoice') or instance.invoice).pk)
-        amount = validated_data.get('amount', instance.amount)
-        self._check_within_balance(invoice, amount, instance.pk)
+        # Serialize payment changes with invoice updates and other payment writes.
+        Invoice.objects.select_for_update().get(pk=(validated_data.get('invoice') or instance.invoice).pk)
+        if self.context.get('allow_overpayment') is not True:
+            invoice = validated_data.get('invoice') or instance.invoice
+            amount = validated_data.get('amount', instance.amount)
+            self._check_within_balance(invoice, amount, instance.pk)
         return super().update(instance, validated_data)
 
     @transaction.atomic
     def create(self, validated_data):
         invoice = Invoice.objects.select_for_update().get(pk=validated_data['invoice'].pk)
-        self._check_within_balance(invoice, validated_data['amount'])
+        if self.context.get('allow_overpayment') is not True:
+            self._check_within_balance(invoice, validated_data['amount'])
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             validated_data['recorded_by'] = request.user

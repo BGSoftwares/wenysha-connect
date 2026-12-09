@@ -53,6 +53,11 @@ class PaymentViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
     serializer_class = PaymentSerializer
     filterset_fields = ['invoice', 'method', 'invoice__student']
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['allow_overpayment'] = True
+        return context
+
     def get_queryset(self):
         queryset = super().get_queryset()
         if portal_role(self.request.user) not in {'admin', 'accounts'}:
