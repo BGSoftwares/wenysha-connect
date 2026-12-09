@@ -21,10 +21,11 @@ const AccountsOverview = ({ onNavigate }: { onNavigate?: (section: string) => vo
   const { data: invoices = [], isLoading: loadingInvoices } = useInvoices();
   const [currency, setCurrency] = useState<FinanceCurrency>("USD");
 
-  const currencyPayments = useMemo(() => payments.filter((payment) => payment.currency === currency), [payments, currency]);
-  const currencyInvoices = useMemo(() => invoices.filter((invoice) => invoice.currency === currency), [invoices, currency]);
+  const currencyPayments = useMemo(() => payments.filter((payment) => payment.status === "posted" && payment.currency === currency), [payments, currency]);
+  const activeInvoices = useMemo(() => invoices.filter((invoice) => !invoice.is_void), [invoices]);
+  const currencyInvoices = useMemo(() => activeInvoices.filter((invoice) => invoice.currency === currency), [activeInvoices, currency]);
   const currencyBalances = useMemo(() => balances.filter((balance) => balance.currency === currency), [balances, currency]);
-  const totalStudents = new Set(invoices.map((invoice) => invoice.student)).size;
+  const totalStudents = new Set(activeInvoices.map((invoice) => invoice.student)).size;
   const totalOutstanding = currencyBalances.reduce((sum, balance) => sum + Number(balance.balance), 0);
   const totalPaid = currencyPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
   const totalBilled = currencyInvoices.reduce((sum, invoice) => sum + Number(invoice.amount), 0);

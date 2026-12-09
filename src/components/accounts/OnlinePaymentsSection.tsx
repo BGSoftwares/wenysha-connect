@@ -3,8 +3,11 @@ import { Loader2, RefreshCw, Smartphone, CreditCard, Landmark, Check, CircleChec
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getErrorMessage } from "@/lib/api";
 import { useOnlinePaymentConfig, useOnlinePayments, useRefreshOnlinePayment, useConfirmOnlinePayment } from "@/lib/hooks";
 import { formatMoney, formatSchoolDate } from "@/lib/finance";
+import { toast } from "sonner";
 
 const providerLabels = { ecocash: "EcoCash", zimswitch: "ZimSwitch", paynow: "Paynow", bank_transfer: "NBS Bank Transfer" } as const;
 
@@ -12,6 +15,7 @@ const OnlinePaymentsSection = () => {
   const { data: config, isLoading: loadingConfig } = useOnlinePaymentConfig();
   const { data: payments = [], isLoading: loadingPayments, refetch } = useOnlinePayments();
   const [refreshReference, setRefreshReference] = useState("");
+  const [verifiedReferences, setVerifiedReferences] = useState<Record<string, string>>({});
   const refreshQuery = useRefreshOnlinePayment(refreshReference, Boolean(refreshReference));
   const confirmPayment = useConfirmOnlinePayment();
 
@@ -133,9 +137,25 @@ const OnlinePaymentsSection = () => {
                             <Button variant="ghost" size="sm" onClick={() => void refreshPayment(payment.client_reference)} disabled={refreshQuery.isFetching && refreshReference === payment.client_reference}>
                               <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshQuery.isFetching && refreshReference === payment.client_reference ? "animate-spin" : ""}`} />Check
                             </Button>
-                            <Button variant="default" size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs text-white" onClick={() => void confirmPayment.mutateAsync({ clientReference: payment.client_reference, providerReference: payment.provider_reference })} disabled={confirmPayment.isPending}>
-                              <Check className="mr-1 h-3.5 w-3.5" />Confirm &amp; Credit
-                            </Button>
+                            {payment.provider === "bank_transfer" && (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  className="h-8 w-44 text-xs"
+                                  maxLength={64}
+                                  aria-label={`Verified bank reference for ${payment.client_reference}`}
+                                  placeholder="Verified bank reference"
+                                  value={verifiedReferences[payment.client_reference] ?? ""}
+                                  onChange={(event) => setVerifiedReferences((current) => ({ ...current, [payment.client_reference]: event.target.value }))}
+                                />
+                                <Button variant="default" size="sm" className="h-8 bg-emerald-600 text-xs text-white hover:bg-emerald-700" disabled={confirmPayment.isPending || !verifiedReferences[payment.client_reference]?.trim()} onClick={() => {
+                                  void confirmPayment.mutateAsync({ clientReference: payment.client_reference, providerReference: verifiedReferences[payment.client_reference]?.trim() })
+                                    .then(() => toast.success("Bank transfer verified and credited"))
+                                    .catch((error) => toast.error(getErrorMessage(error)));
+                                }}>
+                                  <Check className="mr-1 h-3.5 w-3.5" />Confirm transfer
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </td>

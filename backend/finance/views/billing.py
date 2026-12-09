@@ -1,11 +1,16 @@
 from core.roles import portal_role
 from decimal import Decimal
+from django.core.exceptions import ValidationError as DjangoValidationError
+from pathlib import Path
+import mimetypes
 from django.db.models import Max, Sum
+from django.http import FileResponse
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from school.models import Student
-from ..models import Discount, FeeStructure, Invoice, Payment
+from ..models import BankDeposit, Discount, FeeStructure, Invoice, Payment
 from ..serializers import DiscountSerializer, FeeStructureSerializer, InvoiceSerializer, PaymentSerializer, StudentBalanceSerializer
 from .online import _student_ids_for_user
 
@@ -40,24 +45,94 @@ class InvoiceViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
     queryset = Invoice.objects.select_related('student', 'student__school_class').all()
     serializer_class = InvoiceSerializer
     filterset_fields = ['student', 'term', 'status']
+    http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self):
         queryset = super().get_queryset()
         if portal_role(self.request.user) not in {'admin', 'accounts'}:
-            queryset = queryset.filter(student_id__in=_student_ids_for_user(self.request.user))
+            queryset = queryset.filter(student_id__in=_student_ids_for_user(self.request.user), is_void=False)
         return queryset
+
+    def perform_update(self, serializer):
+        self._require_finance_staff()
+        if serializer.instance.payments.exists() or serializer.instance.online_payments.filter(status__in=['pending', 'paid']).exists():
+            raise PermissionDenied('An invoice with payment activity cannot be edited. Void it with a reason and issue a corrected invoice.')
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._require_finance_staff()
+        if instance.payments.exists() or instance.online_payments.exists() or instance.bank_deposits.exists():
+            raise PermissionDenied('An invoice with payment history cannot be deleted. Void it or issue a corrected invoice.')
+        instance.delete()
+
+    @action(detail=True, methods=['post'], url_path='void')
+    def void(self, request, pk=None):
+        self._require_finance_staff()
+        invoice = self.get_object()
+        reason = str(request.data.get('reason', '')).strip()
+        if len(reason) < 5:
+            return Response({'reason': 'Enter at least 5 characters explaining the correction.'}, status=400)
+        try:
+            invoice = invoice.void(reason, request.user)
+        except DjangoValidationError as exc:
+            return Response({'detail': exc.messages}, status=400)
+        return Response(self.get_serializer(invoice).data)
 
 
 class PaymentViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
     queryset = Payment.objects.select_related('invoice', 'invoice__student').all()
     serializer_class = PaymentSerializer
     filterset_fields = ['invoice', 'method', 'invoice__student']
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['allow_overpayment'] = True
+        return context
 
     def get_queryset(self):
         queryset = super().get_queryset()
         if portal_role(self.request.user) not in {'admin', 'accounts'}:
             queryset = queryset.filter(invoice__student_id__in=_student_ids_for_user(self.request.user))
         return queryset
+
+    @action(detail=True, methods=['get'], url_path='receipt')
+    def receipt(self, request, pk=None):
+        payment = self.get_object()
+        if not payment.receipt_file:
+            return Response({'detail': 'No source receipt is attached to this payment.'}, status=404)
+        try:
+            file_obj = payment.receipt_file.open('rb')
+        except OSError:
+            return Response({'detail': 'The attached receipt is unavailable.'}, status=404)
+        filename = Path(payment.receipt_file.name).name
+        content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+        response = FileResponse(file_obj, as_attachment=True, filename=filename, content_type=content_type)
+        response['X-Content-Type-Options'] = 'nosniff'
+        response['Content-Security-Policy'] = "default-src 'none'; sandbox"
+        return response
+
+    @action(detail=True, methods=['post'], url_path='void')
+    def void(self, request, pk=None):
+        self._require_finance_staff()
+        payment = self.get_object()
+        reason = str(request.data.get('reason', '')).strip()
+        if len(reason) < 5:
+            return Response({'reason': 'Enter at least 5 characters explaining the correction.'}, status=400)
+        try:
+            payment = payment.void(reason, request.user)
+        except DjangoValidationError as exc:
+            return Response({'detail': exc.messages}, status=400)
+        deposit = BankDeposit.objects.select_related('invoice').filter(payment=payment).first()
+        if deposit:
+            former_invoice = deposit.invoice.invoice_no if deposit.invoice_id else 'unknown invoice'
+            deposit.status = 'unmatched'
+            deposit.note = f'Ledger payment voided for {former_invoice}: {reason}'[:255]
+            deposit.matched_by = request.user
+            deposit.payment = None
+            deposit.invoice = None
+            deposit.save(update_fields=['status', 'note', 'matched_by', 'payment', 'invoice', 'updated_at'])
+        return Response(self.get_serializer(payment).data)
 
 
 class DiscountViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
@@ -80,13 +155,13 @@ class BalancesViewSet(viewsets.ViewSet):
         if portal_role(request.user) not in {'admin', 'accounts'}:
             students = students.filter(pk__in=_student_ids_for_user(request.user))
         student_ids = list(students.values_list('pk', flat=True))
-        invoice_totals = Invoice.objects.filter(student_id__in=student_ids).values(
+        invoice_totals = Invoice.objects.filter(student_id__in=student_ids, is_void=False).values(
             'student_id', 'student__student_id', 'student__name',
             'student__school_class__name', 'currency',
         ).annotate(total_billed=Sum('amount'), total_paid=Sum('paid'))
         payment_dates = {
             (row['invoice__student_id'], row['invoice__currency']): row['last_payment']
-            for row in Payment.objects.filter(invoice__student_id__in=student_ids)
+            for row in Payment.objects.filter(invoice__student_id__in=student_ids, status='posted')
             .values('invoice__student_id', 'invoice__currency')
             .annotate(last_payment=Max('date'))
         }

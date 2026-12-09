@@ -50,7 +50,6 @@ def record_verified_online_payment(intent, provider_reference=''):
         return intent
     invoice = Invoice.objects.select_for_update().get(pk=intent.invoice_id)
     Payment.objects.create(
-        receipt_no=f"ON-{uuid.uuid4().hex[:12].upper()}",
         invoice=invoice,
         amount=intent.amount,
         method=_method_label(intent.provider),
@@ -206,6 +205,8 @@ def post_deposit(deposit_id, invoice_id, user=None, how='Accounts'):
     if deposit.status == 'ignored':
         raise DepositError('This deposit was marked as not school fees.')
     invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
+    if invoice.is_void:
+        raise DepositError('This invoice has been voided and cannot receive a bank deposit.')
     if invoice.currency != deposit.currency:
         raise DepositError(f'The deposit is in {deposit.currency} but the invoice is in {invoice.currency}.')
     existing = Payment.objects.filter(reference__iexact=deposit.bank_txn_id[:64], invoice=invoice, bank_deposit__isnull=True).first()
@@ -219,7 +220,6 @@ def post_deposit(deposit_id, invoice_id, user=None, how='Accounts'):
         if deposit.amount > outstanding:
             raise DepositError(f'The deposit is more than the invoice balance of {outstanding}.')
         payment = Payment.objects.create(
-            receipt_no=f"BK-{uuid.uuid4().hex[:12].upper()}",
             invoice=invoice,
             amount=deposit.amount,
             method='Bank Deposit',

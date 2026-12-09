@@ -31,6 +31,9 @@ export interface Invoice {
     paid: string;
     status: "paid" | "partial" | "unpaid";
     date: string;
+    is_void?: boolean;
+    void_reason?: string;
+    voided_at?: string | null;
 }
 
 export interface Payment {
@@ -47,6 +50,12 @@ export interface Payment {
     reference?: string;
     date: string;
     recorded_by_name?: string;
+    status: "posted" | "voided";
+    void_reason?: string;
+    voided_at?: string | null;
+    voided_by_name?: string | null;
+    receipt_url?: string;
+    receipt_filename?: string;
 }
 
 export interface StudentBalance {
@@ -238,9 +247,25 @@ const refreshFeeViews = (queryClient: ReturnType<typeof useQueryClient>) => {
 export const useCreatePayment = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (data: { invoice: number; amount: number; method: string; reference?: string; date: string }) => {
-            return await api.post<Payment>("/finance/payments/", data);
+        mutationFn: async (data: { invoice: number; amount: number; method: string; reference?: string; date: string; receipt_file?: File }) => {
+            const form = new FormData();
+            form.append("invoice", String(data.invoice));
+            form.append("amount", String(data.amount));
+            form.append("method", data.method);
+            form.append("reference", data.reference ?? "");
+            form.append("date", data.date);
+            if (data.receipt_file) form.append("receipt_file", data.receipt_file);
+            return await api.postForm<Payment>("/finance/payments/", form);
         },
+        onSuccess: () => refreshFeeViews(queryClient),
+    });
+};
+
+export const useVoidPayment = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+            api.post<Payment>(`/finance/payments/${id}/void/`, { reason }),
         onSuccess: () => refreshFeeViews(queryClient),
     });
 };
@@ -251,6 +276,15 @@ export const useCreateInvoice = () => {
         mutationFn: async (data: { student: number; term: string; amount: number; currency: FinanceCurrency; date: string }) => {
             return await api.post<Invoice>("/finance/invoices/", data);
         },
+        onSuccess: () => refreshFeeViews(queryClient),
+    });
+};
+
+export const useVoidInvoice = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+            api.post<Invoice>(`/finance/invoices/${id}/void/`, { reason }),
         onSuccess: () => refreshFeeViews(queryClient),
     });
 };
@@ -269,7 +303,7 @@ export const useOnlinePayments = (
         const cleanParams: Record<string, string> = {};
         if (params?.invoice) cleanParams.invoice = String(params.invoice);
         if (params?.status) cleanParams.status = params.status;
-        return extractArray<OnlinePayment>(await api.get<unknown>("/finance/online-payments/", cleanParams));
+        return fetchAllPages<OnlinePayment>("/finance/online-payments/", cleanParams);
     },
     enabled,
     // A single invoice is watched by its own status query; broader lists refresh on their own.
@@ -355,7 +389,7 @@ export const invalidateMoney = (queryClient: ReturnType<typeof useQueryClient>) 
 
 export const useBankDeposits = (status?: BankDeposit["status"]) => useQuery({
     queryKey: ["bank-deposits", status ?? "all"],
-    queryFn: async () => extractArray<BankDeposit>(await api.get<unknown>("/finance/bank-deposits/", status ? { status } : undefined)),
+    queryFn: async () => fetchAllPages<BankDeposit>("/finance/bank-deposits/", status ? { status } : undefined),
     refetchInterval: 20000,
 });
 

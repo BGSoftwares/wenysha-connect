@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import type { FinanceCurrency } from "../finance";
-import { extractArray } from "./shared";
+import { fetchAllPages } from "./shared";
 
 // --- Admin dashboard summary (real attendance, marks and upcoming events) ---
 
@@ -52,6 +52,10 @@ export interface Expense {
     method: string;
     reference: string;
     recorded_by: string;
+    is_void: boolean;
+    void_reason: string;
+    voided_at: string | null;
+    voided_by: string;
 }
 
 export interface IncomeExpenseSummary {
@@ -63,7 +67,7 @@ export interface IncomeExpenseSummary {
 
 export const useExpenses = () => useQuery({
     queryKey: ["expenses"],
-    queryFn: async () => extractArray<Expense>(await api.get<unknown>("/finance/expenses/")),
+    queryFn: async () => fetchAllPages<Expense>("/finance/expenses/"),
 });
 
 export const useIncomeExpenseSummary = (year: number) => useQuery({
@@ -80,10 +84,10 @@ export const useCreateExpense = () => {
     });
 };
 
-export const useDeleteExpense = () => {
+export const useVoidExpense = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (id: number) => api.delete<void>(`/finance/expenses/${id}/`),
+        mutationFn: ({ id, reason }: { id: number; reason: string }) => api.post<Expense>(`/finance/expenses/${id}/`, { reason }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["expenses"] }),
     });
 };

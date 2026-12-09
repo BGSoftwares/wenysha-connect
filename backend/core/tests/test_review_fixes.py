@@ -101,12 +101,16 @@ class FinanceTests(TestCase):
             'invoice': self.invoice.pk, 'amount': amount, 'method': 'Cash', 'date': '2026-01-02',
         }, format='json')
 
-    def test_payment_cannot_exceed_remaining_balance(self):
+    def test_recorded_overpayment_is_reflected_in_the_student_balance(self):
         self.assertEqual(self.pay('80').status_code, 201)
-        self.assertEqual(self.pay('30').status_code, 400)
-        self.assertEqual(self.pay('20').status_code, 201)
+        self.assertEqual(self.pay('30').status_code, 201)
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, 'paid')
+        self.assertEqual(self.invoice.paid, Decimal('110'))
+
+        balance = self.client.get('/api/finance/balances/').data[0]
+        self.assertEqual(str(balance['balance']), '-10.00')
+        self.assertEqual(balance['status'], 'overpaid')
 
     def test_invoice_paid_cannot_be_set_by_hand(self):
         self.client.patch(f'/api/finance/invoices/{self.invoice.pk}/', {'paid': '100', 'status': 'paid'}, format='json')

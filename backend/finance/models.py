@@ -2,7 +2,21 @@ from decimal import Decimal
 from django.db import models, transaction
 from django.db.models import Sum
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 from school.models import Student
+
+
+class FinanceSequence(models.Model):
+    """Atomic yearly number counters for invoices, receipts, and payment references."""
+    kind = models.CharField(max_length=24)
+    year = models.PositiveSmallIntegerField()
+    next_value = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['kind', 'year'], name='finance_sequence_kind_year_unique'),
+        ]
 
 
 class FeeStructure(models.Model):
@@ -32,6 +46,12 @@ class Invoice(models.Model):
     paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='unpaid')
     date = models.DateField()
+    is_void = models.BooleanField(default=False, db_index=True)
+    void_reason = models.CharField(max_length=255, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='voided_fee_invoices'
+    )
 
     class Meta:
         ordering = ['-date']
@@ -42,10 +62,25 @@ class Invoice(models.Model):
     def __str__(self):
         return f"{self.invoice_no} - {self.student.name}"
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
-        if self.paid >= self.amount:
+        if self._state.adding:
+            if not self.invoice_no:
+                from .numbering import next_finance_number
+                self.invoice_no = next_finance_number('invoice', 'AGC-INV')
+            if not self.academic_year and self.date:
+                self.academic_year = str(self.date.year)
+        else:
+            original = type(self).objects.get(pk=self.pk)
+            protected_fields = ('invoice_no', 'student_id', 'term', 'academic_year', 'amount', 'currency', 'date')
+            if any(getattr(original, field) != getattr(self, field) for field in protected_fields):
+                if original.payments.exists() or original.online_payments.filter(status__in=['pending', 'paid']).exists():
+                    raise ValidationError('An invoice with payment activity cannot be edited. Void it with a reason and issue a corrected invoice.')
+        paid_amount = Decimal(str(self.paid or '0'))
+        invoice_amount = Decimal(str(self.amount or '0'))
+        if paid_amount >= invoice_amount:
             self.status = 'paid'
-        elif self.paid > 0:
+        elif paid_amount > 0:
             self.status = 'partial'
         else:
             self.status = 'unpaid'
@@ -54,14 +89,42 @@ class Invoice(models.Model):
             kwargs['update_fields'] = set(update_fields) | {'status'}
         super().save(*args, **kwargs)
 
+    @transaction.atomic
+    def void(self, reason, user):
+        invoice = type(self).objects.select_for_update().get(pk=self.pk)
+        if invoice.is_void:
+            return invoice
+        reason = str(reason or '').strip()
+        if len(reason) < 5:
+            raise ValidationError({'reason': 'Enter at least 5 characters explaining why this invoice is being voided.'})
+        if invoice.payments.filter(status='posted').exists():
+            raise ValidationError({'detail': 'Void or reverse posted payments before voiding this invoice.'})
+        if invoice.online_payments.filter(status__in=['pending', 'paid']).exists():
+            raise ValidationError({'detail': 'Resolve pending or paid online payments before voiding this invoice.'})
+        invoice.is_void = True
+        invoice.void_reason = reason[:255]
+        invoice.voided_at = timezone.now()
+        invoice.voided_by = user
+        invoice.save(update_fields=['is_void', 'void_reason', 'voided_at', 'voided_by'])
+        return invoice
+
 
 class Payment(models.Model):
+    STATUS_CHOICES = [('posted', 'Posted'), ('voided', 'Voided')]
+
     receipt_no = models.CharField(max_length=32, unique=True)
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='payments')
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name='payments')
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     method = models.CharField(max_length=32)  # Cash, Bank Transfer, Mobile Money, POS
     reference = models.CharField(max_length=64, blank=True)
     date = models.DateField()
+    receipt_file = models.FileField(upload_to='finance/payment_receipts/%Y/%m/', blank=True, null=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='posted', db_index=True)
+    void_reason = models.CharField(max_length=255, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='voided_fee_payments'
+    )
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='recorded_payments'
     )
@@ -78,12 +141,29 @@ class Payment(models.Model):
     @staticmethod
     def _sync_invoice_paid(invoice_id):
         invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
-        total_paid = Payment.objects.filter(invoice_id=invoice_id).aggregate(total=Sum('amount'))['total']
+        total_paid = Payment.objects.filter(invoice_id=invoice_id, status='posted').aggregate(total=Sum('amount'))['total']
         invoice.paid = total_paid or Decimal('0')
         invoice.save(update_fields=['paid'])
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
+            adding = self._state.adding
+            if adding:
+                from .numbering import next_finance_number
+                if not self.receipt_no:
+                    self.receipt_no = next_finance_number('receipt', 'AGC-RCT')
+                if not self.reference:
+                    self.reference = next_finance_number('payment-reference', 'AGC-PAY')
+            else:
+                original = type(self).objects.get(pk=self.pk)
+                immutable_fields = (
+                    'receipt_no', 'invoice_id', 'amount', 'method', 'reference', 'date',
+                    'receipt_file', 'recorded_by_id',
+                )
+                if any(getattr(original, field) != getattr(self, field) for field in immutable_fields):
+                    raise ValidationError('Posted payments cannot be edited. Void the entry with a reason and record a corrected payment.')
+                if original.status == 'voided' and self.status != 'voided':
+                    raise ValidationError('A voided payment cannot be reposted. Record a new payment instead.')
             previous_invoice_id = None
             if self.pk:
                 previous_invoice_id = (
@@ -100,13 +180,23 @@ class Payment(models.Model):
             for invoice_id in invoice_ids:
                 self._sync_invoice_paid(invoice_id)
 
+    @transaction.atomic
+    def void(self, reason, user):
+        payment = type(self).objects.select_for_update().get(pk=self.pk)
+        if payment.status == 'voided':
+            return payment
+        reason = str(reason or '').strip()
+        if len(reason) < 5:
+            raise ValidationError({'reason': 'Enter at least 5 characters explaining why this payment is being voided.'})
+        payment.status = 'voided'
+        payment.void_reason = reason[:255]
+        payment.voided_at = timezone.now()
+        payment.voided_by = user
+        payment.save(update_fields=['status', 'void_reason', 'voided_at', 'voided_by'])
+        return payment
+
     def delete(self, *args, **kwargs):
-        invoice_id = self.invoice_id
-        with transaction.atomic():
-            Invoice.objects.select_for_update().get(pk=invoice_id)
-            result = super().delete(*args, **kwargs)
-            self._sync_invoice_paid(invoice_id)
-            return result
+        raise ValidationError('Posted payments cannot be deleted. Void the entry with a reason instead.')
 
 
 class Discount(models.Model):
@@ -219,6 +309,12 @@ class Expense(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='recorded_expenses'
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    is_void = models.BooleanField(default=False, db_index=True)
+    void_reason = models.CharField(max_length=255, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='voided_expenses'
+    )
 
     class Meta:
         ordering = ['-date', '-id']
@@ -228,3 +324,21 @@ class Expense(models.Model):
 
     def __str__(self):
         return f"{self.description} - {self.amount} {self.currency}"
+
+    @transaction.atomic
+    def void(self, reason, user):
+        expense = type(self).objects.select_for_update().get(pk=self.pk)
+        if expense.is_void:
+            return expense
+        reason = str(reason or '').strip()
+        if len(reason) < 5:
+            raise ValidationError({'reason': 'Enter at least 5 characters explaining why this expense is being voided.'})
+        expense.is_void = True
+        expense.void_reason = reason[:255]
+        expense.voided_at = timezone.now()
+        expense.voided_by = user
+        expense.save(update_fields=['is_void', 'void_reason', 'voided_at', 'voided_by'])
+        return expense
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Expenses cannot be deleted. Void the entry with a reason instead.')

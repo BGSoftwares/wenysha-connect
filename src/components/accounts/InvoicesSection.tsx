@@ -14,11 +14,12 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Plus, Eye, Printer, Search, FileText, Loader2, AlertTriangle } from "lucide-react";
-import { useInvoices, useCreateInvoice, useStudents, Invoice as InvoiceType } from "@/lib/hooks";
+import { Plus, Eye, Printer, Search, FileText, Loader2, AlertTriangle, CircleX } from "lucide-react";
+import { useInvoices, useCreateInvoice, useVoidInvoice, useStudents, Invoice as InvoiceType } from "@/lib/hooks";
 import { invoiceSchema, type InvoiceFormData } from "@/lib/validations";
 import { toast } from "sonner";
 import { exportInvoicePdf } from "@/lib/pdfExport";
@@ -32,12 +33,15 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
   const { data: invoices, isLoading } = useInvoices();
   const { data: students } = useStudents();
   const createInvoiceMutation = useCreateInvoice();
+  const voidInvoiceMutation = useVoidInvoice();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceType | null>(null);
+  const [invoiceToVoid, setInvoiceToVoid] = useState<InvoiceType | null>(null);
+  const [voidReason, setVoidReason] = useState("");
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -68,7 +72,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
 
   const onGenerateInvoice = async (data: InvoiceFormData) => {
     try {
-      await createInvoiceMutation.mutateAsync({
+      const invoice = await createInvoiceMutation.mutateAsync({
         student: parseInt(data.studentId),
         term: data.term,
         currency: data.currency,
@@ -76,7 +80,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
         date: schoolDateInput(),
       });
       setShowGenerateModal(false);
-      toast.success("Invoice generated successfully");
+      toast.success(`Invoice ${invoice.invoice_no} generated successfully`);
       form.reset();
     } catch {
       toast.error("Failed to generate invoice. Please try again.");
@@ -93,9 +97,21 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
       amount: invoice.amount,
       paid: invoice.paid,
       currency: invoice.currency,
-      status: invoice.status,
+      status: invoice.is_void ? "voided" : invoice.status,
       date: formatSchoolDate(invoice.date),
     });
+  };
+
+  const voidInvoice = async () => {
+    if (!invoiceToVoid) return;
+    try {
+      await voidInvoiceMutation.mutateAsync({ id: invoiceToVoid.id, reason: voidReason.trim() });
+      toast.success(`Invoice ${invoiceToVoid.invoice_no} voided and kept in the audit history`);
+      setInvoiceToVoid(null);
+      setVoidReason("");
+    } catch {
+      toast.error("Invoice was not voided. Resolve payment or checkout activity, then try again.");
+    }
   };
 
   const handleViewInvoice = (invoice: InvoiceType) => {
@@ -169,16 +185,19 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                 {filteredInvoices.length > 0 ? (
                   tableNavigation.visibleRows.map((invoice) => (
                     <TableRow key={invoice.id} className="hover:bg-muted/10 transition-colors">
-                      <TableCell className="font-bold text-primary">{invoice.invoice_no}</TableCell>
+                      <TableCell className={`font-bold ${invoice.is_void ? "text-muted-foreground" : "text-primary"}`}>
+                        {invoice.invoice_no}{invoice.is_void && <Badge variant="destructive" className="ml-2">Voided</Badge>}
+                        {invoice.is_void && <span className="mt-1 block max-w-xs whitespace-normal text-xs font-normal">{invoice.void_reason}</span>}
+                      </TableCell>
                       <TableCell className="font-medium">{invoice.student_name}</TableCell>
                       <TableCell>{invoice.class_name}</TableCell>
                       <TableCell>{invoice.term}{invoice.academic_year ? ` ${invoice.academic_year}` : ""}</TableCell>
-                      <TableCell className="font-semibold">{formatMoney(invoice.amount, invoice.currency)}</TableCell>
+                      <TableCell className={`font-semibold ${invoice.is_void ? "text-muted-foreground line-through" : ""}`}>{formatMoney(invoice.amount, invoice.currency)}</TableCell>
                       <TableCell className="text-primary">{formatMoney(invoice.paid, invoice.currency)}</TableCell>
-                      <TableCell className={parseFloat(invoice.amount) - parseFloat(invoice.paid) > 0 ? "text-destructive font-bold" : "text-primary font-bold"}>
-                        {formatMoney(parseFloat(invoice.amount) - parseFloat(invoice.paid), invoice.currency)}
+                      <TableCell className={invoice.is_void ? "text-muted-foreground" : parseFloat(invoice.amount) - parseFloat(invoice.paid) > 0 ? "text-destructive font-bold" : "text-primary font-bold"}>
+                        {invoice.is_void ? "—" : formatMoney(parseFloat(invoice.amount) - parseFloat(invoice.paid), invoice.currency)}
                       </TableCell>
-                      <TableCell>{getStatusBadge(invoice.status)}</TableCell>
+                      <TableCell>{invoice.is_void ? <Badge variant="destructive">Voided</Badge> : getStatusBadge(invoice.status)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="icon" onClick={() => handleViewInvoice(invoice)}>
@@ -187,6 +206,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                           <Button variant="ghost" size="icon" aria-label={`Download invoice ${invoice.invoice_no} as PDF`} title="Download PDF" onClick={() => downloadInvoice(invoice)}>
                             <Printer className="h-4 w-4" />
                           </Button>
+                          {!invoice.is_void && Number(invoice.paid) === 0 && <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Void invoice ${invoice.invoice_no}`} title="Void with a reason" onClick={() => setInvoiceToVoid(invoice)}><CircleX className="h-4 w-4" /></Button>}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -309,7 +329,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
             <div className="space-y-6 py-4">
               <div className="bg-muted/50 p-6 rounded-2xl space-y-3 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4">
-                  <Badge className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] tracking-widest py-1 px-3">Official</Badge>
+                  <Badge className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] tracking-widest py-1 px-3">School invoice</Badge>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground text-sm font-medium">Invoice No:</span>
@@ -321,8 +341,9 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground text-sm font-medium">Payment Status:</span>
-                  {getStatusBadge(selectedInvoice.status)}
+                  {selectedInvoice.is_void ? <Badge variant="destructive">Voided</Badge> : getStatusBadge(selectedInvoice.status)}
                 </div>
+                {selectedInvoice.is_void && <p className="rounded-lg bg-destructive/5 p-3 text-xs text-destructive">Voided: {selectedInvoice.void_reason}</p>}
               </div>
 
               <div className="space-y-3 px-2">
@@ -372,6 +393,26 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
             <Button variant="outline" className="flex-1 h-14 rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => selectedInvoice && downloadInvoice(selectedInvoice)}>
               <Printer className="mr-2 h-4 w-4" />
               Generate PDF
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(invoiceToVoid)} onOpenChange={(open) => {
+        if (!open && !voidInvoiceMutation.isPending) { setInvoiceToVoid(null); setVoidReason(""); }
+      }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Void invoice</DialogTitle>
+            <DialogDescription>The invoice remains in the audit history. Invoices with posted or pending payments must be resolved first.</DialogDescription>
+          </DialogHeader>
+          {invoiceToVoid && <p className="rounded-lg bg-muted/50 p-3 text-sm"><strong>{invoiceToVoid.invoice_no}</strong> · {invoiceToVoid.student_name} · {formatMoney(invoiceToVoid.amount, invoiceToVoid.currency)}</p>}
+          <label className="space-y-2 text-sm font-medium">Reason for voiding
+            <Textarea value={voidReason} onChange={(event) => setVoidReason(event.target.value)} maxLength={255} rows={3} placeholder="Explain the correction" />
+          </label>
+          <DialogFooter>
+            <Button variant="outline" disabled={voidInvoiceMutation.isPending} onClick={() => { setInvoiceToVoid(null); setVoidReason(""); }}>Keep invoice</Button>
+            <Button variant="destructive" disabled={voidInvoiceMutation.isPending || voidReason.trim().length < 5} onClick={() => void voidInvoice()}>
+              {voidInvoiceMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Voiding…</> : <><AlertTriangle className="mr-2 h-4 w-4" />Void invoice</>}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -21,15 +21,17 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
   const { data: invoices = [], isLoading: invoicesLoading } = useInvoices({ student: studentId });
   const { data: payments = [], isLoading: paymentsLoading } = usePayments({ student: studentId });
 
+  const activeInvoices = useMemo(() => invoices.filter((invoice) => !invoice.is_void), [invoices]);
+  const postedPayments = useMemo(() => payments.filter((payment) => payment.status === "posted"), [payments]);
   const accountTotals = useMemo(() => FINANCE_CURRENCIES.map(({ value }) => {
-    const currencyInvoices = invoices.filter((invoice) => invoice.currency === value);
+    const currencyInvoices = activeInvoices.filter((invoice) => invoice.currency === value);
     const billed = currencyInvoices.reduce((sum, invoice) => sum + Number(invoice.amount), 0);
     const paid = currencyInvoices.reduce((sum, invoice) => sum + Number(invoice.paid), 0);
     return { currency: value, billed, paid, balance: Math.max(0, billed - paid), invoiceCount: currencyInvoices.length };
-  }).filter((summary) => summary.invoiceCount > 0), [invoices]);
+  }).filter((summary) => summary.invoiceCount > 0), [activeInvoices]);
 
-  const outstandingInvoices = invoices.filter((invoice) => Number(invoice.amount) > Number(invoice.paid));
-  const lastPayment = payments[0];
+  const outstandingInvoices = activeInvoices.filter((invoice) => Number(invoice.amount) > Number(invoice.paid));
+  const lastPayment = postedPayments[0];
 
   const startPayment = (invoice: Invoice) => setSelectedInvoice(invoice);
 
@@ -38,9 +40,9 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
     try {
       const firstSummary = accountTotals[0];
       const pdfData: FeeStatementPdfData = {
-        studentName: profile?.name || invoices[0]?.student_name || "Student",
+        studentName: profile?.name || activeInvoices[0]?.student_name || "Student",
         studentId: profile?.student_id || "—",
-        grade: profile?.class_name || invoices[0]?.class_name || "—",
+        grade: profile?.class_name || activeInvoices[0]?.class_name || "—",
         date: formatSchoolDate(new Date()),
         summary: {
           totalFees: firstSummary?.billed || 0,
@@ -49,7 +51,7 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
           arrears: 0,
         },
         currencyBreakdown: accountTotals.map((item) => ({ currency: item.currency, totalFees: item.billed, totalPaid: item.paid, balance: item.balance })),
-        transactions: payments.map((payment) => ({
+        transactions: postedPayments.map((payment) => ({
           date: formatSchoolDate(payment.date),
           description: `Fee payment · ${payment.invoice_no}`,
           amount: Number(payment.amount),
@@ -138,7 +140,7 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-secondary/50"><tr><th className="px-4 py-3 text-left">Invoice</th><th className="px-4 py-3 text-left">Term</th><th className="px-4 py-3 text-right">Billed</th><th className="px-4 py-3 text-right">Paid</th><th className="px-4 py-3 text-right">Balance</th><th className="px-4 py-3 text-center">Status</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
             <tbody className="divide-y divide-border">
-              {invoices.map((invoice) => {
+              {activeInvoices.map((invoice) => {
                 const due = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
                 return <tr key={invoice.id}>
                   <td className="px-4 py-3"><p className="font-medium">{invoice.invoice_no}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(invoice.date)}</p></td>
@@ -150,7 +152,7 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
                   <td className="px-4 py-3 text-right">{due > 0 ? <Button size="sm" variant="outline" onClick={() => startPayment(invoice)}>Pay</Button> : <span className="text-xs text-emerald-700">Settled</span>}</td>
                 </tr>;
               })}
-              {!invoices.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No invoices available.</td></tr>}
+              {!activeInvoices.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No invoices available.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -159,9 +161,9 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
       {activeTab === "transactions" && (
         <div className="divide-y divide-border rounded-xl border border-border bg-card">
           {payments.map((payment) => <div key={payment.id} className="flex flex-wrap items-center gap-3 p-4">
-            <div className="rounded-full bg-emerald-100 p-2"><CheckCircle className="h-4 w-4 text-emerald-700" /></div>
-            <div className="min-w-0 flex-1"><p className="text-sm font-medium">{payment.method} · {payment.invoice_no}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.reference ? ` · ${payment.reference}` : ""}</p></div>
-            <p className="font-semibold text-emerald-700">{formatMoney(payment.amount, payment.currency)}</p>
+            <div className={`rounded-full p-2 ${payment.status === "posted" ? "bg-emerald-100" : "bg-destructive/10"}`}><CheckCircle className={`h-4 w-4 ${payment.status === "posted" ? "text-emerald-700" : "text-destructive"}`} /></div>
+            <div className="min-w-0 flex-1"><p className="text-sm font-medium">{payment.method} · {payment.invoice_no}{payment.status === "voided" ? " · Voided" : ""}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.reference ? ` · ${payment.reference}` : ""}{payment.void_reason ? ` · ${payment.void_reason}` : ""}</p></div>
+            <p className={`font-semibold ${payment.status === "posted" ? "text-emerald-700" : "text-muted-foreground line-through"}`}>{formatMoney(payment.amount, payment.currency)}</p>
           </div>)}
           {!payments.length && <div className="p-10 text-center text-sm text-muted-foreground">No recorded payments yet.</div>}
         </div>

@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CircleX, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  EXPENSE_CATEGORIES, useCreateExpense, useDeleteExpense, useExpenses, useIncomeExpenseSummary, type ExpenseCategory,
+  EXPENSE_CATEGORIES, useCreateExpense, useVoidExpense, useExpenses, useIncomeExpenseSummary, type Expense, type ExpenseCategory,
 } from "@/lib/hooks";
 import { getErrorMessage } from "@/lib/api";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, schoolDateInput, type FinanceCurrency } from "@/lib/finance";
 
-import { confirmAction } from "@/lib/confirm";
 const emptyForm = () => ({
   date: schoolDateInput(), category: "other" as ExpenseCategory, description: "", paid_to: "", amount: "",
   currency: "USD" as FinanceCurrency, method: "", reference: "",
@@ -21,8 +22,10 @@ const ExpensesSection = () => {
   const { data: expenses = [], isLoading, error } = useExpenses();
   const { data: summary } = useIncomeExpenseSummary(year);
   const create = useCreateExpense();
-  const remove = useDeleteExpense();
+  const voidEntry = useVoidExpense();
   const [form, setForm] = useState(emptyForm);
+  const [expenseToVoid, setExpenseToVoid] = useState<Expense | null>(null);
+  const [voidReason, setVoidReason] = useState("");
   const set = (key: keyof ReturnType<typeof emptyForm>, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
   const save = async (event: React.FormEvent) => {
@@ -33,6 +36,18 @@ const ExpensesSection = () => {
       setForm(emptyForm());
     } catch (err) {
       toast.error(getErrorMessage(err));
+    }
+  };
+
+  const voidExpense = async () => {
+    if (!expenseToVoid) return;
+    try {
+      await voidEntry.mutateAsync({ id: expenseToVoid.id, reason: voidReason.trim() });
+      toast.success("Expense voided and kept in the audit history");
+      setExpenseToVoid(null);
+      setVoidReason("");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -123,14 +138,11 @@ const ExpensesSection = () => {
                   {expenses.map((item) => (
                     <tr key={item.id} className="align-top">
                       <td className="py-2 pr-4">{formatSchoolDate(item.date)}</td>
-                      <td className="py-2 pr-4"><p>{item.description}</p><p className="text-xs text-muted-foreground">{[item.paid_to, item.method, item.reference].filter(Boolean).join(" · ") || `Recorded by ${item.recorded_by || "unknown"}`}</p></td>
+                      <td className="py-2 pr-4"><p>{item.description}</p><p className="text-xs text-muted-foreground">{[item.paid_to, item.method, item.reference].filter(Boolean).join(" · ") || `Recorded by ${item.recorded_by || "unknown"}`}</p>{item.is_void && <p className="mt-1 text-xs font-medium text-destructive">Voided: {item.void_reason}</p>}</td>
                       <td className="py-2 pr-4">{item.category_label}</td>
-                      <td className="py-2 pr-4 text-right font-medium">{formatMoney(item.amount, item.currency)}</td>
+                      <td className={`py-2 pr-4 text-right font-medium ${item.is_void ? "text-muted-foreground line-through" : ""}`}>{formatMoney(item.amount, item.currency)}</td>
                       <td className="py-2 text-right">
-                        <Button
-                          size="sm" variant="ghost" aria-label={`Delete ${item.description}`} disabled={remove.isPending}
-                          onClick={async () => { if ((await confirmAction(`Delete "${item.description}"? This cannot be undone.`))) void remove.mutateAsync(item.id).then(() => toast.success("Expense deleted")).catch((err) => toast.error(getErrorMessage(err))); }}
-                        ><Trash2 className="h-4 w-4" /></Button>
+                        {!item.is_void && <Button size="sm" variant="ghost" aria-label={`Void expense ${item.description}`} title="Void with a reason" onClick={() => setExpenseToVoid(item)}><CircleX className="h-4 w-4 text-destructive" /></Button>}
                       </td>
                     </tr>
                   ))}
@@ -139,6 +151,24 @@ const ExpensesSection = () => {
             )}
         </CardContent>
       </Card>
+      <Dialog open={Boolean(expenseToVoid)} onOpenChange={(open) => { if (!open && !voidEntry.isPending) { setExpenseToVoid(null); setVoidReason(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Void expense entry</DialogTitle>
+            <DialogDescription>The record stays in history and is excluded from expense totals. Enter the correction reason.</DialogDescription>
+          </DialogHeader>
+          {expenseToVoid && <p className="rounded-lg bg-muted/50 p-3 text-sm"><strong>{expenseToVoid.description}</strong> · {formatMoney(expenseToVoid.amount, expenseToVoid.currency)}</p>}
+          <label className="space-y-2 text-sm font-medium">Reason for voiding
+            <Textarea value={voidReason} onChange={(event) => setVoidReason(event.target.value)} maxLength={255} rows={3} placeholder="Explain the correction" />
+          </label>
+          <DialogFooter>
+            <Button variant="outline" disabled={voidEntry.isPending} onClick={() => { setExpenseToVoid(null); setVoidReason(""); }}>Keep entry</Button>
+            <Button variant="destructive" disabled={voidEntry.isPending || voidReason.trim().length < 5} onClick={() => void voidExpense()}>
+              {voidEntry.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Voiding…</> : <><AlertTriangle className="mr-2 h-4 w-4" />Void expense</>}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -329,8 +329,32 @@ class BankDepositApiTests(PaymentFixtureMixin, TestCase):
             {'transaction_id': 'L2', 'amount': '20.00', 'date': '2026-11-12', 'reference': 'nothing useful'},
         ], 'webhook')
         self.client.force_authenticate(self.accounts)
-        review = self.client.get('/api/finance/bank-deposits/?status=unmatched').data
+        review = self.client.get('/api/finance/bank-deposits/?status=unmatched').data['results']
         self.assertEqual([item['bank_txn_id'] for item in review], ['L2'])
-        matched = self.client.get('/api/finance/bank-deposits/?status=matched').data
+        matched = self.client.get('/api/finance/bank-deposits/?status=matched').data['results']
         self.assertEqual(matched[0]['student_name'], 'Tendai Moyo')
-        self.assertTrue(matched[0]['receipt_no'].startswith('BK-'))
+        self.assertRegex(matched[0]['receipt_no'], rf'^AGC-RCT-{date.today().year}-\d{{6}}$')
+
+    def test_gateway_checkout_cannot_be_manually_confirmed(self):
+        intent = self.online_intent(provider='paynow')
+        self.client.force_authenticate(self.accounts)
+        response = self.client.post(
+            f'/api/finance/online-payments/by-reference/{intent.client_reference}/confirm/',
+            {'provider_reference': 'UNVERIFIED'}, format='json',
+        )
+        self.assertEqual(response.status_code, 409)
+        intent.refresh_from_db()
+        self.assertEqual(intent.status, 'pending')
+        self.assertEqual(Payment.objects.count(), 0)
+
+    def test_bank_transfer_confirmation_requires_verified_statement_reference(self):
+        intent = self.online_intent(provider='bank_transfer')
+        self.client.force_authenticate(self.accounts)
+        path = f'/api/finance/online-payments/by-reference/{intent.client_reference}/confirm/'
+        missing_reference = self.client.post(path, {}, format='json')
+        self.assertEqual(missing_reference.status_code, 400)
+        confirmed = self.client.post(path, {'provider_reference': 'NBS-STATEMENT-124'}, format='json')
+        self.assertEqual(confirmed.status_code, 200)
+        self.assertEqual(confirmed.data['status'], 'paid')
+        self.assertEqual(confirmed.data['provider_reference'], 'NBS-STATEMENT-124')
+        self.assertEqual(Payment.objects.count(), 1)
