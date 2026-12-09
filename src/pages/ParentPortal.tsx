@@ -33,7 +33,7 @@ import {
 } from "@/lib/hooks";
 import { getStoredUser } from "@/lib/api";
 import { api, getErrorMessage } from "@/lib/api";
-import { formatMoney, formatSchoolDate } from "@/lib/finance";
+import { calculateFeeAccountPosition, formatMoney, formatSchoolDate } from "@/lib/finance";
 import { calculatePercentageFromScore } from "@/lib/grading";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +115,7 @@ const ParentPortal = () => {
     const { data: payments = [] } = usePayments(
         { student: selectedChildId || 0 }
     );
+    const feePosition = useMemo(() => calculateFeeAccountPosition(invoices), [invoices]);
 
     const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
     const [activeTab, setActiveTab] = useState("academics");
@@ -124,7 +125,7 @@ const ParentPortal = () => {
     };
     const payOldestOpenInvoice = () => {
         const next = [...invoices]
-            .filter(invoice => Number(invoice.amount) > Number(invoice.paid))
+            .filter(invoice => (feePosition.perInvoice[invoice.id]?.payable ?? 0) > 0)
             .sort((a, b) => a.date.localeCompare(b.date))[0];
         if (next) setPayingInvoice(next);
         showFeesTab();
@@ -182,12 +183,6 @@ const ParentPortal = () => {
             toast.error(getErrorMessage(error));
         }
     };
-
-    const pendingBalances = useMemo(() => invoices.reduce<Record<string, number>>((totals, invoice) => {
-        totals[invoice.currency] = (totals[invoice.currency] || 0) + Math.max(0, Number(invoice.amount) - Number(invoice.paid));
-        return totals;
-    }, {}), [invoices]);
-    const hasPendingFees = Object.values(pendingBalances).some(amount => amount > 0);
 
     if (isLoadingParent) {
         return <Layout><div className="min-h-[60vh] flex items-center justify-center text-muted-foreground" aria-live="polite">Loading parent portal…</div></Layout>;
@@ -557,24 +552,34 @@ const ParentPortal = () => {
                                                 <CardContent>
                                                     <div className="space-y-6">
                                                         <PendingPaymentsNotice invoiceIds={invoices.map(invoice => invoice.id)} />
+                                                        {Object.entries(feePosition.byCurrency).map(([currency, totals]) => totals.creditHeld > 0 ? (
+                                                            <div key={currency} className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                                                                <p className="font-semibold">Available account credit · {currency}</p>
+                                                                <p className="mt-1">{formatMoney(totals.creditHeld, currency as "USD" | "ZWG")} remains after covering open invoices in this currency.</p>
+                                                            </div>
+                                                        ) : null)}
                                                         {invoices.map(invoice => {
-                                                            const balance = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
-                                                            const progress = Number(invoice.amount) > 0 ? Math.min(100, Number(invoice.paid) / Number(invoice.amount) * 100) : 0;
+                                                            const position = feePosition.perInvoice[invoice.id];
+                                                            const balance = position?.payable ?? 0;
+                                                            const creditApplied = position?.creditApplied ?? 0;
+                                                            const creditCovered = balance === 0 && creditApplied > 0;
+                                                            const progress = Number(invoice.amount) > 0 ? Math.min(100, (Number(invoice.paid) + creditApplied) / Number(invoice.amount) * 100) : 0;
                                                             return <div key={invoice.id} className="space-y-4 rounded-2xl border border-border bg-background p-6 transition-all hover:shadow-lg">
                                                                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                                                                     <div>
                                                                         <h4 className="text-lg font-bold text-foreground">{invoice.invoice_no}</h4>
                                                                         <div className="mt-1 flex flex-wrap items-center gap-3">
-                                                                            <Badge variant="outline" className={invoice.status === "paid" ? "border-green-200 bg-green-100 text-green-700" : invoice.status === "partial" ? "border-amber-200 bg-amber-100 text-amber-700" : "border-red-200 bg-red-100 text-red-700"}>{invoice.status}</Badge>
+                                                                            <Badge variant="outline" className={invoice.status === "paid" || creditCovered ? "border-green-200 bg-green-100 text-green-700" : invoice.status === "partial" ? "border-amber-200 bg-amber-100 text-amber-700" : "border-red-200 bg-red-100 text-red-700"}>{creditCovered ? "covered by account credit" : invoice.status}</Badge>
                                                                             <span className="text-sm text-muted-foreground">{invoice.term} · Issued {formatSchoolDate(invoice.date)}</span>
                                                                         </div>
                                                                     </div>
                                                                     <div className="grid grid-cols-3 gap-4 text-right">
                                                                         <div><p className="text-xs uppercase tracking-wider text-muted-foreground">Billed</p><p className="font-semibold">{formatMoney(invoice.amount, invoice.currency)}</p></div>
                                                                         <div><p className="text-xs uppercase tracking-wider text-muted-foreground">Paid</p><p className="font-semibold text-green-700">{formatMoney(invoice.paid, invoice.currency)}</p></div>
-                                                                        <div><p className="text-xs uppercase tracking-wider text-muted-foreground">Balance</p><p className="font-semibold">{formatMoney(balance, invoice.currency)}</p></div>
+                                                                        <div><p className="text-xs uppercase tracking-wider text-muted-foreground">Due after credit</p><p className="font-semibold">{formatMoney(balance, invoice.currency)}</p></div>
                                                                     </div>
                                                                 </div>
+                                                                {creditApplied > 0 && <p className="text-xs text-emerald-700">Account credit applied to this invoice: {formatMoney(creditApplied, invoice.currency)} (oldest open invoice first).</p>}
                                                                 <div className="flex items-center gap-3"><Progress value={progress} className="h-2 bg-secondary" /><span className="w-12 text-right text-xs text-muted-foreground">{progress.toFixed(0)}%</span></div>
                                                                 {balance > 0 && (
                                                                     <div className="flex justify-end">
@@ -597,7 +602,14 @@ const ParentPortal = () => {
                                                     </div>
                                                 </CardContent>
                                             </Card>
-                                        <PaymentModal isOpen={Boolean(payingInvoice)} onClose={() => setPayingInvoice(null)} invoice={payingInvoice} studentName={selectedChild?.student_name || payingInvoice?.student_name || "Student"} />
+                                        <PaymentModal
+                                            isOpen={Boolean(payingInvoice)}
+                                            onClose={() => setPayingInvoice(null)}
+                                            invoice={payingInvoice}
+                                            payableAmount={payingInvoice ? feePosition.perInvoice[payingInvoice.id]?.payable : undefined}
+                                            accountCreditApplied={payingInvoice ? feePosition.perInvoice[payingInvoice.id]?.creditApplied : undefined}
+                                            studentName={selectedChild?.student_name || payingInvoice?.student_name || "Student"}
+                                        />
                                         </TabsContent>
 
                                         <TabsContent value="elearning">

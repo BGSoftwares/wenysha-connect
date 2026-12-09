@@ -116,6 +116,31 @@ class OnlinePaymentReconcileTests(PaymentFixtureMixin, TestCase):
         with self.assertRaises(ValueError):
             _reserve_invoice_payment(self.invoice.pk, 'zimswitch', Decimal('40.00'), 'AGC-TEST000000000004', '', self.parent_user)
 
+    def test_account_credit_reduces_checkout_limit_on_another_invoice(self):
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal('350.00'),
+            method='Cash',
+            date=date.today(),
+            recorded_by=self.accounts,
+        )
+        next_invoice = Invoice.objects.create(
+            invoice_no='AGC-261101-BBBB2222',
+            student=self.student,
+            term='Term 2',
+            amount=Decimal('200.00'),
+            currency='USD',
+            date=date.today() + timedelta(days=1),
+        )
+
+        # The first invoice has a $50 credit, so only $150 of the second
+        # invoice is available for online checkout.
+        with self.assertRaisesRegex(ValueError, 'available account balance of 150.00 USD'):
+            _reserve_invoice_payment(next_invoice.pk, 'zimswitch', Decimal('151.00'), 'AGC-TEST000000000005', '', self.parent_user)
+
+        reserved = _reserve_invoice_payment(next_invoice.pk, 'zimswitch', Decimal('150.00'), 'AGC-TEST000000000006', '', self.parent_user)
+        self.assertEqual(reserved.amount, Decimal('150.00'))
+
 
 class BankDepositMatchingTests(PaymentFixtureMixin, TestCase):
     def deposit(self, txn='NBS-TXN-1', amount='300.00', reference='FEES AGC-261101-AAAA1111', **extra):
