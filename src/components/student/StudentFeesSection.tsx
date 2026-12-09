@@ -5,7 +5,7 @@ import PaymentModal from "./PaymentModal";
 import PendingPaymentsNotice from "@/components/finance/PendingPaymentsNotice";
 import { exportFeeStatementPdf, type FeeStatementPdfData } from "@/lib/pdfExport";
 import { useInvoices, useOnlinePaymentConfig, usePayments, useStudentProfile, type Invoice } from "@/lib/hooks";
-import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, type FinanceCurrency } from "@/lib/finance";
+import { calculateFeeAccountPosition, FINANCE_CURRENCIES, formatMoney, formatSchoolDate } from "@/lib/finance";
 
 interface StudentFeesSectionProps {
   studentId: number;
@@ -23,14 +23,14 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
 
   const activeInvoices = useMemo(() => invoices.filter((invoice) => !invoice.is_void), [invoices]);
   const postedPayments = useMemo(() => payments.filter((payment) => payment.status === "posted"), [payments]);
+  const feePosition = useMemo(() => calculateFeeAccountPosition(activeInvoices), [activeInvoices]);
   const accountTotals = useMemo(() => FINANCE_CURRENCIES.map(({ value }) => {
-    const currencyInvoices = activeInvoices.filter((invoice) => invoice.currency === value);
-    const billed = currencyInvoices.reduce((sum, invoice) => sum + Number(invoice.amount), 0);
-    const paid = currencyInvoices.reduce((sum, invoice) => sum + Number(invoice.paid), 0);
-    return { currency: value, billed, paid, balance: Math.max(0, billed - paid), invoiceCount: currencyInvoices.length };
-  }).filter((summary) => summary.invoiceCount > 0), [activeInvoices]);
+    const totals = feePosition.byCurrency[value];
+    const invoiceCount = activeInvoices.filter((invoice) => invoice.currency === value).length;
+    return { currency: value, ...totals, balance: totals.netDue, invoiceCount };
+  }).filter((summary) => summary.invoiceCount > 0), [activeInvoices, feePosition]);
 
-  const outstandingInvoices = activeInvoices.filter((invoice) => Number(invoice.amount) > Number(invoice.paid));
+  const outstandingInvoices = activeInvoices.filter((invoice) => (feePosition.perInvoice[invoice.id]?.payable ?? 0) > 0);
   const lastPayment = postedPayments[0];
 
   const startPayment = (invoice: Invoice) => setSelectedInvoice(invoice);
@@ -94,11 +94,12 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
       <div className="grid gap-4 sm:grid-cols-2">
         {accountTotals.map((summary) => (
           <div key={summary.currency} className="rounded-xl border border-border bg-card p-5">
-            <p className="text-sm text-muted-foreground">Outstanding · {summary.currency === "ZWG" ? "ZiG" : "USD"}</p>
+            <p className="text-sm text-muted-foreground">Net amount due · {summary.currency === "ZWG" ? "ZiG" : "USD"}</p>
             <p className="mt-1 text-2xl font-bold">{formatMoney(summary.balance, summary.currency)}</p>
             <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
               <span>Billed {formatMoney(summary.billed, summary.currency)}</span><span>Paid {formatMoney(summary.paid, summary.currency)}</span>
             </div>
+            {summary.creditHeld > 0 && <p className="mt-2 text-xs font-medium text-emerald-700">Available account credit {formatMoney(summary.creditHeld, summary.currency)}</p>}
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${summary.billed ? Math.min(100, summary.paid / summary.billed * 100) : 0}%` }} /></div>
           </div>
         ))}
@@ -141,14 +142,16 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
             <thead className="bg-secondary/50"><tr><th className="px-4 py-3 text-left">Invoice</th><th className="px-4 py-3 text-left">Term</th><th className="px-4 py-3 text-right">Billed</th><th className="px-4 py-3 text-right">Paid</th><th className="px-4 py-3 text-right">Balance</th><th className="px-4 py-3 text-center">Status</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
             <tbody className="divide-y divide-border">
               {activeInvoices.map((invoice) => {
-                const due = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
+                const position = feePosition.perInvoice[invoice.id];
+                const due = position?.payable ?? 0;
+                const creditCovered = due === 0 && (position?.creditApplied ?? 0) > 0;
                 return <tr key={invoice.id}>
                   <td className="px-4 py-3"><p className="font-medium">{invoice.invoice_no}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(invoice.date)}</p></td>
                   <td className="px-4 py-3">{invoice.term}{invoice.academic_year ? ` ${invoice.academic_year}` : ""}</td>
                   <td className="px-4 py-3 text-right">{formatMoney(invoice.amount, invoice.currency)}</td>
                   <td className="px-4 py-3 text-right text-emerald-700">{formatMoney(invoice.paid, invoice.currency)}</td>
-                  <td className="px-4 py-3 text-right font-semibold">{formatMoney(due, invoice.currency)}</td>
-                  <td className="px-4 py-3 text-center"><span className={`rounded-full px-2 py-1 text-xs font-medium ${invoice.status === "paid" ? "bg-emerald-100 text-emerald-800" : invoice.status === "partial" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"}`}>{invoice.status}</span></td>
+                  <td className="px-4 py-3 text-right font-semibold">{formatMoney(due, invoice.currency)}{(position?.creditApplied ?? 0) > 0 && <span className="mt-1 block text-xs font-normal text-emerald-700">Credit applied {formatMoney(position?.creditApplied ?? 0, invoice.currency)}</span>}</td>
+                  <td className="px-4 py-3 text-center"><span className={`rounded-full px-2 py-1 text-xs font-medium ${invoice.status === "paid" || creditCovered ? "bg-emerald-100 text-emerald-800" : invoice.status === "partial" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"}`}>{creditCovered ? "covered by credit" : invoice.status}</span></td>
                   <td className="px-4 py-3 text-right">{due > 0 ? <Button size="sm" variant="outline" onClick={() => startPayment(invoice)}>Pay</Button> : <span className="text-xs text-emerald-700">Settled</span>}</td>
                 </tr>;
               })}
@@ -171,7 +174,14 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
 
       {outstandingInvoices.length > 0 && activeTab === "overview" && <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><p>You have {outstandingInvoices.length} invoice{outstandingInvoices.length === 1 ? "" : "s"} with a remaining balance. Choose Pay on an invoice to pay by EcoCash, ZimSwitch card or bank transfer.</p></div>}
 
-      <PaymentModal isOpen={Boolean(selectedInvoice)} onClose={() => setSelectedInvoice(null)} invoice={selectedInvoice} studentName={profile?.name || invoices[0]?.student_name || "Student"} />
+      <PaymentModal
+        isOpen={Boolean(selectedInvoice)}
+        onClose={() => setSelectedInvoice(null)}
+        invoice={selectedInvoice}
+        payableAmount={selectedInvoice ? feePosition.perInvoice[selectedInvoice.id]?.payable : undefined}
+        accountCreditApplied={selectedInvoice ? feePosition.perInvoice[selectedInvoice.id]?.creditApplied : undefined}
+        studentName={profile?.name || invoices[0]?.student_name || "Student"}
+      />
     </div>
   );
 };

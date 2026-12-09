@@ -5,6 +5,7 @@ from core.roles import portal_role
 from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Sum
 from parents.models import StudentParent
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied
@@ -49,16 +50,41 @@ def _online_payment_payload(intent):
 
 @transaction.atomic
 def _reserve_invoice_payment(invoice_id, provider, amount, reference, phone, user):
-    invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
-    if invoice.is_void:
+    requested_invoice = Invoice.objects.select_related('student').get(pk=invoice_id)
+    if requested_invoice.is_void:
         raise ValueError('This invoice has been voided and cannot accept a payment.')
-    outstanding = invoice.amount - invoice.paid
+    # Lock every active invoice in this student's currency in a stable order so
+    # simultaneous checkouts cannot each spend the same account credit.
+    account_invoices = list(Invoice.objects.select_for_update().filter(
+        student_id=requested_invoice.student_id,
+        currency=requested_invoice.currency,
+        is_void=False,
+    ).order_by('pk'))
+    invoice = next((item for item in account_invoices if item.pk == requested_invoice.pk), None)
+    if invoice is None:
+        raise ValueError('This invoice has been voided and cannot accept a payment.')
+
+    account_due = sum((max(item.amount - item.paid, Decimal('0')) for item in account_invoices), Decimal('0'))
+    account_credit = sum((max(item.paid - item.amount, Decimal('0')) for item in account_invoices), Decimal('0'))
+    net_account_due = max(account_due - account_credit, Decimal('0'))
+    invoice_due = max(invoice.amount - invoice.paid, Decimal('0'))
+
     # A parent's bank-transfer note is only a message to Accounts; it must not block a card or wallet payment.
     has_pending = OnlinePayment.objects.filter(invoice=invoice, status='pending').exclude(provider='bank_transfer').exists()
     if has_pending:
         raise ValueError('This invoice already has a payment awaiting confirmation. Check its status before starting another checkout.')
-    if amount <= 0 or amount > outstanding:
-        raise ValueError('Payment amount must be positive and no greater than the invoice balance.')
+
+    pending_total = OnlinePayment.objects.filter(
+        invoice__student_id=invoice.student_id,
+        currency=invoice.currency,
+        status='pending',
+    ).exclude(provider='bank_transfer').aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    available_account_due = max(net_account_due - pending_total, Decimal('0'))
+    maximum_payable = min(invoice_due, available_account_due)
+    if amount <= 0 or amount > maximum_payable:
+        raise ValueError(
+            f'Payment amount must be positive and no greater than the available account balance of {maximum_payable:.2f} {invoice.currency}.'
+        )
     return OnlinePayment.objects.create(
         invoice=invoice,
         provider=provider,

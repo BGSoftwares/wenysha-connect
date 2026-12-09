@@ -10,12 +10,14 @@ interface PaymentModalProps {
   onClose: () => void;
   invoice: Invoice | null;
   studentName: string;
+  payableAmount?: number;
+  accountCreditApplied?: number;
 }
 
 type Provider = OnlinePayment["provider"];
 type PaynowMethod = "web" | "ecocash" | "onemoney";
 
-const PaymentModal = ({ isOpen, onClose, invoice, studentName }: PaymentModalProps) => {
+const PaymentModal = ({ isOpen, onClose, invoice, studentName, payableAmount, accountCreditApplied = 0 }: PaymentModalProps) => {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,12 +35,17 @@ const PaymentModal = ({ isOpen, onClose, invoice, studentName }: PaymentModalPro
     refetch: refetchPendingPayments,
   } = useOnlinePayments(invoice ? { invoice: invoice.id, status: "pending" } : undefined, isOpen && !!invoice);
   const { data: paymentStatus, isLoading: checkingPaymentStatus } = useRefreshOnlinePayment(clientReference, Boolean(clientReference) && isOpen);
-  const balance = invoice ? Math.max(0, Number(invoice.amount) - Number(invoice.paid)) : 0;
+  const invoiceBalance = invoice ? Math.max(0, Number(invoice.amount) - Number(invoice.paid)) : 0;
+  const balance = invoice ? Math.min(invoiceBalance, Math.max(0, payableAmount ?? invoiceBalance)) : 0;
   const invoiceId = invoice?.id;
   const initializedInvoiceId = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isOpen || invoiceId === undefined || initializedInvoiceId.current === invoiceId) return;
+    if (!isOpen) {
+      initializedInvoiceId.current = null;
+      return;
+    }
+    if (invoiceId === undefined || initializedInvoiceId.current === invoiceId) return;
     initializedInvoiceId.current = invoiceId;
     setAmount(balance.toFixed(2));
     setProvider(null);
@@ -152,9 +159,13 @@ const PaymentModal = ({ isOpen, onClose, invoice, studentName }: PaymentModalPro
             <p className="text-sm text-muted-foreground">Student</p><p className="font-medium">{studentName}{invoice.student_id_display ? <span className="ml-2 font-mono text-xs text-muted-foreground">{invoice.student_id_display}</span> : null}</p>
             <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
               <div><p className="text-sm text-muted-foreground">Invoice</p><p className="font-medium">{invoice.invoice_no} · {invoice.term}</p></div>
-              <div className="text-right"><p className="text-sm text-muted-foreground">Outstanding</p><p className="text-xl font-bold text-primary">{formatMoney(balance, invoice.currency)}</p></div>
+              <div className="text-right"><p className="text-sm text-muted-foreground">Amount due after account credit</p><p className="text-xl font-bold text-primary">{formatMoney(balance, invoice.currency)}</p></div>
             </div>
           </div>
+          {accountCreditApplied > 0 && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+            <p className="font-semibold">Account credit applied: {formatMoney(accountCreditApplied, invoice.currency)}</p>
+            <p className="mt-1 text-xs">Available credit is applied to the oldest open invoice first. This checkout is limited to the remaining account balance.</p>
+          </div>}
 
           {checkingPendingPayment && <p className="text-sm text-muted-foreground" aria-live="polite">Checking for a payment already awaiting confirmation…</p>}
           {pendingPaymentCheckFailed && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
