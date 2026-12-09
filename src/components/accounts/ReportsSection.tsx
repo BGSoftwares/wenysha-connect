@@ -52,11 +52,11 @@ const ReportsSection = () => {
   const [selectedCurrency, setSelectedCurrency] = useState<FinanceCurrency>("USD");
 
   const selectedInvoices = useMemo(() => (invoices || []).filter((invoice) =>
-    (selectedTerm === "all" || invoice.term === selectedTerm) && invoice.currency === selectedCurrency
+    !invoice.is_void && (selectedTerm === "all" || invoice.term === selectedTerm) && invoice.currency === selectedCurrency
   ), [invoices, selectedTerm, selectedCurrency]);
   const selectedInvoiceIds = useMemo(() => new Set(selectedInvoices.map((invoice) => invoice.id)), [selectedInvoices]);
   const selectedPayments = useMemo(() => (payments || []).filter((payment) =>
-    selectedInvoiceIds.has(payment.invoice) && payment.currency === selectedCurrency
+    payment.status === "posted" && selectedInvoiceIds.has(payment.invoice) && payment.currency === selectedCurrency
   ), [payments, selectedInvoiceIds, selectedCurrency]);
 
   const dailyCollections = useMemo(() => {

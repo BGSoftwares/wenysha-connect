@@ -587,9 +587,9 @@ const ParentPortal = () => {
                                                         <div className="border-t border-border pt-5">
                                                             <h4 className="mb-3 font-semibold">Recorded payments</h4>
                                                             <div className="divide-y divide-border rounded-xl border border-border">
-                                                                {payments.map(payment => <div key={payment.id} className="flex flex-wrap items-center gap-3 p-4">
-                                                                    <div className="min-w-0 flex-1"><p className="font-medium">{payment.method} · {payment.invoice_no}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.recorded_by_name ? ` · Recorded by ${payment.recorded_by_name}` : ""}</p></div>
-                                                                    <p className="font-semibold text-green-700">{formatMoney(payment.amount, payment.currency)}</p>
+                                                                  {payments.map(payment => <div key={payment.id} className="flex flex-wrap items-center gap-3 p-4">
+                                                                      <div className="min-w-0 flex-1"><p className="font-medium">{payment.method} · {payment.invoice_no}{payment.status === "voided" ? " · Voided" : ""}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.recorded_by_name ? ` · Recorded by ${payment.recorded_by_name}` : ""}{payment.void_reason ? ` · ${payment.void_reason}` : ""}</p></div>
+                                                                      <p className={`font-semibold ${payment.status === "posted" ? "text-green-700" : "text-muted-foreground line-through"}`}>{formatMoney(payment.amount, payment.currency)}</p>
                                                                 </div>)}
                                                                 {!payments.length && <div className="p-5 text-center text-sm text-muted-foreground">No recorded payments yet.</div>}
                                                             </div>

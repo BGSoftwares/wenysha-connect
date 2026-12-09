@@ -4,7 +4,6 @@ import PaymentsSection from "./PaymentsSection";
 
 const mocks = vi.hoisted(() => ({
   createPayment: vi.fn(),
-  postForm: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -24,13 +23,14 @@ vi.mock("@/lib/hooks", () => ({
       paid: "0.00",
       status: "unpaid",
       date: "2026-12-09",
+      is_void: false,
     }],
   }),
   useCreatePayment: () => ({ mutateAsync: mocks.createPayment, isPending: false }),
+  useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-
 vi.mock("@/lib/api", () => ({
-  api: { postForm: mocks.postForm },
+  downloadAuthenticatedFile: vi.fn(),
   getErrorMessage: (error: { detail?: string }) => error.detail || "Something went wrong.",
 }));
 
@@ -47,10 +47,10 @@ describe("PaymentsSection record payment flow", () => {
       configurable: true,
       value: vi.fn(),
     });
-    mocks.postForm.mockRejectedValue({ detail: "The receipt file was rejected." });
+    mocks.createPayment.mockResolvedValue({ receipt_no: "AGC-RCT-2026-000001", invoice_no: "INV-TEST" });
   });
 
-  it("does not post the payment when the selected receipt fails to upload", async () => {
+  it("posts the payment and attached source proof as one accounting entry", async () => {
     render(<PaymentsSection activeSubNav="payments" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Record Payment" }));
@@ -58,16 +58,21 @@ describe("PaymentsSection record payment flow", () => {
     fireEvent.click(screen.getAllByRole("combobox")[0]);
     fireEvent.click(await screen.findByRole("option", { name: /INV-TEST/ }));
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "100.00" } });
-    fireEvent.change(screen.getByLabelText(/Attach Receipt Slip/), {
-      target: { files: [new File(["receipt"], "receipt.pdf", { type: "application/pdf" })] },
+    const sourceProof = new File(["receipt"], "receipt.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText(/Attach source proof/), {
+      target: { files: [sourceProof] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Post Payment" }));
 
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        expect.stringContaining("Payment was not recorded because the receipt could not be uploaded"),
-      );
+      expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({
+        invoice: 1,
+        amount: 100,
+        method: "Cash",
+        receipt_file: sourceProof,
+      }));
+      expect(mocks.toastSuccess).toHaveBeenCalledWith("Receipt AGC-RCT-2026-000001 recorded for invoice INV-TEST");
     });
-    expect(mocks.createPayment).not.toHaveBeenCalled();
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 });

@@ -55,12 +55,17 @@ export type InvoiceFormData = z.infer<typeof invoiceSchema>;
 // ── Payment Recording ──
 export const paymentSchema = z.object({
   invoiceId: z.string().min(1, "Please select an invoice"),
+  date: z.string().min(1, "Payment date is required"),
   amount: z
     .string()
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be greater than 0"),
-  method: z.string().min(1, "Please select a payment method"),
+  method: z.enum(["Cash", "Bank Transfer", "Mobile Money", "POS", "Cheque", "Other"], { message: "Please select a payment method" }),
   reference: z.string().trim().max(64, "Reference must be under 64 characters").optional(),
+}).superRefine((data, ctx) => {
+  if (["Bank Transfer", "Mobile Money", "POS", "Cheque"].includes(data.method) && !data.reference?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["reference"], message: "Enter the transaction reference for this payment method" });
+  }
 });
 
 export type PaymentFormData = z.infer<typeof paymentSchema>;

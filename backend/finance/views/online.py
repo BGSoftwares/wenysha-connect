@@ -14,6 +14,7 @@ from school.models import Student
 from ..gateways import GatewayError, GatewayNotConfigured, online_payment_config, parse_paynow_message, start_ecocash_payment, start_paynow_payment, start_zimswitch_checkout
 from ..models import Invoice, OnlinePayment
 from ..services import record_verified_online_payment, refresh_intent
+from ..pagination import FinancePageNumberPagination
 
 
 def _student_ids_for_user(user):
@@ -49,6 +50,8 @@ def _online_payment_payload(intent):
 @transaction.atomic
 def _reserve_invoice_payment(invoice_id, provider, amount, reference, phone, user):
     invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
+    if invoice.is_void:
+        raise ValueError('This invoice has been voided and cannot accept a payment.')
     outstanding = invoice.amount - invoice.paid
     # A parent's bank-transfer note is only a message to Accounts; it must not block a card or wallet payment.
     has_pending = OnlinePayment.objects.filter(invoice=invoice, status='pending').exclude(provider='bank_transfer').exists()
@@ -92,7 +95,9 @@ class OnlinePaymentListCreateView(APIView):
         payment_status = request.query_params.get('status')
         if payment_status:
             queryset = queryset.filter(status=payment_status)
-        return Response([_online_payment_payload(item) for item in queryset[:200]])
+        paginator = FinancePageNumberPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response([_online_payment_payload(item) for item in page])
 
     def post(self, request):
         try:
@@ -247,7 +252,7 @@ class OnlinePaymentRefreshView(APIView):
 
 
 class OnlinePaymentConfirmView(APIView):
-    """Allows Accounts or Admin to confirm an online payment or bank transfer."""
+    """Allows Accounts or Admin to post bank transfers after checking the bank record."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, client_reference):
@@ -259,7 +264,13 @@ class OnlinePaymentConfirmView(APIView):
             return Response({'detail': 'Payment intent not found.'}, status=status.HTTP_404_NOT_FOUND)
         if intent.status == 'paid':
             return Response({**_online_payment_payload(intent), 'message': 'Payment already confirmed.'})
-        ref = request.data.get('provider_reference') or intent.provider_reference or intent.client_reference
+        if intent.provider != 'bank_transfer':
+            return Response({'detail': 'Gateway payments must be confirmed by the payment provider. Use Check to refresh the provider status.'}, status=status.HTTP_409_CONFLICT)
+        if intent.status != 'pending':
+            return Response({'detail': 'Only a pending bank transfer can be confirmed. Reconcile a late or failed transfer from the bank statement.'}, status=status.HTTP_409_CONFLICT)
+        ref = str(request.data.get('provider_reference', '')).strip()
+        if not ref:
+            return Response({'provider_reference': 'Enter the bank statement transaction reference you verified.'}, status=status.HTTP_400_BAD_REQUEST)
         intent = record_verified_online_payment(intent, provider_reference=ref)
         return Response({
             **_online_payment_payload(intent),

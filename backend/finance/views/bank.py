@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from ..models import BankDeposit, Invoice
 from ..services import DepositError, ingest_deposits, post_deposit
+from ..pagination import FinancePageNumberPagination
 
 
 def _require_finance_staff(user):
@@ -47,7 +48,9 @@ class BankDepositListView(APIView):
         wanted = request.query_params.get('status')
         if wanted in {'matched', 'unmatched', 'ignored'}:
             queryset = queryset.filter(status=wanted)
-        return Response([_deposit_payload(item) for item in queryset[:300]])
+        paginator = FinancePageNumberPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response([_deposit_payload(item) for item in page])
 
 
 class BankDepositImportView(APIView):

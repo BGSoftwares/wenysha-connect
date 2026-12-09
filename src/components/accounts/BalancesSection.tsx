@@ -77,20 +77,20 @@ const BalancesSection = ({ initialStatus = "all" }: { initialStatus?: string }) 
     owing: (balances || []).filter((balance) => balance.currency === value && balance.balance > 0).reduce((sum, balance) => sum + Number(balance.balance), 0),
     credit: (balances || []).filter((balance) => balance.currency === value && balance.balance < 0).reduce((sum, balance) => sum + Math.abs(Number(balance.balance)), 0),
   }));
-  const selectedInvoices = selectedStudent ? invoices.filter((invoice) => invoice.student === selectedStudent.id && invoice.currency === selectedStudent.currency) : [];
+  const selectedInvoices = selectedStudent ? invoices.filter((invoice) => !invoice.is_void && invoice.student === selectedStudent.id && invoice.currency === selectedStudent.currency) : [];
   const selectedInvoiceIds = new Set(selectedInvoices.map((invoice) => invoice.id));
-  const selectedPayments = payments.filter((payment) => selectedInvoiceIds.has(payment.invoice));
+  const selectedPayments = payments.filter((payment) => payment.status === "posted" && selectedInvoiceIds.has(payment.invoice));
   const statementEntries = [
     ...selectedInvoices.map((invoice) => ({ date: invoice.date, label: `Invoice ${invoice.invoice_no} · ${invoice.term}`, debit: Number(invoice.amount), credit: 0 })),
     ...selectedPayments.map((payment) => ({ date: payment.date, label: `${payment.method} · Receipt ${payment.receipt_no}`, debit: 0, credit: Number(payment.amount) })),
   ].sort((a, b) => a.date.localeCompare(b.date));
   const downloadStatementCsv = (target: StudentBalanceType | null = selectedStudent) => {
     if (!target) return;
-    const targetInvoices = invoices.filter((invoice) => invoice.student === target.id && invoice.currency === target.currency);
+    const targetInvoices = invoices.filter((invoice) => !invoice.is_void && invoice.student === target.id && invoice.currency === target.currency);
     const targetInvoiceIds = new Set(targetInvoices.map((invoice) => invoice.id));
     const entries = [
       ...targetInvoices.map((invoice) => ({ date: invoice.date, label: `Invoice ${invoice.invoice_no} · ${invoice.term}`, debit: Number(invoice.amount), credit: 0 })),
-      ...payments.filter((payment) => targetInvoiceIds.has(payment.invoice)).map((payment) => ({ date: payment.date, label: `${payment.method} · Receipt ${payment.receipt_no}`, debit: 0, credit: Number(payment.amount) })),
+      ...payments.filter((payment) => payment.status === "posted" && targetInvoiceIds.has(payment.invoice)).map((payment) => ({ date: payment.date, label: `${payment.method} · Receipt ${payment.receipt_no}`, debit: 0, credit: Number(payment.amount) })),
     ].sort((a, b) => a.date.localeCompare(b.date));
     const rows = [
       ["Date", "Entry", "Debit", "Credit", "Currency"],

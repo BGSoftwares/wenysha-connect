@@ -25,13 +25,16 @@ class ExpenseTests(TestCase):
         self.client_api.force_authenticate(self.accounts)
         self.payload = {'date': '2026-03-10', 'category': 'utilities', 'description': 'Electricity', 'amount': '120.50', 'currency': 'USD'}
 
-    def test_accounts_can_record_and_list_and_delete(self):
+    def test_accounts_can_record_list_and_void_without_deleting(self):
         created = self.client_api.post('/api/finance/expenses/', self.payload, format='json')
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.data['recorded_by'], 'acc_exp')
-        self.assertEqual(len(self.client_api.get('/api/finance/expenses/').data), 1)
-        self.assertEqual(self.client_api.delete(f"/api/finance/expenses/{created.data['id']}/").status_code, 204)
-        self.assertEqual(Expense.objects.count(), 0)
+        self.assertEqual(len(self.client_api.get('/api/finance/expenses/').data['results']), 1)
+        self.assertEqual(self.client_api.delete(f"/api/finance/expenses/{created.data['id']}/").status_code, 405)
+        voided = self.client_api.post(f"/api/finance/expenses/{created.data['id']}/", {'reason': 'Duplicate entry'}, format='json')
+        self.assertEqual(voided.status_code, 200)
+        self.assertTrue(voided.data['is_void'])
+        self.assertEqual(Expense.objects.count(), 1)
 
     def test_other_roles_are_refused(self):
         self.client_api.force_authenticate(self.teacher)
@@ -52,7 +55,8 @@ class ExpenseTests(TestCase):
         Payment.objects.create(receipt_no='R-EX-1', invoice=invoice, amount=Decimal('300'), method='Cash', date=date(2026, 3, 5))
         Expense.objects.create(date=date(2026, 3, 10), category='utilities', description='Power', amount=Decimal('100'))
         Expense.objects.create(date=date(2026, 4, 2), category='supplies', description='Chalk', amount=Decimal('40'))
+        Expense.objects.get(description='Chalk').void('Duplicate charge', self.accounts)
         data = self.client_api.get('/api/finance/expenses/summary/?year=2026').data
-        self.assertEqual(data['totals']['USD'], {'income': '300.00', 'expenses': '140.00', 'net': '160.00'})
-        self.assertEqual([m['month'] for m in data['months']], ['2026-03', '2026-04'])
-        self.assertEqual({c['category'] for c in data['categories']}, {'utilities', 'supplies'})
+        self.assertEqual(data['totals']['USD'], {'income': '300.00', 'expenses': '100.00', 'net': '200.00'})
+        self.assertEqual([m['month'] for m in data['months']], ['2026-03'])
+        self.assertEqual({c['category'] for c in data['categories']}, {'utilities'})

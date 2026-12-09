@@ -6,6 +6,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from ..models import Expense, Payment
+from ..pagination import FinancePageNumberPagination
 
 
 def _expense_payload(expense):
@@ -14,6 +15,9 @@ def _expense_payload(expense):
         'category_label': expense.get_category_display(), 'description': expense.description, 'paid_to': expense.paid_to,
         'amount': str(expense.amount), 'currency': expense.currency, 'method': expense.method, 'reference': expense.reference,
         'recorded_by': expense.recorded_by.get_username() if expense.recorded_by else '',
+        'is_void': expense.is_void, 'void_reason': expense.void_reason,
+        'voided_at': expense.voided_at.isoformat() if expense.voided_at else None,
+        'voided_by': expense.voided_by.get_username() if expense.voided_by else '',
     }
 
 
@@ -27,11 +31,13 @@ class ExpenseListCreateView(APIView):
 
     def get(self, request):
         _require_expense_staff(request.user)
-        queryset = Expense.objects.select_related('recorded_by')
+        queryset = Expense.objects.select_related('recorded_by', 'voided_by')
         category = request.query_params.get('category')
         if category:
             queryset = queryset.filter(category=category)
-        return Response([_expense_payload(item) for item in queryset[:500]])
+        paginator = FinancePageNumberPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response([_expense_payload(item) for item in page])
 
     def post(self, request):
         _require_expense_staff(request.user)
@@ -66,12 +72,16 @@ class ExpenseListCreateView(APIView):
 class ExpenseDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def delete(self, request, pk):
+    def post(self, request, pk):
         _require_expense_staff(request.user)
-        deleted, _ = Expense.objects.filter(pk=pk).delete()
-        if not deleted:
+        expense = Expense.objects.select_related('recorded_by', 'voided_by').filter(pk=pk).first()
+        if not expense:
             return Response({'detail': 'That expense no longer exists.'}, status=status.HTTP_404_NOT_FOUND)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        reason = str(request.data.get('reason', '')).strip()
+        if len(reason) < 5:
+            return Response({'reason': 'Enter at least 5 characters explaining the correction.'}, status=status.HTTP_400_BAD_REQUEST)
+        expense = expense.void(reason, request.user)
+        return Response(_expense_payload(expense))
 
 
 class IncomeExpenseSummaryView(APIView):
@@ -90,10 +100,10 @@ class IncomeExpenseSummaryView(APIView):
         def bucket(month, currency):
             return months.setdefault(f'{year}-{month:02d}', {}).setdefault(currency, {'income': Decimal('0'), 'expenses': Decimal('0')})
 
-        for payment in Payment.objects.filter(date__year=year).select_related('invoice'):
+        for payment in Payment.objects.filter(date__year=year, status='posted').select_related('invoice'):
             bucket(payment.date.month, payment.invoice.currency)['income'] += payment.amount
         by_category = {}
-        for expense in Expense.objects.filter(date__year=year):
+        for expense in Expense.objects.filter(date__year=year, is_void=False):
             bucket(expense.date.month, expense.currency)['expenses'] += expense.amount
             row = by_category.setdefault(expense.category, {'category': expense.category, 'label': expense.get_category_display(), 'totals': {}})
             row['totals'][expense.currency] = str(Decimal(row['totals'].get(expense.currency, '0')) + expense.amount)

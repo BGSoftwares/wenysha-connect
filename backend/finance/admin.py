@@ -11,11 +11,25 @@ class FeeStructureAdmin(admin.ModelAdmin):
 class InvoiceAdmin(admin.ModelAdmin):
     list_display = ('invoice_no', 'student', 'term', 'amount', 'paid', 'status', 'date')
     list_filter = ('status', 'term')
+    readonly_fields = ('invoice_no', 'student', 'term', 'academic_year', 'amount', 'currency', 'paid', 'status', 'date', 'is_void', 'void_reason', 'voided_at', 'voided_by')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ('receipt_no', 'invoice', 'amount', 'method', 'date')
+    list_display = ('receipt_no', 'invoice', 'amount', 'method', 'date', 'status', 'recorded_by')
+    readonly_fields = ('receipt_no', 'invoice', 'amount', 'method', 'reference', 'date', 'receipt_file', 'status', 'void_reason', 'voided_at', 'voided_by', 'recorded_by')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Discount)
@@ -42,3 +56,10 @@ class ExpenseAdmin(admin.ModelAdmin):
     list_display = ('date', 'category', 'description', 'amount', 'currency', 'recorded_by')
     list_filter = ('category', 'currency')
     search_fields = ('description', 'paid_to', 'reference')
+    readonly_fields = ('date', 'category', 'description', 'paid_to', 'amount', 'currency', 'method', 'reference', 'recorded_by', 'created_at', 'is_void', 'void_reason', 'voided_at', 'voided_by')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

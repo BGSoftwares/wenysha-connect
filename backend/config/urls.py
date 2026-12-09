@@ -38,6 +38,10 @@ def health_check(request):
     return JsonResponse({'status': 'ok', 'backend': 'running', 'database': 'ok'})
 
 
+def block_private_finance_media(request, path=''):
+    raise Http404
+
+
 urlpatterns = [
     path('', frontend_or_health_check, name='health_check'),
     path('api/health/', health_check, name='api_health_check'),
@@ -55,6 +59,7 @@ urlpatterns = [
     path('api/parents/', include('parents.urls')),
     path('api/content/', include('content.urls')),
     path('api/admissions/', include('admissions.urls')),
+    re_path(r'^media/finance/payment_receipts/(?P<path>.*)$', block_private_finance_media),
     re_path(
         r'^(?P<path>(?!api/|admin/|static/|media/).*)$',
         frontend_or_health_check,
