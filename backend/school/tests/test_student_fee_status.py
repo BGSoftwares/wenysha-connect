@@ -50,12 +50,12 @@ class StudentFeeStatusTests(TestCase):
     def test_a_payment_shows_on_the_student_straight_away(self):
         from finance.models import Payment
         office = make_user('clerk', 'Accounts')
-        invoice = Invoice.objects.get(invoice_no='A1')
-        self.client.force_authenticate(office)
-        response = self.client.post('/api/finance/payments/', {'invoice': invoice.pk, 'amount': '200.00', 'method': 'Cash', 'date': '2027-02-01'}, format='json')
+        invoice = Invoice.objects.create(student=self.new, invoice_no='B1', term='Term 1', academic_year='2027', amount=Decimal('100'), currency='USD', date='2027-01-10')
+        self.assertEqual(self.fees(office)['New Child']['status'], 'owing')
+        response = self.client.post('/api/finance/payments/', {'invoice': invoice.pk, 'amount': '100.00', 'method': 'Cash', 'date': '2027-02-01'}, format='json')
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(Payment.objects.count(), 1)
-        self.assertEqual(self.fees(office)['Owing Child']['status'], 'cleared')
+        self.assertEqual(self.fees(office)['New Child']['status'], 'cleared')
 
     def test_the_learner_and_the_parent_see_their_own_standing(self):
         learner = make_user('learner', 'Student')
