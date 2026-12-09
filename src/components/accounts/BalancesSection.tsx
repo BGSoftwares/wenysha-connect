@@ -32,13 +32,13 @@ import { exportFeeStatementPdf } from "@/lib/pdfExport";
 import { useStudentBalances, useInvoices, usePayments, StudentBalance as StudentBalanceType } from "@/lib/hooks";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate } from "@/lib/finance";
 
-const BalancesSection = () => {
+const BalancesSection = ({ initialStatus = "all" }: { initialStatus?: string }) => {
   const { data: balances, isLoading: loadingBalances } = useStudentBalances();
   const { data: invoices = [] } = useInvoices();
   const { data: payments = [] } = usePayments();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterStatus, setFilterStatus] = useState(initialStatus);
   const [showStatementModal, setShowStatementModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<StudentBalanceType | null>(null);
 

@@ -176,20 +176,11 @@ export const useStudentProfile = (enabled = true) => {
         queryKey: ["student-profile", user?.id],
         queryFn: async () => {
             if (!user) return null;
-            try {
-                const response = await api.get<unknown>("/school/students/");
-                const students = extractArray<Student>(response);
-                
-                // Find student - handle both number and string comparison
-                const found = students.find(s => {
-                    return s.user === user.id || String(s.user) === String(user.id);
-                });
-                
-                return found || null;
-            } catch (error) {
-                console.error("Error fetching student profile:", error);
-                return null;
-            }
+            // A failed request must surface as a query error, not as "this account has no student record".
+            const response = await api.get<unknown>("/school/students/");
+            const students = extractArray<Student>(response);
+            // Compare as strings: the stored user id can be a number or a string.
+            return students.find(s => String(s.user) === String(user.id)) ?? null;
         },
         enabled: !!user && enabled,
         refetchInterval: 15000,

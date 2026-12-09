@@ -3,6 +3,7 @@ import DashboardExtras from "@/components/dashboard/DashboardExtras";
 import AIFeedbackSection from "@/components/teacher/AIFeedbackSection";
 import AttendanceRegisterPanel from "@/components/teacher/AttendanceRegisterPanel";
 import { Fragment, useState, useEffect, useMemo, useRef } from "react";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { Link } from "react-router-dom";
 import {
   Home,
@@ -104,6 +105,7 @@ type AttendanceDraft = {
 
 const TeacherDashboard = () => {
   const [activeNav, setActiveNav] = useState("dashboard");
+  const mainRef = useScrollToTopOnChange<HTMLElement>(activeNav);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
   const [selectedReportType, setSelectedReportType] = useState<ExamReportType | "">("");
@@ -1276,7 +1278,7 @@ const TeacherDashboard = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
+      <main ref={mainRef} className="flex-1 overflow-auto">
         <header className="portal-header bg-[hsl(var(--forest-dark))] border-b border-white/5 p-6 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-xl hover:bg-white/10 transition-colors">

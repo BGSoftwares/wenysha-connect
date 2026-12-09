@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test:ui": "vitest run",
     "test:grading": "node scripts/test-grading.mjs",
+    "test:audit-gate": "node scripts/test-audit-gate.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

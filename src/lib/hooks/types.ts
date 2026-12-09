@@ -16,6 +16,8 @@ export interface Student {
     status: "Active" | "Inactive";
     date_of_birth?: string;
     address?: string;
+    /** Fee standing from the invoices. null for staff who may not see fees (teachers). */
+    fees?: import("@/lib/feeStatus").StudentFees | null;
 }
 
 export interface Teacher {

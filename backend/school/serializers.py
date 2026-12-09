@@ -271,11 +271,12 @@ class StudentSerializer(serializers.ModelSerializer):
     next_of_kin = serializers.SerializerMethodField()
     next_of_kin_details = NextOfKinInputSerializer(write_only=True, required=False)
     stream = serializers.CharField(required=False, allow_blank=True, max_length=64)
+    fees = serializers.SerializerMethodField()
 
     class Meta:
         model = Student
         fields = [
-            'id', 'user', 'account_email', 'account_username', 'next_of_kin', 'next_of_kin_details',
+            'id', 'user', 'account_email', 'account_username', 'next_of_kin', 'next_of_kin_details', 'fees',
             'student_id', 'name', 'school_class', 'class_name', 'stream', 'gender', 'status', 'date_of_birth', 'address'
         ]
         read_only_fields = ['student_id']
@@ -297,6 +298,32 @@ class StudentSerializer(serializers.ModelSerializer):
         if linked_students.exists():
             raise serializers.ValidationError('This account is already linked to another student.')
         return value
+
+    def get_fees(self, obj):
+        """Fee standing taken from the invoices, so a payment shows here the moment it is recorded.
+
+        Only the school office, the learner and their parents see it; teachers get null."""
+        from decimal import Decimal
+        from core.roles import portal_role
+        request = self.context.get('request')
+        if request is None or portal_role(request.user) not in {'admin', 'accounts', 'student', 'parent'}:
+            return None
+        totals = {}
+        for invoice in obj.invoices.all():  # prefetched by the viewset
+            row = totals.setdefault(invoice.currency, {'billed': Decimal('0'), 'paid': Decimal('0')})
+            row['billed'] += invoice.amount
+            row['paid'] += invoice.paid
+        balances = [
+            {'currency': currency, 'billed': str(row['billed']), 'paid': str(row['paid']), 'balance': str(row['billed'] - row['paid'])}
+            for currency, row in sorted(totals.items())
+        ]
+        if not balances:
+            status = 'unbilled'
+        elif any(Decimal(item['balance']) > 0 for item in balances):
+            status = 'owing'
+        else:
+            status = 'cleared'
+        return {'status': status, 'balances': balances}
 
     def get_next_of_kin(self, obj):
         from parents.models import StudentParent

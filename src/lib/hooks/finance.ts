@@ -224,10 +224,15 @@ export const useCreateDiscount = () => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["discounts"] });
-            queryClient.invalidateQueries({ queryKey: ["student-balances"] });
-            queryClient.invalidateQueries({ queryKey: ["student-fees"] });
+            refreshFeeViews(queryClient);
         },
     });
+};
+
+/** Everything a payment, invoice or discount can change: ledgers, balances and the fee standing shown on student records, portals and the directory. */
+const FEE_VIEW_KEYS = ["payments", "invoices", "student-balances", "student-fees", "students", "student-profile", "parent-profile", "children"];
+const refreshFeeViews = (queryClient: ReturnType<typeof useQueryClient>) => {
+    for (const key of FEE_VIEW_KEYS) void queryClient.invalidateQueries({ queryKey: [key] });
 };
 
 export const useCreatePayment = () => {
@@ -236,11 +241,7 @@ export const useCreatePayment = () => {
         mutationFn: async (data: { invoice: number; amount: number; method: string; reference?: string; date: string }) => {
             return await api.post<Payment>("/finance/payments/", data);
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["payments"] });
-            queryClient.invalidateQueries({ queryKey: ["invoices"] });
-            queryClient.invalidateQueries({ queryKey: ["student-balances"] });
-        },
+        onSuccess: () => refreshFeeViews(queryClient),
     });
 };
 
@@ -250,10 +251,7 @@ export const useCreateInvoice = () => {
         mutationFn: async (data: { student: number; term: string; amount: number; currency: FinanceCurrency; date: string }) => {
             return await api.post<Invoice>("/finance/invoices/", data);
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["invoices"] });
-            queryClient.invalidateQueries({ queryKey: ["student-balances"] });
-        },
+        onSuccess: () => refreshFeeViews(queryClient),
     });
 };
 
@@ -301,9 +299,7 @@ export const useConfirmOnlinePayment = () => {
             }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["online-payments"] });
-            queryClient.invalidateQueries({ queryKey: ["payments"] });
-            queryClient.invalidateQueries({ queryKey: ["invoices"] });
-            queryClient.invalidateQueries({ queryKey: ["student-balances"] });
+            refreshFeeViews(queryClient);
         },
     });
 };
@@ -315,12 +311,8 @@ export const useRefreshOnlinePayment = (reference: string, enabled = true) => {
         queryFn: async () => {
             const payment = await api.get<OnlinePayment>(`/finance/online-payments/by-reference/${encodeURIComponent(reference)}/`);
             if (payment.status !== "pending") {
-                await Promise.all([
-                    queryClient.invalidateQueries({ queryKey: ["online-payments"] }),
-                    queryClient.invalidateQueries({ queryKey: ["payments"] }),
-                    queryClient.invalidateQueries({ queryKey: ["invoices"] }),
-                    queryClient.invalidateQueries({ queryKey: ["student-balances"] }),
-                ]);
+                await queryClient.invalidateQueries({ queryKey: ["online-payments"] });
+                refreshFeeViews(queryClient);
             }
             return payment;
         },
@@ -357,9 +349,8 @@ export interface BankImportSummary {
 }
 
 export const invalidateMoney = (queryClient: ReturnType<typeof useQueryClient>) => {
-    for (const key of ["bank-deposits", "online-payments", "payments", "invoices", "student-balances"]) {
-        queryClient.invalidateQueries({ queryKey: [key] });
-    }
+    for (const key of ["bank-deposits", "online-payments"]) queryClient.invalidateQueries({ queryKey: [key] });
+    refreshFeeViews(queryClient);
 };
 
 export const useBankDeposits = (status?: BankDeposit["status"]) => useQuery({
