@@ -153,6 +153,11 @@ jobs:
           if echo RESTORE | BACKUP_ENCRYPTION_PASSPHRASE=wrong-passphrase sh scripts/restore-media.sh "$(ls offsite/media-*.tar.gz.enc | head -n 1)"; then
             echo "media restore with a wrong passphrase should have failed"; exit 1
           fi
+          plain_media="$(mktemp --suffix=.tar.gz)"
+          if echo RESTORE | sh scripts/restore-media.sh "$plain_media"; then
+            echo "restore of an unencrypted media archive should have failed"; exit 1
+          fi
+          rm -f "$plain_media"
           docker compose --env-file deploy.env exec -T backend python -c "from pathlib import Path; assert Path('/app/media/restore-check.txt').read_text() == 'CI media restore check'"
           SMOKE_INSECURE=1 SMOKE_USER=cistudent SMOKE_PASS='Ci-Smoke-Pass-2026!' sh scripts/smoke-test.sh https://localhost
 
