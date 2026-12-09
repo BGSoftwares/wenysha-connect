@@ -1,6 +1,7 @@
 import { WelcomeBanner } from "@/components/dashboard/DashboardExtras";
 import AdminDashboardCharts from "@/components/admin/AdminDashboardCharts";
 import { useEffect, useState } from "react";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { useStudents, useTeachers, useClasses, useSubjects, useCreateStudent, useCreateTeacher, useCreateClass, useCreateSubject, useAllocations, useUpdateStudent, useDeleteStudent, type Student, type Teacher, type SchoolClass, type Subject } from "@/lib/hooks";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import GallerySection from "@/components/admin/GallerySection";
 import HeroCarouselSection from "@/components/admin/HeroCarouselSection";
 import TimetableSection from "@/components/admin/TimetableSection";
 import StudentDirectorySection from "@/components/admin/StudentDirectorySection";
+import { UnpaidFeesAlert } from "@/components/fees/UnpaidFeesAlert";
 import IdCardsSection from "@/components/idcards/IdCardsSection";
 import { StudentPortalCredentialsDialog, type StudentPortalCredentials } from "@/components/admin/StudentPortalCredentials";
 
@@ -55,11 +57,13 @@ import { confirmAction } from "@/lib/confirm";
 const AdminDashboard = () => {
   const queryClient = useQueryClient();
   const [activeNav, setActiveNav] = useState("dashboard");
+  const mainRef = useScrollToTopOnChange<HTMLElement>(activeNav);
   const [idCardSearch, setIdCardSearch] = useState("");
+  const [directoryOwing, setDirectoryOwing] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   // A search carried over from the directory should not stick when the ID card page is opened again later.
-  useEffect(() => { if (activeNav !== "id-cards") setIdCardSearch(""); }, [activeNav]);
+  useEffect(() => { if (activeNav !== "id-cards") setIdCardSearch(""); if (activeNav !== "directory") setDirectoryOwing(false); }, [activeNav]);
   const [showModal, setShowModal] = useState<string | null>(null);
 
   // Hook Integration
@@ -370,7 +374,7 @@ const AdminDashboard = () => {
 
   const renderContent = () => {
     switch (activeNav) {
-      case "dashboard": return (<div className="space-y-6"><WelcomeBanner role="Admin" actions={[{ label: "Students", onClick: () => setActiveNav("students") }, { label: "Notices", onClick: () => setActiveNav("notice") }]} /><DashboardOverview /><AdminDashboardCharts /></div>);
+      case "dashboard": return (<div className="space-y-6"><UnpaidFeesAlert onReview={() => { setDirectoryOwing(true); setActiveNav("directory"); }} /><WelcomeBanner role="Admin" actions={[{ label: "Students", onClick: () => setActiveNav("students") }, { label: "Notices", onClick: () => setActiveNav("notice") }]} /><DashboardOverview /><AdminDashboardCharts /></div>);
       case "students": return (
         <StudentsSection
           students={students}
@@ -390,7 +394,7 @@ const AdminDashboard = () => {
         />
       );
       case "id-cards": return <IdCardsSection key={idCardSearch} isAdmin initialSearch={idCardSearch} />;
-      case "directory": return <StudentDirectorySection onManageGuardians={() => setActiveNav("parents")} onOpenIdCards={(search) => { setIdCardSearch(search); setActiveNav("id-cards"); }} />;
+      case "directory": return <StudentDirectorySection key={String(directoryOwing)} initialFeeFilter={directoryOwing ? "owing" : "all"} onManageGuardians={() => setActiveNav("parents")} onOpenIdCards={(search) => { setIdCardSearch(search); setActiveNav("id-cards"); }} />;
       case "admission": return <AdmissionSection />;
       case "promotion": return <PromotionSection />;
       case "teachers":
@@ -495,7 +499,7 @@ const AdminDashboard = () => {
           onMenuClick={() => setMobileSidebarOpen(true)}
         />
 
-        <main className="flex-1 overflow-auto bg-secondary/10 p-4 sm:p-6 lg:p-8">
+        <main ref={mainRef} className="flex-1 overflow-auto bg-secondary/10 p-4 sm:p-6 lg:p-8">
           <div className="mx-auto w-full max-w-[1600px] space-y-6">
             {renderContent()}
           </div>

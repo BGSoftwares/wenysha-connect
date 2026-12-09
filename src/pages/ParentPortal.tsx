@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import IdCardsSection from "@/components/idcards/IdCardsSection";
+import { OwnFeesBanner } from "@/components/fees/UnpaidFeesAlert";
 import {
     useParentProfile,
     useStudentParentLinks,
@@ -291,6 +292,8 @@ const ParentPortal = () => {
                                     </div>
                                 </div>
                             )}
+
+                            {selectedStudent && <OwnFeesBanner fees={selectedStudent.fees} who={selectedChild?.student_name ?? selectedStudent.name} onOpen={showFeesTab} />}
 
                             <NotificationsFeed title="School notifications" />
 

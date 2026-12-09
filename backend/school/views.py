@@ -83,7 +83,7 @@ class SubjectViewSet(viewsets.ModelViewSet):
 
 
 class StudentViewSet(viewsets.ModelViewSet):
-    queryset = Student.objects.select_related('school_class', 'user', 'user__profile').all().order_by('id')
+    queryset = Student.objects.select_related('school_class', 'user', 'user__profile').prefetch_related('invoices').order_by('id')
     serializer_class = StudentSerializer
     search_fields = ['student_id', 'name']
     filterset_fields = ['school_class', 'status']

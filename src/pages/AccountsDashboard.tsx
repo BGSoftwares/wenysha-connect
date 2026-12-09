@@ -1,5 +1,7 @@
 import DashboardExtras from "@/components/dashboard/DashboardExtras";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { UnpaidFeesAlert } from "@/components/fees/UnpaidFeesAlert";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import AccountsSidebar from "@/components/accounts/AccountsSidebar";
 import AccountsHeader from "@/components/accounts/AccountsHeader";
 import AccountsOverview from "@/components/accounts/AccountsOverview";
@@ -20,6 +22,9 @@ import { useClasses, useStudents } from "@/lib/hooks";
 
 const AccountsDashboard = () => {
   const [activeNav, setActiveNav] = useState("dashboard");
+  const mainRef = useScrollToTopOnChange<HTMLElement>(activeNav);
+  const [balanceStatus, setBalanceStatus] = useState<"all" | "owing">("all");
+  useEffect(() => { if (activeNav !== "balances") setBalanceStatus("all"); }, [activeNav]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { data: classes = [] } = useClasses();
@@ -52,7 +57,7 @@ const AccountsDashboard = () => {
   const renderContent = () => {
     switch (activeNav) {
       case "dashboard":
-        return <div className="space-y-6"><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
+        return <div className="space-y-6"><UnpaidFeesAlert onReview={() => { setBalanceStatus("owing"); setActiveNav("balances"); }} /><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
       case "enrol-student":
         return <EnrolStudentSection />;
       case "fee-structures":
@@ -65,7 +70,7 @@ const AccountsDashboard = () => {
       case "record-payment":
         return <PaymentsSection activeSubNav={activeNav} />;
       case "balances":
-        return <BalancesSection />;
+        return <BalancesSection key={balanceStatus} initialStatus={balanceStatus} />;
       case "online-payments":
         return <OnlinePaymentsSection />;
       case "expenses":
@@ -123,7 +128,7 @@ const AccountsDashboard = () => {
           onMenuClick={() => setMobileSidebarOpen(true)}
         />
         
-        <main className="mx-auto flex-1 w-full max-w-[1600px] overflow-auto p-4 sm:p-6 lg:p-8">
+        <main ref={mainRef} className="mx-auto flex-1 w-full max-w-[1600px] overflow-auto p-4 sm:p-6 lg:p-8">
           {renderContent()}
         </main>
       </div>

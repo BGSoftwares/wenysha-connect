@@ -1,5 +1,6 @@
 import DashboardExtras from "@/components/dashboard/DashboardExtras";
 import { useState, useMemo } from "react";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { Link, useSearchParams } from "react-router-dom";
 import { Menu } from "lucide-react";
 import {
@@ -24,6 +25,7 @@ import StudentFeesSection from "@/components/student/StudentFeesSection";
 import ResultsSection from "@/components/student/ResultsSection";
 import ELearningSection from "@/components/student/ELearningSection";
 import StudentLibrarySection from "@/components/student/StudentLibrarySection";
+import { OwnFeesBanner } from "@/components/fees/UnpaidFeesAlert";
 import IdCardsSection from "@/components/idcards/IdCardsSection";
 import StudentSettingsSection from "@/components/student/StudentSettingsSection";
 import StudentAttendanceSection from "@/components/student/StudentAttendanceSection";
@@ -60,10 +62,12 @@ const StudentDashboard = () => {
   const [searchParams] = useSearchParams();
   // Report-card QR codes open the portal with ?open=report-card.
   const [activeNav, setActiveNav] = useState(searchParams.get("open") === "report-card" ? "report-card" : "dashboard");
+  const mainRef = useScrollToTopOnChange<HTMLElement>(activeNav);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const user = getStoredUser();
 
   const { data: profile, isLoading: isLoadingProfile } = useStudentProfile();
+  const ownFees = profile?.fees;
   const { data: grades = [] } = useGrades({ student: profile?.id });
   const { data: attendance = [] } = useAttendanceRecords({ student: profile?.id ?? 0 });
   const { data: attendanceSummaries = [] } = useAttendanceTermSummaries({ student: profile?.id });
@@ -203,6 +207,7 @@ const StudentDashboard = () => {
   const renderDashboard = () => (
     <div className="space-y-6">
       <DashboardExtras role="Student" />
+      <OwnFeesBanner fees={ownFees} who="You" onOpen={() => setActiveNav("fees")} />
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* Average Grade */}
@@ -413,7 +418,7 @@ const StudentDashboard = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
+      <main ref={mainRef} className="flex-1 overflow-auto">
         {/* Header */}
         <header className="portal-header bg-[hsl(var(--forest-dark))] border-b border-white/5 p-6 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-3">

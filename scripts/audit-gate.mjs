@@ -4,6 +4,7 @@
 //   node scripts/audit-gate.mjs --file x.json   reads saved `npm audit --json` output (used by the self-test)
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 
 const ACCEPTED = {
   "GHSA-fc5q-39xc-vjpf": {
@@ -33,6 +34,16 @@ function loadAudit() {
   }
 }
 
+// An audit that could not run (registry unreachable, bad lockfile) must fail the gate: it has no "vulnerabilities" to
+// read, so treating it as empty would report a clean result for a scan that never happened.
+export function assertAuditRan(audit) {
+  if (!audit || typeof audit !== "object" || audit.error || !audit.vulnerabilities || !audit.metadata) {
+    const reason = (audit && (audit.message || audit.error?.summary)) || "npm audit returned no vulnerability report";
+    throw new Error(`npm audit did not run, so nothing was checked: ${reason}`);
+  }
+  return audit;
+}
+
 const advisoryId = (url = "") => (url.match(/GHSA-[a-z0-9-]+/i) || [""])[0];
 
 export function evaluate(audit, today = new Date()) {
@@ -55,8 +66,15 @@ export function evaluate(audit, today = new Date()) {
   return { blocking: [...blocking.values()], accepted: [...accepted.entries()], expired };
 }
 
-if (process.argv[1] && process.argv[1].endsWith("audit-gate.mjs")) {
-  const { blocking, accepted, expired } = evaluate(loadAudit());
+if (process.argv[1] && basename(process.argv[1]) === "audit-gate.mjs") {
+  let audit;
+  try {
+    audit = assertAuditRan(loadAudit());
+  } catch (error) {
+    console.error(`AUDIT FAILED  ${error.message}`);
+    process.exit(2);
+  }
+  const { blocking, accepted, expired } = evaluate(audit);
   for (const [id, info] of accepted) console.log(`accepted  ${id}  ${info.package}: ${info.reason} (review by ${info.reviewBy})`);
   for (const id of expired) console.log(`EXPIRED   ${id}: the review date has passed, decide again`);
   for (const b of blocking) console.log(`BLOCKING  ${b.severity.padEnd(8)} ${b.name}: ${b.title} ${b.url || ""}`);

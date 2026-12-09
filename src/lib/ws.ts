@@ -19,7 +19,6 @@ export function createWebSocket(
     const ws = new WebSocket(url);
 
     ws.onopen = () => {
-      console.log('WebSocket connected to:', url);
       onOpen?.();
     };
 
@@ -33,8 +32,7 @@ export function createWebSocket(
       onMessage?.(payload);
     };
 
-    ws.onclose = (event) => {
-      console.log('WebSocket closed:', event.code, event.reason);
+    ws.onclose = () => {
       onClose?.();
     };
 

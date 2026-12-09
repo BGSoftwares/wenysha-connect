@@ -178,6 +178,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/test-audit-gate.mjs
       - run: node scripts/audit-gate.mjs
 
   secrets:

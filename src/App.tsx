@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ScrollToTop from "@/components/ScrollToTop";
 import { Toaster } from "@/components/ui/toaster";
 import ConfirmHost from "@/components/ConfirmHost";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -67,6 +68,7 @@ const App = () => (
         <Sonner />
         <ConfirmHost />
         <BrowserRouter>
+          <ScrollToTop />
           <InactivityLogout />
           <Suspense fallback={<PageLoader />}>
             <Routes>
