@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { AUTH_STATE_EVENT, api, clearAuth, getErrorMessage, getStoredUser, getToken } from "@/lib/api";
+import { AUTH_STATE_EVENT, api, clearAuth, getErrorMessage, getStoredUser, getToken, restoreSession } from "@/lib/api";
 import { dashboardPathForRole } from "@/lib/portalRoles";
 import { FirstLoginPasswordChange } from "@/components/auth/FirstLoginPasswordChange";
 import { MfaSetupGate } from "@/components/auth/MfaSetupGate";
@@ -21,12 +21,15 @@ export function PortalRoute({ role, children }: { role: string; children: ReactE
 
   useEffect(() => {
     let active = true;
-    if (!getToken()) {
-      setStatus("unauthenticated");
-      return () => { active = false; };
-    }
-
-    api.get<AuthenticatedUser>("/auth/me/").then((user) => {
+    restoreSession().then(() => {
+      if (!active) return null;
+      if (!getToken()) {
+        setStatus("unauthenticated");
+        return null;
+      }
+      return api.get<AuthenticatedUser>("/auth/me/");
+    }).then((user) => {
+      if (!user) return;
       if (!active) return;
       const userDashboard = dashboardPathForRole(user.role);
       const requestedDashboard = dashboardPathForRole(role);
@@ -42,8 +45,8 @@ export function PortalRoute({ role, children }: { role: string; children: ReactE
     }).catch((error: unknown) => {
       if (!active) return;
       const detail = typeof error === "object" && error !== null && "detail" in error
-        ? String((error as { detail?: unknown }).detail ?? "") : "";
-      if (/token|credential|authentication/i.test(detail)) {
+        ? String((error as { detail?: unknown }).detail ?? "") : getErrorMessage(error);
+      if (/token|credential|authentication|session|unauthori[sz]ed/i.test(detail)) {
         clearAuth();
         setStatus("unauthenticated");
       } else if (/not found|404/i.test(detail)) {

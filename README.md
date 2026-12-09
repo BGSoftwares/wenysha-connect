@@ -182,6 +182,11 @@ Docker Compose path is intended for providers that support containers, an
 external MySQL service, persistent volumes, and TLS certificates; it is not a
 one-click template for every hosting provider.
 
+Browser sessions also require the refresh cookie to reach the API. For a
+cross-site frontend/API pair, set `AUTH_REFRESH_COOKIE_SAMESITE=None` and keep
+`AUTH_REFRESH_COOKIE_SECURE=True`; browser third-party-cookie restrictions can
+still block that arrangement. A same-site deployment is preferred.
+
 The frontend currently attempts to connect to a WebSocket notification URL,
 but this Django deployment does not provide a matching WebSocket consumer.
 Deployments should not rely on realtime WebSocket notifications until a

@@ -7,6 +7,7 @@ import {
   clearAuth,
   getToken,
   INACTIVITY_LOGOUT_KEY,
+  revokeSession,
   SESSION_ACTIVITY_KEY,
 } from "@/lib/api";
 
@@ -42,6 +43,7 @@ export function useInactivityLogout(): void {
       }
 
       localStorage.setItem(INACTIVITY_LOGOUT_KEY, String(Date.now()));
+      revokeSession();
       clearAuth();
       toast.info("You were logged out after 10 minutes of inactivity.");
       navigate("/", { replace: true });

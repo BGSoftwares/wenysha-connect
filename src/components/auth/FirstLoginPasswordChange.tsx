@@ -16,9 +16,9 @@ export function FirstLoginPasswordChange({ onComplete }: { onComplete: () => voi
     if (password !== confirmPassword) return setError("The passwords do not match.");
     setSaving(true);
     try {
-      const result = await api.post<{ access?: string; refresh?: string }>("/auth/change-password/", { new_password: password, confirm_password: confirmPassword });
-      // Changing the password revokes old sessions; the server returns a fresh pair for this device.
-      if (result.access && result.refresh) applySessionTokens(result.access, result.refresh);
+      const result = await api.postCookieSession<{ access?: string }>("/auth/change-password/", { new_password: password, confirm_password: confirmPassword });
+      // Changing the password revokes old sessions; the server rotates this device's HttpOnly cookie.
+      if (result.access) applySessionTokens(result.access);
       onComplete();
     } catch (cause) {
       setError(getErrorMessage(cause));

@@ -8,6 +8,7 @@ from .views import (
     PendingApprovalViewSet, AdminAccountViewSet, ChangePasswordView,
     MFAVerifyView, MFAResendView, MFAStatusView, MFAToggleView, TOTPSetupView, TOTPConfirmView, BackupCodesView,
 )
+from .session_cookies import csrf_cookie_view
 
 router = DefaultRouter()
 router.register(r'roles', RoleViewSet)
@@ -16,6 +17,7 @@ router.register(r'pending-approvals', PendingApprovalViewSet, basename='pending-
 router.register(r'accounts', AdminAccountViewSet, basename='account')
 
 urlpatterns = [
+    path('csrf/', csrf_cookie_view, name='csrf_cookie'),
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('mfa/verify/', MFAVerifyView.as_view(), name='mfa_verify'),

@@ -7,6 +7,7 @@ const apiMock = vi.hoisted(() => ({
   getToken: vi.fn(),
   clearAuth: vi.fn(),
   getStoredUser: vi.fn(),
+  restoreSession: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({
@@ -15,6 +16,7 @@ vi.mock("@/lib/api", () => ({
   getToken: apiMock.getToken,
   clearAuth: apiMock.clearAuth,
   getStoredUser: apiMock.getStoredUser,
+  restoreSession: apiMock.restoreSession,
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : "Something went wrong."),
 }));
 vi.mock("@/components/auth/FirstLoginPasswordChange", () => ({
@@ -39,6 +41,7 @@ const renderAt = (path: string, role: string) =>
 
 describe("PortalRoute", () => {
   beforeEach(() => {
+    apiMock.restoreSession.mockResolvedValue("token");
     apiMock.getToken.mockReturnValue("token");
     apiMock.getStoredUser.mockReturnValue(null);
   });
@@ -88,6 +91,13 @@ describe("PortalRoute", () => {
 
   it("clears the session and returns to sign-in when the token is rejected", async () => {
     apiMock.get.mockRejectedValue({ detail: "Given token not valid for any token type" });
+    renderAt("/admin", "admin");
+    expect(await screen.findByText("Sign in page")).toBeTruthy();
+    await waitFor(() => expect(apiMock.clearAuth).toHaveBeenCalled());
+  });
+
+  it("clears the session and returns to sign-in when the refresh cookie is missing", async () => {
+    apiMock.restoreSession.mockRejectedValue(new Error("Refresh session is missing. Sign in again."));
     renderAt("/admin", "admin");
     expect(await screen.findByText("Sign in page")).toBeTruthy();
     await waitFor(() => expect(apiMock.clearAuth).toHaveBeenCalled());

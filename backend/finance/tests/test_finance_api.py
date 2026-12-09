@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from decimal import Decimal
 from rest_framework.test import APIClient
 from school.models import SchoolClass, Student
-from finance.models import Invoice, Payment
+from finance.models import BankDeposit, Invoice, OnlinePayment, Payment
 from core.models import Role, UserProfile
 from datetime import date
 
@@ -66,3 +66,112 @@ class FinanceAPITests(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.paid, 0)
         self.assertEqual(Payment.objects.count(), 1)
+
+    def test_recommendation_summary_groups_owing_and_credit_totals_by_currency(self):
+        self.client.force_authenticate(user=self.user)
+        owing_invoice = Invoice.objects.create(
+            student=self.student, term='Term 1', amount=Decimal('200.00'), currency='USD', date=date.today(),
+        )
+        owing_payment = Payment.objects.create(
+            invoice=owing_invoice, amount=Decimal('50.00'), method='Cash', date=date.today(), recorded_by=self.user,
+        )
+
+        credit_student = Student.objects.create(
+            student_id='API002', name='Credit Student', school_class=self.student.school_class,
+        )
+        credit_invoice = Invoice.objects.create(
+            student=credit_student, term='Term 1', amount=Decimal('100.00'), currency='USD', date=date.today(),
+        )
+        Payment.objects.create(
+            invoice=credit_invoice, amount=Decimal('120.00'), method='Cash', date=date.today(), recorded_by=self.user,
+        )
+
+        zig_student = Student.objects.create(
+            student_id='API003', name='ZiG Student', school_class=self.student.school_class,
+        )
+        zig_invoice = Invoice.objects.create(
+            student=zig_student, term='Term 1', amount=Decimal('75.00'), currency='ZWG', date=date.today(),
+        )
+        settled_student = Student.objects.create(
+            student_id='API004', name='Settled Student', school_class=self.student.school_class,
+        )
+        settled_invoice = Invoice.objects.create(
+            student=settled_student, term='Term 1', amount=Decimal('50.00'), currency='USD', date=date.today(),
+        )
+        Payment.objects.create(
+            invoice=settled_invoice, amount=Decimal('50.00'), method='Cash', date=date.today(), recorded_by=self.user,
+        )
+        BankDeposit.objects.create(
+            bank_txn_id='SUMMARY-BANK-1', amount=Decimal('40.00'), currency='USD', value_date=date.today(),
+        )
+        OnlinePayment.objects.create(
+            invoice=owing_invoice, provider='ecocash', status='pending', amount=Decimal('25.00'), currency='USD',
+            client_reference='SUMMARY-ONLINE-1',
+        )
+
+        response = self.client.get('/api/finance/balances/recommendation-summary/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['owing_balances'], 2)
+        self.assertEqual(response.data['credit_balances'], 1)
+        self.assertEqual(response.data['by_currency'], [
+            {
+                'currency': 'USD', 'owing_count': 1, 'credit_count': 1,
+                'owing_total': '150.00', 'credit_total': '20.00',
+            },
+            {
+                'currency': 'ZWG', 'owing_count': 1, 'credit_count': 0,
+                'owing_total': '75.00', 'credit_total': '0.00',
+            },
+        ])
+        self.assertEqual(response.data['unmatched_deposits'], {
+            'count': 1, 'by_currency': [{'currency': 'USD', 'count': 1, 'total': '40.00'}],
+        })
+        self.assertEqual(response.data['pending_online_payments'], {
+            'count': 1, 'by_currency': [{'currency': 'USD', 'count': 1, 'total': '25.00'}],
+        })
+
+        payment_void = self.client.post(
+            f'/api/finance/payments/{owing_payment.pk}/void/', {'reason': 'Duplicate cash receipt'}, format='json',
+        )
+        self.assertEqual(payment_void.status_code, 200)
+        after_payment_void = self.client.get('/api/finance/balances/recommendation-summary/').data
+        usd_totals = next(row for row in after_payment_void['by_currency'] if row['currency'] == 'USD')
+        self.assertEqual(usd_totals['owing_total'], '200.00')
+
+        invoice_void = self.client.post(
+            f'/api/finance/invoices/{zig_invoice.pk}/void/', {'reason': 'Incorrect fee schedule'}, format='json',
+        )
+        self.assertEqual(invoice_void.status_code, 200)
+        after_invoice_void = self.client.get('/api/finance/balances/recommendation-summary/').data
+        self.assertEqual(after_invoice_void['owing_balances'], 1)
+        self.assertEqual([row['currency'] for row in after_invoice_void['by_currency']], ['USD'])
+
+    def test_recommendation_summary_requires_an_accounts_or_admin_role(self):
+        student_role, _ = Role.objects.get_or_create(name='Student')
+        learner = User.objects.create_user(username='summary-learner', password='pwd')
+        UserProfile.objects.create(user=learner, role=student_role)
+        client = APIClient()
+        client.force_authenticate(user=learner)
+
+        self.assertEqual(client.get('/api/finance/balances/recommendation-summary/').status_code, 403)
+
+    def test_recommendation_summary_handles_one_thousand_student_balances(self):
+        self.client.force_authenticate(user=self.user)
+        Student.objects.bulk_create([
+            Student(student_id=f'SUM{i:04d}', name=f'Summary Student {i}', school_class=self.student.school_class)
+            for i in range(1000)
+        ])
+        students = Student.objects.filter(student_id__startswith='SUM')
+        Invoice.objects.bulk_create([
+            Invoice(
+                invoice_no=f'SUM-INV-{i:04d}', student=student, term='Term 1', amount=Decimal('10.00'),
+                currency='USD', date=date.today(),
+            )
+            for i, student in enumerate(students.iterator())
+        ])
+
+        response = self.client.get('/api/finance/balances/recommendation-summary/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['owing_balances'], 1000)
+        self.assertEqual(response.data['by_currency'][0]['owing_total'], '10000.00')
+        self.assertEqual(len(response.data['by_currency']), 1)

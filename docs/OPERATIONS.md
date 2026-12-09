@@ -151,10 +151,15 @@ Empty data shows an empty state, never made-up numbers.
   npm run test:ui
   ```
 
+The isolated MySQL/Redis/Nginx/Gunicorn capacity runbook and role-based Locust scenario are in
+[`docs/LOAD_TESTING.md`](LOAD_TESTING.md). Run them only against synthetic staging data.
+
 ## 7. Fee payments (EcoCash, ZimSwitch and the bank)
 
 Every route ends in the same place: a `Payment` row on the invoice. The student's account, the parent's view and the
-Accounts portal all read those rows, so a payment shows everywhere within about 15 seconds of being recorded.
+Accounts portal all read those rows, so the ledger changes as soon as the transaction commits. Finance mutations
+invalidate totals in the current session; open balance lists poll less often, and inactive tabs pause their polling.
+The Accounts recommendation card uses a compact server summary instead of downloading every learner balance.
 
 | How the parent pays | What credits it | Needs |
 |---|---|---|

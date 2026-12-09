@@ -20,6 +20,14 @@ from .permissions import IsPortalAdmin
 from .caching import get_portal_state
 from .throttling import LoginRateThrottle, MFARateThrottle, SignupRateThrottle, AccountLockoutManager
 from .tokens import get_tokens_for_user, revoke_user_tokens
+from .session_cookies import (
+    CookieSessionCSRFMixin,
+    REFRESH_COOKIE_NAME,
+    delete_refresh_cookie,
+    mark_cookie_session_response,
+    set_refresh_cookie,
+    uses_cookie_session,
+)
 from .mfa import (
     RESEND_COOLDOWN_SECONDS,
     backup_codes_remaining,
@@ -82,7 +90,7 @@ def _find_login_user(identifier: str):
     )
 
 
-def _session_response(user) -> Response:
+def _session_response(user, request=None) -> Response:
     """Issue the access/refresh token pair for a fully authenticated user."""
     state = get_portal_state(user)
     if not state['role']:
@@ -97,10 +105,13 @@ def _session_response(user) -> Response:
         must_change_password=state['must_change_password'],
         mfa_setup_required=state['mfa_setup_required'],
     )
+    if request is not None and uses_cookie_session(request):
+        refresh = tokens.pop('refresh')
+        return set_refresh_cookie(Response(tokens), refresh)
     return Response(tokens)
 
 
-class LoginView(APIView):
+class LoginView(CookieSessionCSRFMixin, APIView):
     """
     Step 1 of sign-in: verify the password (Argon2id), then either issue tokens
     or, for accounts with MFA, hand back a short-lived challenge for step 2
@@ -153,13 +164,14 @@ class LoginView(APIView):
 
         if is_mfa_enabled_for_user(user):
             # Failure counters are only cleared once the whole login (both steps) succeeds.
-            return Response(generate_mfa_challenge(user), status=status.HTTP_200_OK)
+            response = Response(generate_mfa_challenge(user), status=status.HTTP_200_OK)
+            return mark_cookie_session_response(response) if uses_cookie_session(request) else response
 
         AccountLockoutManager.reset(identifier)
-        return _session_response(user)
+        return _session_response(user, request)
 
 
-class MFAVerifyView(APIView):
+class MFAVerifyView(CookieSessionCSRFMixin, APIView):
     """Step 2 of sign-in: exchange the challenge token + code for tokens."""
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -175,7 +187,7 @@ class MFAVerifyView(APIView):
 
         AccountLockoutManager.reset(user.username)
         AccountLockoutManager.reset(user.email)
-        return _session_response(user)
+        return _session_response(user, request)
 
 
 class MFAResendView(APIView):
@@ -303,19 +315,21 @@ class BackupCodesView(APIView):
         return Response({'backup_codes': generate_backup_codes(request.user)})
 
 
-class LogoutView(APIView):
+class LogoutView(CookieSessionCSRFMixin, APIView):
     """Revoke the refresh token so a copied token cannot be used after sign-out."""
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        raw = str(request.data.get('refresh', '')).strip()
+        cookie_session = uses_cookie_session(request)
+        raw = request.COOKIES.get(REFRESH_COOKIE_NAME, '') if cookie_session else str(request.data.get('refresh', '')).strip()
         if raw:
             try:
                 RefreshToken(raw).blacklist()
             except TokenError:
                 pass  # already expired/revoked: the goal (token unusable) is met
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        return delete_refresh_cookie(response) if cookie_session else response
 
 
 class CurrentUserView(APIView):
@@ -414,7 +428,7 @@ def public_preferences(preferences):
     return {k: v for k, v in (preferences or {}).items() if k not in _PRIVATE_PREFERENCE_KEYS}
 
 
-class ChangePasswordView(APIView):
+class ChangePasswordView(CookieSessionCSRFMixin, APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic
@@ -451,11 +465,18 @@ class ChangePasswordView(APIView):
         # A password change must end every other session (stolen/forgotten devices).
         # The current device gets a fresh token pair so it is not signed out.
         revoke_user_tokens(request.user)
-        session = _session_response(request.user)
+        session = _session_response(request.user, request)
         payload = {'detail': 'Password changed.', 'must_change_password': False}
         if session.status_code == status.HTTP_200_OK:
-            payload.update(access=session.data['access'], refresh=session.data['refresh'])
-        return Response(payload)
+            payload['access'] = session.data['access']
+            if 'refresh' in session.data:
+                payload['refresh'] = session.data['refresh']
+        response = Response(payload)
+        response.cookies.update(session.cookies)
+        if session.get('X-Refresh-Cookie-Mode'):
+            response['X-Refresh-Cookie-Mode'] = session['X-Refresh-Cookie-Mode']
+            response['Cache-Control'] = 'no-store'
+        return response
 
 
 class SignUpView(APIView):
