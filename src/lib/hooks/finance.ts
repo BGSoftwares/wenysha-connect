@@ -451,6 +451,22 @@ export const useNotices = () => useQuery({
     refetchInterval: 15000,
 });
 
+/** Sends one portal message to a learner and their linked parents (used for fee reminders). */
+export const useSendLearnerNotice = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (data: { student: number; title: string; content: string; priority?: "High" | "Medium" | "Low" }) =>
+            api.post<Notice>("/notices/notices/", {
+                title: data.title,
+                content: data.content,
+                priority: data.priority ?? "High",
+                recipient_type: "individual",
+                recipient_student: data.student,
+            }),
+        onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["notices"] }); },
+    });
+};
+
 export interface LearningMaterial {
     id: number;
     title: string;
