@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DashboardTable } from "@/components/dashboard/DashboardTable";
+import { useTableNavigation } from "@/hooks/useTableNavigation";
 import { getErrorMessage } from "@/lib/api";
 import { formatMoney } from "@/lib/finance";
 import { useClasses, useInvoices, useSendLearnerNotice, useStudents, type Student } from "@/lib/hooks";
@@ -42,6 +43,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
     () => filterFeeStudents(students, { bucket: tab, query, classId }).sort(tab === "owing" ? byAmountOwed : (a, b) => a.name.localeCompare(b.name)),
     [students, tab, query, classId],
   );
+  const navigation = useTableNavigation(rows, `${tab}|${query}|${classId}`);
   const owingRows = rows.filter((student) => feeBucket(student) === "owing");
   // The invoice term each learner is being chased for, so the officer sees what the debt is for.
   const termsOwed = useMemo(() => {
@@ -121,7 +123,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
           </Button>
         </div>
 
-        <DashboardTable>
+        <DashboardTable navigation={navigation} label="Learner fees">
           <Table>
             <TableHeader>
               <TableRow>
@@ -139,7 +141,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
                 <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                   {students.length === 0 ? "No learners have been enrolled yet." : query || classId !== "all" ? "No learner matches this search." : tab === "owing" ? "Every billed learner has paid in full." : "Nobody is in this group."}
                 </TableCell></TableRow>
-              ) : rows.map((student) => {
+              ) : navigation.visibleRows.map((student) => {
                 const owing = feeBucket(student) === "owing";
                 const money = (field: "billed" | "paid") => (student.fees?.balances ?? []).filter((b) => Number(b[field]) > 0).map((b) => formatMoney(b[field], b.currency)).join(" + ") || "—";
                 return (
