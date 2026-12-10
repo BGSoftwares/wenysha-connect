@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ArrowRight, Banknote, CircleAlert, CreditCard, Lightbulb, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useBankDeposits, useOnlinePaymentConfig, useOnlinePayments, useStudentBalances } from "@/lib/hooks";
+import { useAccountRecommendationSummary, useOnlinePaymentConfig } from "@/lib/hooks";
 import { buildAccountRecommendations, type AccountRecommendation } from "@/lib/accountRecommendations";
 
 interface AccountsRecommendationsProps {
@@ -18,25 +18,23 @@ const iconByKind = {
 } as const;
 
 const AccountsRecommendations = ({ onNavigate }: AccountsRecommendationsProps) => {
-  const deposits = useBankDeposits("unmatched");
-  const onlinePayments = useOnlinePayments();
-  const balances = useStudentBalances();
+  const summary = useAccountRecommendationSummary();
   const paymentConfig = useOnlinePaymentConfig();
 
   const recommendations = useMemo(() => buildAccountRecommendations({
-    unmatchedDeposits: deposits.data?.length ?? 0,
-    pendingOnlinePayments: (onlinePayments.data ?? []).filter((payment) => payment.status === "pending").length,
-    creditBalances: (balances.data ?? []).filter((balance) => balance.status === "overpaid").length,
-    owingBalances: (balances.data ?? []).filter((balance) => balance.status === "owing").length,
+    unmatchedDeposits: summary.data?.unmatched_deposits.count ?? 0,
+    pendingOnlinePayments: summary.data?.pending_online_payments.count ?? 0,
+    creditBalances: summary.data?.credit_balances ?? 0,
+    owingBalances: summary.data?.owing_balances ?? 0,
     disabledPaymentChannels: paymentConfig.data ? [
       paymentConfig.data.providers.ecocash.enabled,
       paymentConfig.data.providers.paynow?.enabled ?? false,
       paymentConfig.data.providers.zimswitch.enabled,
     ].filter((enabled) => !enabled).length : 0,
-  }), [deposits.data, onlinePayments.data, balances.data, paymentConfig.data]);
+  }), [summary.data, paymentConfig.data]);
 
-  const isLoading = deposits.isLoading || onlinePayments.isLoading || balances.isLoading || paymentConfig.isLoading;
-  const hasError = deposits.isError || onlinePayments.isError || balances.isError || paymentConfig.isError;
+  const isLoading = summary.isLoading || paymentConfig.isLoading;
+  const hasError = summary.isError || paymentConfig.isError;
 
   return (
     <Card className="border-primary/20 shadow-elegant">
@@ -45,6 +43,12 @@ const AccountsRecommendations = ({ onNavigate }: AccountsRecommendationsProps) =
         <p className="text-sm text-muted-foreground">Live reminders from deposit, checkout, balance and merchant setup queues.</p>
       </CardHeader>
       <CardContent className="space-y-3">
+        {(summary.data?.by_currency.length ?? 0) > 0 && <div className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Open balance totals by currency">
+          <span className="font-medium text-foreground">Balances by currency:</span>
+          {summary.data?.by_currency.map((item) => <span key={item.currency} className="rounded-full bg-muted px-2.5 py-1">
+            {item.currency}: {item.owing_total} due · {item.credit_total} credit
+          </span>)}
+        </div>}
         {isLoading ? <p className="text-sm text-muted-foreground" aria-live="polite">Refreshing accounting queues…</p> : recommendations.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {recommendations.map((recommendation) => {

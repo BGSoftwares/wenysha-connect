@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, login as apiLogin, clearAuth, revokeSession, getStoredUser, getToken, getErrorMessage, isMfaChallenge } from '@/lib/api';
+import { api, login as apiLogin, clearAuth, revokeSession, getStoredUser, getToken, getErrorMessage, isMfaChallenge, restoreSession } from '@/lib/api';
 
 interface User {
   id: number;
@@ -20,28 +20,36 @@ export function useAuth() {
   const navigate = useNavigate();
 
   const checkAuth = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-
     try {
+      await restoreSession();
+      if (!getToken()) {
+        setUser(null);
+        setIsOffline(false);
+        return;
+      }
       const result = await api.get<User>('/auth/me/');
       setUser(result);
       setIsOffline(false);
-    } catch {
-      // Try stored user as fallback
-      const stored = getStoredUser();
-      if (stored) {
-        setUser(stored as User);
-        setIsOffline(true);
-      } else {
+    } catch (err: unknown) {
+      const message = getErrorMessage(err);
+      if (/token|credential|authentication|unauthori[sz]ed|refresh session/i.test(message)) {
+        clearAuth();
         setUser(null);
+        setIsOffline(false);
+      } else {
+        // A real network outage may still use the safe, non-secret profile and
+        // read cache. An expired or rejected session must not enter this path.
+        const stored = getStoredUser();
+        if (stored) {
+          setUser(stored as User);
+          setIsOffline(true);
+        } else {
+          setUser(null);
+        }
       }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {

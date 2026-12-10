@@ -8,6 +8,7 @@ import warnings
 from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -234,6 +235,8 @@ CORS_ALLOWED_ORIGINS = _as_list(
     'http://localhost:5173,http://localhost:8080,http://localhost:8081,http://127.0.0.1:5173,http://127.0.0.1:8080,http://127.0.0.1:8081'
 )
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, 'x-session-mode')
+CORS_EXPOSE_HEADERS = ['X-Refresh-Cookie-Mode']
 CSRF_TRUSTED_ORIGINS = _as_list(
     os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
@@ -261,6 +264,22 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
+# Browser refresh tokens are host-only, HttpOnly cookies. Keep the cookie path
+# scoped to authentication endpoints and default to same-site deployments.
+AUTH_REFRESH_COOKIE_NAME = os.environ.get('AUTH_REFRESH_COOKIE_NAME', 'ablegod_refresh').strip() or 'ablegod_refresh'
+AUTH_REFRESH_COOKIE_PATH = os.environ.get('AUTH_REFRESH_COOKIE_PATH', '/api/auth/').strip() or '/api/auth/'
+AUTH_REFRESH_COOKIE_SAMESITE = os.environ.get('AUTH_REFRESH_COOKIE_SAMESITE', 'Lax').strip().capitalize()
+AUTH_REFRESH_COOKIE_SECURE = os.environ.get(
+    'AUTH_REFRESH_COOKIE_SECURE', 'False' if DEBUG else 'True',
+).lower() == 'true'
+if AUTH_REFRESH_COOKIE_SAMESITE not in {'Lax', 'Strict', 'None'}:
+    raise ImproperlyConfigured('AUTH_REFRESH_COOKIE_SAMESITE must be Lax, Strict or None.')
+if AUTH_REFRESH_COOKIE_SAMESITE == 'None' and not AUTH_REFRESH_COOKIE_SECURE:
+    raise ImproperlyConfigured('AUTH_REFRESH_COOKIE_SECURE must be True when SameSite=None.')
+CSRF_COOKIE_SAMESITE = AUTH_REFRESH_COOKIE_SAMESITE
+CSRF_COOKIE_SECURE = AUTH_REFRESH_COOKIE_SECURE
+CSRF_COOKIE_HTTPONLY = False
+
 # REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -284,6 +303,7 @@ REST_FRAMEWORK = {
         'login': os.environ.get('LOGIN_THROTTLE_RATE', '1000/minute' if _IS_TEST_RUN else '20/minute'),
         'signup': os.environ.get('SIGNUP_THROTTLE_RATE', '1000/minute' if _IS_TEST_RUN else '10/hour'),
         'mfa': os.environ.get('MFA_THROTTLE_RATE', '1000/minute' if _IS_TEST_RUN else '10/minute'),
+        'csp-report': '60/minute',
     },
     # Number of trusted reverse proxies in front of Django (our nginx = 1). Without
     # this, DRF trusts the whole client-supplied X-Forwarded-For header, which lets

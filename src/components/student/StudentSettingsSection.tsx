@@ -157,12 +157,12 @@ const StudentSettingsSection = ({ studentContext = true }: { studentContext?: bo
     }
     setIsSavingPassword(true);
     try {
-      const result = await api.post<{ access?: string; refresh?: string }>("/auth/change-password/", {
+      const result = await api.postCookieSession<{ access?: string }>("/auth/change-password/", {
         current_password: passwordDraft.current,
         new_password: passwordDraft.next,
       });
-      // Changing the password revokes old sessions; the server returns a fresh pair for this device.
-      if (result.access && result.refresh) applySessionTokens(result.access, result.refresh);
+      // Changing the password revokes old sessions; the server rotates this device's HttpOnly cookie.
+      if (result.access) applySessionTokens(result.access);
       setPasswordDraft({ current: "", next: "", confirm: "" });
       toast({ title: "Password changed", description: "Your new password is ready to use." });
     } catch (error) {

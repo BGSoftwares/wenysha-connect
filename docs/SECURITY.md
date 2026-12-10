@@ -25,12 +25,27 @@ limits silently multiply, so Redis is required for any multi-worker deployment.
 1. `POST /api/auth/login/` with email/username + password.
 2. Checks, in order: per-IP throttle → per-account lockout → password (Argon2id).
    An unknown user costs the same time as a wrong password.
-3. No MFA on the account: returns `{access, refresh, user}`.
+3. The first-party browser obtains a CSRF token from `GET /api/auth/csrf/`, then
+   sends `X-Session-Mode: cookie` and `X-CSRFToken` on sign-in. The short-lived
+   access token is returned to the SPA; the rotating refresh token is set only
+   as an HttpOnly, Secure, host-only cookie scoped to `/api/auth/`.
 4. MFA on the account: returns `{mfa_required, mfa_token, mfa_method, expires_in}`.
-   Submit `POST /api/auth/mfa/verify/` with `{mfa_token, code}` to receive tokens.
+   Submit `POST /api/auth/mfa/verify/` with `{mfa_token, code}` and the cookie
+   session headers to receive an access token and refresh cookie.
    `code` is an authenticator code, an emailed code, or a one-time backup code.
-5. Use `Authorization: Bearer <access>` afterwards. Tokens are refreshed at
-   `POST /api/auth/token/refresh/`; sign-out calls `POST /api/auth/logout/`.
+5. Use `Authorization: Bearer <access>` afterwards. The SPA refreshes through
+   `POST /api/auth/token/refresh/` with the HttpOnly cookie and CSRF token; sign-out
+   calls `POST /api/auth/logout/` to blacklist and clear it. Non-browser API
+   clients may continue using the existing JSON token-pair request contract.
+
+The bundled deployment keeps the browser and API on one origin and uses
+`SameSite=Lax`. If they are hosted on separate sites, set
+`AUTH_REFRESH_COOKIE_SAMESITE=None` (which requires
+`AUTH_REFRESH_COOKIE_SECURE=True`) and configure the exact HTTPS frontend origin
+in both `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`. Keep credentialed
+CORS enabled only for those explicit origins. Prefer same-site hostnames where
+the deployment allows it; browser third-party-cookie restrictions can still
+block cross-site cookies even when `SameSite=None` is set.
 
 ## Layers
 
@@ -90,10 +105,15 @@ Clients must download them with the bearer token (`downloadAuthenticatedFile` in
 
 - HTTP→HTTPS redirect, TLS 1.2/1.3, HSTS, `nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy`, `Permissions-Policy`, `server_tokens off`.
-- **CSP is Report-Only.** Browse every page with the browser console open,
-  add any blocked origin you legitimately use to the policy (for example your
-  Supabase project), then rename `Content-Security-Policy-Report-Only` to
-  `Content-Security-Policy` to enforce.
+- **CSP is enforced.** The explicit production allowlist covers bundled scripts,
+  Google Fonts, the campus map tiles, the configured Supabase Functions origin, and the Google
+  Maps frame. Reports are accepted at `/api/security/csp-report/`; only bounded,
+  sanitized directive and origin/path fields are logged. Review these reports
+  after a deploy and add a narrowly scoped origin only when its use is verified.
+  There is no inline-script permission or `unsafe-eval`; the narrow
+  `style-src-attr` allowance remains for React components that set measured or
+  data-driven inline styles. Nginx uses the exact `VITE_SUPABASE_URL` value as a
+  connect source rather than trusting every `supabase.co` subdomain.
 - nginx re-resolves `backend` through Docker's DNS every 10 seconds, so scaling or
   recreating backend containers needs no reload.
 - Backend containers run as an unprivileged user (uid 10001). A pre-existing
@@ -116,7 +136,7 @@ private-file access.
    alphanumeric `REDIS_PASSWORD`. Never reuse values that were ever committed.
 3. `docker compose --env-file deploy.env up --build -d` (migrations run first).
 4. Admins: sign in and complete two-step verification setup; store backup codes.
-5. Watch the browser console for CSP reports, then enforce the policy.
+5. Review CSP violation logs and verify the permitted origins remain necessary.
 6. Back up the MySQL database and the `media_data` volume.
 
 ## Tests and CI
@@ -133,9 +153,10 @@ weekly update PRs.
 
 ## Known limitations / roadmap
 
-- Tokens are stored in `localStorage`, so an XSS bug could read them. Moving the
-  refresh token to an HttpOnly cookie is the next hardening step; the enforced
-  CSP reduces the risk meanwhile.
+- The short-lived access token and non-secret profile cache remain in
+  `localStorage`; an XSS bug could steal the current access token. The long-lived
+  refresh token is HttpOnly and cannot be read by page JavaScript. Moving access
+  tokens to memory-only storage is a possible follow-up hardening step.
 - Secrets that were committed in the past stay in git history. Rotate them.
 - Email-code MFA depends on working SMTP settings.
 
@@ -145,7 +166,6 @@ Report privately to the school's system administrator; do not open a public issu
 
 ## Known gaps
 
-- **Refresh token storage.** The browser keeps the long-lived refresh token in `localStorage`, so a cross-site-scripting bug could steal it.
-  Mitigations in place: report-only CSP, patched DOMPurify and React Router, short access tokens, rotating and blacklisted refresh tokens,
-  and one shared refresh call. Moving it to an HttpOnly cookie is a larger change (cookie flags, CSRF protection, credentialed CORS for local
-  development) that should be built and tested against a running stack.
+- **Production CSP smoke coverage.** Unit and local checks cover the report
+  receiver and header configuration. Run the deployment smoke test after each
+  release and review browser reports for any remaining legitimate origin.

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -164,10 +165,10 @@ class AdminPortalAccountCreationTests(TestCase):
         self.assertEqual(Parent.objects.filter(user=parent_user).count(), 1)
         other_student = Student.objects.create(name='Unrelated Student', school_class=self.school_class)
         Invoice.objects.create(
-            invoice_no='PARENT-OWN', student=student, term='Term 1', amount=Decimal('100.00'), date='2026-01-01',
+            invoice_no='PARENT-OWN', student=student, term='Term 1', amount=Decimal('100.00'), date=date(2026, 1, 1),
         )
         Invoice.objects.create(
-            invoice_no='PARENT-OTHER', student=other_student, term='Term 1', amount=Decimal('200.00'), date='2026-01-01',
+            invoice_no='PARENT-OTHER', student=other_student, term='Term 1', amount=Decimal('200.00'), date=date(2026, 1, 1),
         )
         self.client.force_authenticate(user=parent_user)
         linked_students = self.client.get('/api/school/students/')

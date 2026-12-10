@@ -5,6 +5,17 @@ import { extractArray, fetchAllPages, toQueryParams } from "./shared";
 
 // --- Finance ---
 
+const financePollIntervals = new Map<string, number>();
+
+/** Give each browser tab a stable random offset so account dashboards do not poll together. */
+function staggeredFinanceInterval(key: string, baseMs: number, spreadMs = 45_000): number {
+    const existing = financePollIntervals.get(key);
+    if (existing !== undefined) return existing;
+    const interval = baseMs + Math.floor(Math.random() * spreadMs);
+    financePollIntervals.set(key, interval);
+    return interval;
+}
+
 export interface FeeStructure {
     id: number;
     name: string;
@@ -70,6 +81,33 @@ export interface StudentBalance {
     lastPayment: string;
     status: "cleared" | "overpaid" | "owing";
 }
+
+export interface AccountRecommendationSummary {
+    credit_balances: number;
+    owing_balances: number;
+    by_currency: Array<{
+        currency: FinanceCurrency;
+        owing_count: number;
+        credit_count: number;
+        owing_total: string;
+        credit_total: string;
+    }>;
+    unmatched_deposits: {
+        count: number;
+        by_currency: Array<{ currency: FinanceCurrency; count: number; total: string }>;
+    };
+    pending_online_payments: {
+        count: number;
+        by_currency: Array<{ currency: FinanceCurrency; count: number; total: string }>;
+    };
+}
+
+export const useAccountRecommendationSummary = () => useQuery({
+    queryKey: ["account-recommendation-summary"],
+    queryFn: () => api.get<AccountRecommendationSummary>("/finance/balances/recommendation-summary/"),
+    refetchInterval: staggeredFinanceInterval("account-recommendation-summary", 120_000),
+    refetchIntervalInBackground: false,
+});
 
 export interface Discount {
     id: number;
@@ -187,7 +225,8 @@ export const useInvoices = (params?: { student?: number; status?: string }, enab
             return fetchAllPages<Invoice>("/finance/invoices/", cleanParams);
         },
         enabled: enabled && (params?.student === undefined || !!params.student),
-        refetchInterval: 15000,
+        refetchInterval: staggeredFinanceInterval("invoices", 120_000),
+        refetchIntervalInBackground: false,
     });
 };
 
@@ -201,7 +240,8 @@ export const usePayments = (params?: { invoice?: number; student?: number }) => 
             return fetchAllPages<Payment>("/finance/payments/", cleanParams);
         },
         enabled: params?.student === undefined || !!params.student,
-        refetchInterval: 15000,
+        refetchInterval: staggeredFinanceInterval("payments", 120_000),
+        refetchIntervalInBackground: false,
     });
 };
 
@@ -212,7 +252,8 @@ export const useStudentBalances = () => {
             const response = await api.get<unknown>("/finance/balances/");
             return extractArray<StudentBalance>(response);
         },
-        refetchInterval: 15000,
+        refetchInterval: staggeredFinanceInterval("student-balances", 180_000),
+        refetchIntervalInBackground: false,
     });
 };
 
@@ -239,8 +280,11 @@ export const useCreateDiscount = () => {
 };
 
 /** Everything a payment, invoice or discount can change: ledgers, balances and the fee standing shown on student records, portals and the directory. */
-const FEE_VIEW_KEYS = ["payments", "invoices", "student-balances", "student-fees", "students", "student-profile", "parent-profile", "children"];
-const refreshFeeViews = (queryClient: ReturnType<typeof useQueryClient>) => {
+const FEE_VIEW_KEYS = [
+    "payments", "invoices", "student-balances", "account-recommendation-summary", "online-payments",
+    "bank-deposits", "student-fees", "students", "student-profile", "parent-profile", "children",
+];
+export const refreshFeeViews = (queryClient: ReturnType<typeof useQueryClient>) => {
     for (const key of FEE_VIEW_KEYS) void queryClient.invalidateQueries({ queryKey: [key] });
 };
 
@@ -307,7 +351,8 @@ export const useOnlinePayments = (
     },
     enabled,
     // A single invoice is watched by its own status query; broader lists refresh on their own.
-    refetchInterval: params?.invoice ? false : 15000,
+    refetchInterval: params?.invoice ? false : staggeredFinanceInterval("online-payments", 90_000),
+    refetchIntervalInBackground: false,
 });
 
 export const useStartOnlinePayment = () => {
@@ -320,6 +365,7 @@ export const useStartOnlinePayment = () => {
             queryClient.invalidateQueries({ queryKey: ["payments"] });
             queryClient.invalidateQueries({ queryKey: ["invoices"] });
             queryClient.invalidateQueries({ queryKey: ["student-balances"] });
+            queryClient.invalidateQueries({ queryKey: ["account-recommendation-summary"] });
         },
     });
 };
@@ -351,7 +397,10 @@ export const useRefreshOnlinePayment = (reference: string, enabled = true) => {
             return payment;
         },
         enabled: enabled && !!reference,
-        refetchInterval: (query) => query.state.data?.status === "pending" ? 8000 : false,
+        refetchInterval: (query) => query.state.data?.status === "pending"
+            ? staggeredFinanceInterval("online-payment-status", 8_000, 3_000)
+            : false,
+        refetchIntervalInBackground: false,
     });
 };
 
@@ -390,7 +439,8 @@ export const invalidateMoney = (queryClient: ReturnType<typeof useQueryClient>) 
 export const useBankDeposits = (status?: BankDeposit["status"]) => useQuery({
     queryKey: ["bank-deposits", status ?? "all"],
     queryFn: async () => fetchAllPages<BankDeposit>("/finance/bank-deposits/", status ? { status } : undefined),
-    refetchInterval: 20000,
+    refetchInterval: staggeredFinanceInterval(`bank-deposits-${status ?? "all"}`, 120_000),
+    refetchIntervalInBackground: false,
 });
 
 export const useImportBankStatement = () => {

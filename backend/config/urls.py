@@ -6,7 +6,8 @@ from django.contrib import admin
 from django.http import FileResponse, Http404, JsonResponse
 from django.db import DatabaseError, connection
 from django.urls import path, include, re_path
-from rest_framework_simplejwt.views import TokenRefreshView
+from core.csp import CSPReportView
+from core.token_views import SessionTokenRefreshView
 
 
 def frontend_or_health_check(request, path=''):
@@ -46,7 +47,8 @@ urlpatterns = [
     path('', frontend_or_health_check, name='health_check'),
     path('api/health/', health_check, name='api_health_check'),
     path('admin/', admin.site.urls),
-    path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/auth/token/refresh/', SessionTokenRefreshView.as_view(), name='token_refresh'),
+    path('api/security/csp-report/', CSPReportView.as_view(), name='csp_report'),
     path('api/auth/', include('core.urls')),
     path('api/school/', include('school.urls')),
     path('api/finance/', include('finance.urls')),

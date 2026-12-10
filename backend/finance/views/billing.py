@@ -3,14 +3,14 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError as DjangoValidationError
 from pathlib import Path
 import mimetypes
-from django.db.models import Max, Sum
+from django.db.models import Count, Max, Sum
 from django.http import FileResponse
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from school.models import Student
-from ..models import BankDeposit, Discount, FeeStructure, Invoice, Payment
+from ..models import BankDeposit, Discount, FeeStructure, Invoice, OnlinePayment, Payment
 from ..serializers import DiscountSerializer, FeeStructureSerializer, InvoiceSerializer, PaymentSerializer, StudentBalanceSerializer
 from .online import _student_ids_for_user
 
@@ -149,6 +149,76 @@ class DiscountViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
 
 class BalancesViewSet(viewsets.ViewSet):
     """List student balances (derived from invoices and payments)."""
+
+    @action(detail=False, methods=['get'], url_path='recommendation-summary')
+    def recommendation_summary(self, request):
+        """Return finance-queue counts/totals without serializing every learner."""
+        if portal_role(request.user) not in {'admin', 'accounts'}:
+            raise PermissionDenied('Only Accounts or Admin can view the finance recommendation summary.')
+
+        grouped_invoices = (
+            Invoice.objects.filter(is_void=False)
+            .values('student_id', 'currency')
+            .annotate(total_billed=Sum('amount'), total_paid=Sum('paid'))
+            .order_by('currency', 'student_id')
+        )
+        by_currency = {}
+        credit_balances = 0
+        owing_balances = 0
+        for row in grouped_invoices.iterator(chunk_size=1000):
+            billed = row['total_billed'] or Decimal('0')
+            paid = row['total_paid'] or Decimal('0')
+            balance = billed - paid
+            currency = row['currency']
+            totals = by_currency.setdefault(currency, {
+                'currency': currency,
+                'owing_count': 0,
+                'credit_count': 0,
+                'owing_total': Decimal('0'),
+                'credit_total': Decimal('0'),
+            })
+            if balance > 0:
+                owing_balances += 1
+                totals['owing_count'] += 1
+                totals['owing_total'] += balance
+            elif balance < 0:
+                credit_balances += 1
+                totals['credit_count'] += 1
+                totals['credit_total'] += abs(balance)
+
+        unmatched_deposits = BankDeposit.objects.filter(status='unmatched').values('currency').annotate(
+            count=Count('pk'), total=Sum('amount'),
+        ).order_by('currency')
+        pending_checkouts = OnlinePayment.objects.filter(status='pending').values('currency').annotate(
+            count=Count('pk'), total=Sum('amount'),
+        ).order_by('currency')
+
+        return Response({
+            'credit_balances': credit_balances,
+            'owing_balances': owing_balances,
+            'by_currency': [
+                {
+                    **totals,
+                    'owing_total': f"{totals['owing_total']:.2f}",
+                    'credit_total': f"{totals['credit_total']:.2f}",
+                }
+                for _, totals in sorted(by_currency.items())
+            ],
+            'unmatched_deposits': {
+                'count': sum(row['count'] for row in unmatched_deposits),
+                'by_currency': [
+                    {'currency': row['currency'], 'count': row['count'], 'total': f"{row['total'] or Decimal('0'):.2f}"}
+                    for row in unmatched_deposits
+                ],
+            },
+            'pending_online_payments': {
+                'count': sum(row['count'] for row in pending_checkouts),
+                'by_currency': [
+                    {'currency': row['currency'], 'count': row['count'], 'total': f"{row['total'] or Decimal('0'):.2f}"}
+                    for row in pending_checkouts
+                ],
+            },
+        })
 
     def list(self, request):
         students = Student.objects.all()
