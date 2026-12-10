@@ -56,6 +56,9 @@ if [ -n "${SMOKE_USER:-}" ] && [ -n "${SMOKE_PASS:-}" ]; then
   cookie_jar="$(mktemp)"
   csrf_response="$($CURL -c "$cookie_jar" -b "$cookie_jar" "$BASE/api/auth/csrf/" 2>/dev/null)"
   csrf="$(echo "$csrf_response" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
+  [ -n "$csrf" ] && pass "CSRF bootstrap returned a token" || fail "CSRF bootstrap token is missing"
+  awk -F '\t' '$6 == "csrftoken" { found=1 } END { exit !found }' "$cookie_jar" \
+    && pass "CSRF bootstrap stored its cookie" || fail "CSRF bootstrap cookie is missing"
   login="$($CURL -c "$cookie_jar" -b "$cookie_jar" -X POST -H 'Content-Type: application/json' \
     -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Referer: $BASE/" \
     -d "{\"email\":\"$SMOKE_USER\",\"password\":\"$SMOKE_PASS\"}" "$BASE/api/auth/login/" 2>/dev/null)"
