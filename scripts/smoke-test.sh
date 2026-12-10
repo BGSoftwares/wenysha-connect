@@ -57,7 +57,7 @@ if [ -n "${SMOKE_USER:-}" ] && [ -n "${SMOKE_PASS:-}" ]; then
   csrf_response="$($CURL -c "$cookie_jar" -b "$cookie_jar" "$BASE/api/auth/csrf/" 2>/dev/null)"
   csrf="$(echo "$csrf_response" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
   login="$($CURL -c "$cookie_jar" -b "$cookie_jar" -X POST -H 'Content-Type: application/json' \
-    -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Origin: $BASE" \
+    -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Referer: $BASE/" \
     -d "{\"email\":\"$SMOKE_USER\",\"password\":\"$SMOKE_PASS\"}" "$BASE/api/auth/login/" 2>/dev/null)"
   token="$(echo "$login" | sed -n 's/.*"access": *"\([^"]*\)".*/\1/p')"
   if [ -n "$token" ]; then
@@ -68,7 +68,7 @@ if [ -n "${SMOKE_USER:-}" ] && [ -n "${SMOKE_PASS:-}" ]; then
       && pass "refresh cookie is Secure" || fail "refresh cookie is not Secure"
     check "signed-in request succeeds" 200 -H "Authorization: Bearer $token" "$BASE/api/auth/me/"
     refresh_result="$($CURL -w '\n%{http_code}' -c "$cookie_jar" -b "$cookie_jar" -X POST \
-      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Origin: $BASE" \
+      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Referer: $BASE/" \
       -d '{}' "$BASE/api/auth/token/refresh/" 2>/dev/null)"
     refresh_code="$(echo "$refresh_result" | tail -n 1)"
     refresh_body="$(echo "$refresh_result" | sed '$d')"
@@ -79,11 +79,11 @@ if [ -n "${SMOKE_USER:-}" ] && [ -n "${SMOKE_PASS:-}" ]; then
       fail "browser refresh failed (HTTP ${refresh_code:-no response})"
     fi
     logout_code="$($CURL -o /dev/null -w '%{http_code}' -c "$cookie_jar" -b "$cookie_jar" -X POST \
-      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Origin: $BASE" \
+      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Referer: $BASE/" \
       -d '{}' "$BASE/api/auth/logout/" 2>/dev/null)"
     [ "$logout_code" = "204" ] && pass "browser logout revoked the refresh cookie" || fail "browser logout failed (HTTP ${logout_code:-no response})"
     check "logged-out cookie cannot refresh" 401 -c "$cookie_jar" -b "$cookie_jar" -X POST \
-      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Origin: $BASE" -d '{}' \
+      -H 'Content-Type: application/json' -H 'X-Session-Mode: cookie' -H "X-CSRFToken: $csrf" -H "Referer: $BASE/" -d '{}' \
       "$BASE/api/auth/token/refresh/"
   else
     fail "sign-in failed for $SMOKE_USER: $(echo "$login" | head -c 160)"
