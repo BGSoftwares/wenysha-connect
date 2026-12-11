@@ -10,6 +10,7 @@ import InvoicesSection from "@/components/accounts/InvoicesSection";
 import EnrolStudentSection from "@/components/accounts/EnrolStudentSection";
 import PaymentsSection from "@/components/accounts/PaymentsSection";
 import BalancesSection from "@/components/accounts/BalancesSection";
+import ClassRegisterSection from "@/components/accounts/ClassRegisterSection";
 import StudentFeesSection from "@/components/accounts/StudentFeesSection";
 import RecordPaymentDialog from "@/components/accounts/RecordPaymentDialog";
 import DiscountsSection from "@/components/accounts/DiscountsSection";
@@ -56,6 +57,7 @@ const AccountsDashboard = () => {
       dashboard: "Dashboard",
       "enrol-student": "Enrol Student",
       "student-fees": "Student Fees",
+      "class-register": "Class Register",
       "fee-structures": "Fee Structures",
       "add-fee": "Add Fee Structure",
       invoices: "Invoices",
@@ -82,6 +84,8 @@ const AccountsDashboard = () => {
         return <div className="space-y-6"><UnpaidFeesAlert onReview={() => setActiveNav("student-fees")} /><AccountsRecommendations onNavigate={openRecommendation} /><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Student fees", onClick: () => setActiveNav("student-fees") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
       case "enrol-student":
         return <EnrolStudentSection />;
+      case "class-register":
+        return <ClassRegisterSection onRecordPayment={setPayFor} onOpenStatement={(name) => { setStatementSearch(name); setActiveNav("balances"); }} />;
       case "student-fees":
         return <StudentFeesSection onRecordPayment={setPayFor} onOpenStatement={(name) => { setStatementSearch(name); setActiveNav("balances"); }} />;
       case "fee-structures":
