@@ -85,13 +85,17 @@ class NoticeViewSet(viewsets.ModelViewSet):
         )
         user = self.request.user
         administrator = is_admin(user)
+        # Accounts staff message one learner's household directly (fee reminders and receipts),
+        # so those go out at once. Anything broader still waits for an administrator.
+        direct_message = portal_role(user) == 'accounts' and recipient_type == 'individual'
+        publish = administrator or direct_message
         serializer.save(
             created_by=user,
             author=display_name(user),
             pinned=serializer.validated_data.get('pinned', False) if administrator else False,
-            status='approved' if administrator else 'pending',
-            approved_by=user if administrator else None,
-            approved_at=timezone.now() if administrator else None,
+            status='approved' if publish else 'pending',
+            approved_by=user if publish else None,
+            approved_at=timezone.now() if publish else None,
         )
 
     def perform_update(self, serializer):

@@ -10,6 +10,8 @@ import InvoicesSection from "@/components/accounts/InvoicesSection";
 import EnrolStudentSection from "@/components/accounts/EnrolStudentSection";
 import PaymentsSection from "@/components/accounts/PaymentsSection";
 import BalancesSection from "@/components/accounts/BalancesSection";
+import StudentFeesSection from "@/components/accounts/StudentFeesSection";
+import RecordPaymentDialog from "@/components/accounts/RecordPaymentDialog";
 import DiscountsSection from "@/components/accounts/DiscountsSection";
 import ReportsSection from "@/components/accounts/ReportsSection";
 import AccountsProfileSection from "@/components/accounts/AccountsProfileSection";
@@ -20,17 +22,20 @@ import AccountsRecommendations from "@/components/accounts/AccountsRecommendatio
 import type { AccountRecommendation } from "@/lib/accountRecommendations";
 import LearningMaterialsSection from "@/components/dashboard/LearningMaterialsSection";
 import CommunicationSection from "@/components/dashboard/CommunicationSection";
-import { useClasses, useStudents } from "@/lib/hooks";
+import { useClasses, useInvoices, useStudents } from "@/lib/hooks";
 
 const AccountsDashboard = () => {
   const [activeNav, setActiveNav] = useState("dashboard");
   const mainRef = useScrollToTopOnChange<HTMLElement>(activeNav);
   const [balanceStatus, setBalanceStatus] = useState<"all" | "owing" | "overpaid">("all");
-  useEffect(() => { if (activeNav !== "balances") setBalanceStatus("all"); }, [activeNav]);
+  const [statementSearch, setStatementSearch] = useState("");
+  const [payFor, setPayFor] = useState<{ studentId: number } | null>(null);
+  useEffect(() => { if (activeNav !== "balances") { setBalanceStatus("all"); setStatementSearch(""); } }, [activeNav]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { data: classes = [] } = useClasses();
   const { data: students = [] } = useStudents();
+  const { data: invoices } = useInvoices();
 
   const openRecommendation = (recommendation: AccountRecommendation) => {
     if (recommendation.kind === "owing") {
@@ -50,6 +55,7 @@ const AccountsDashboard = () => {
     const titles: Record<string, string> = {
       dashboard: "Dashboard",
       "enrol-student": "Enrol Student",
+      "student-fees": "Student Fees",
       "fee-structures": "Fee Structures",
       "add-fee": "Add Fee Structure",
       invoices: "Invoices",
@@ -73,9 +79,11 @@ const AccountsDashboard = () => {
   const renderContent = () => {
     switch (activeNav) {
       case "dashboard":
-        return <div className="space-y-6"><UnpaidFeesAlert onReview={() => { setBalanceStatus("owing"); setActiveNav("balances"); }} /><AccountsRecommendations onNavigate={openRecommendation} /><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
+        return <div className="space-y-6"><UnpaidFeesAlert onReview={() => setActiveNav("student-fees")} /><AccountsRecommendations onNavigate={openRecommendation} /><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Student fees", onClick: () => setActiveNav("student-fees") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
       case "enrol-student":
         return <EnrolStudentSection />;
+      case "student-fees":
+        return <StudentFeesSection onRecordPayment={setPayFor} onOpenStatement={(name) => { setStatementSearch(name); setActiveNav("balances"); }} />;
       case "fee-structures":
       case "add-fee":
         return <FeeStructuresSection activeSubNav={activeNav} />;
@@ -86,7 +94,7 @@ const AccountsDashboard = () => {
       case "record-payment":
         return <PaymentsSection activeSubNav={activeNav} />;
       case "balances":
-        return <BalancesSection key={balanceStatus} initialStatus={balanceStatus} />;
+        return <BalancesSection key={`${balanceStatus}|${statementSearch}`} initialStatus={balanceStatus} initialSearch={statementSearch} />;
       case "online-payments":
         return <OnlinePaymentsSection />;
       case "expenses":
@@ -146,6 +154,7 @@ const AccountsDashboard = () => {
         
         <main ref={mainRef} className="mx-auto flex-1 w-full max-w-[1600px] overflow-auto p-4 sm:p-6 lg:p-8">
           {renderContent()}
+          <RecordPaymentDialog open={Boolean(payFor)} onOpenChange={(open) => { if (!open) setPayFor(null); }} invoices={invoices} initialStudentId={payFor?.studentId} />
         </main>
       </div>
     </div>

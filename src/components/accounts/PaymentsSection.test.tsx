@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PaymentsSection from "./PaymentsSection";
 
 const mocks = vi.hoisted(() => ({
@@ -41,6 +41,8 @@ vi.mock("sonner", () => ({
 }));
 
 describe("PaymentsSection record payment flow", () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     vi.clearAllMocks();
     Object.defineProperty(Element.prototype, "scrollIntoView", {
@@ -50,14 +52,22 @@ describe("PaymentsSection record payment flow", () => {
     mocks.createPayment.mockResolvedValue({ receipt_no: "AGC-RCT-2026-000001", invoice_no: "INV-TEST" });
   });
 
-  it("posts the payment and attached source proof as one accounting entry", async () => {
+  const pickLearner = async () => {
+    fireEvent.change(await screen.findByLabelText("Search learner"), { target: { value: "test" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Test Student/ }));
+  };
+
+  it("posts the payment and attached source proof as one accounting entry, then shows the receipt", async () => {
     render(<PaymentsSection activeSubNav="payments" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Record Payment" }));
     await screen.findByRole("dialog");
-    fireEvent.click(screen.getAllByRole("combobox")[0]);
-    fireEvent.click(await screen.findByRole("option", { name: /INV-TEST/ }));
+    await pickLearner();
+    // One open invoice: it is chosen for the officer and the full balance is pre-filled.
+    expect(screen.getByRole("radio", { name: /Term 1/ }).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("200.00");
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "100.00" } });
+    expect(screen.getByTestId("payment-summary").textContent).toContain("Balance after payment");
     const sourceProof = new File(["receipt"], "receipt.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText(/Attach source proof/), {
       target: { files: [sourceProof] },
@@ -73,6 +83,35 @@ describe("PaymentsSection record payment flow", () => {
       }));
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Receipt AGC-RCT-2026-000001 recorded for invoice INV-TEST");
     });
+    expect((await screen.findByTestId("payment-receipt")).textContent).toContain("AGC-RCT-2026-000001");
     expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it("opens the form straight away from the sidebar's Record Payment entry", async () => {
+    render(<PaymentsSection activeSubNav="record-payment" />);
+    await screen.findByRole("dialog");
+    expect(screen.getByLabelText("Search learner")).toBeTruthy();
+  });
+
+  it("does not offer a payment until a learner and invoice are chosen, and fills the full balance on request", async () => {
+    render(<PaymentsSection activeSubNav="payments" />);
+    fireEvent.click(screen.getByRole("button", { name: "Record Payment" }));
+    await screen.findByRole("dialog");
+    expect((screen.getByRole("button", { name: "Post Payment" }) as HTMLButtonElement).disabled).toBe(true);
+    await pickLearner();
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: /Pay full balance/ }));
+    expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("200.00");
+  });
+
+  it("requires a transaction reference for bank transfers and keeps the form open", async () => {
+    render(<PaymentsSection activeSubNav="payments" />);
+    fireEvent.click(screen.getByRole("button", { name: "Record Payment" }));
+    await screen.findByRole("dialog");
+    await pickLearner();
+    fireEvent.click(screen.getByRole("radio", { name: "Bank Transfer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Post Payment" }));
+    expect(await screen.findByText("Enter the transaction reference for this payment method")).toBeTruthy();
+    expect(mocks.createPayment).not.toHaveBeenCalled();
   });
 });

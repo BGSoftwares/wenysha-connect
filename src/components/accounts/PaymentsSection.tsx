@@ -2,9 +2,7 @@ import { DashboardTable } from "@/components/dashboard/DashboardTable";
 import { useTableNavigation } from "@/hooks/useTableNavigation";
 import { downloadAuthenticatedFile, getErrorMessage } from "@/lib/api";
 import { exportReceiptPdf } from "@/lib/pdfExport";
-import { useState, useMemo, useRef } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,14 +16,12 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Plus, Printer, Upload, CheckCircle2, Search, CreditCard, Receipt, Loader2, Calendar, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
-import { usePayments, useCreatePayment, useVoidPayment, useInvoices, Payment as PaymentType } from "@/lib/hooks";
-import { paymentSchema, type PaymentFormData, validateFile } from "@/lib/validations";
+import { Plus, Printer, Upload, Search, CreditCard, Receipt, Loader2, Calendar, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
+import { usePayments, useVoidPayment, useInvoices, Payment as PaymentType } from "@/lib/hooks";
+import RecordPaymentDialog from "@/components/accounts/RecordPaymentDialog";
 import { toast } from "sonner";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 
-import { confirmAction } from "@/lib/confirm";
 import { Textarea } from "@/components/ui/textarea";
 interface PaymentsSectionProps {
   activeSubNav: string;
@@ -34,33 +30,15 @@ interface PaymentsSectionProps {
 const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
   const { data: payments, isLoading } = usePayments();
   const { data: invoices } = useInvoices();
-  const createPaymentMutation = useCreatePayment();
   const voidPaymentMutation = useVoidPayment();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterMethod, setFilterMethod] = useState("all");
-  const [showRecordModal, setShowRecordModal] = useState(false);
-  const [receiptFile, setReceiptFile] = useState<File | null>(null);
-  const [isRecordingPayment, setIsRecordingPayment] = useState(false);
-  const isRecordingPaymentRef = useRef(false);
+  // The sidebar's "Record Payment" entry opens the form straight away.
+  const [showRecordModal, setShowRecordModal] = useState(activeSubNav === "record-payment");
+  useEffect(() => { if (activeSubNav === "record-payment") setShowRecordModal(true); }, [activeSubNav]);
   const [paymentToVoid, setPaymentToVoid] = useState<PaymentType | null>(null);
   const [voidReason, setVoidReason] = useState("");
-
-  const form = useForm<PaymentFormData>({
-    resolver: zodResolver(paymentSchema),
-    defaultValues: { invoiceId: "", date: schoolDateInput(), amount: "", method: "Cash", reference: "" },
-  });
-
-  // When invoice is selected, show the max payable amount
-  const selectedInvoiceId = form.watch("invoiceId");
-  const selectedInvoice = useMemo(
-    () => invoices?.find(inv => inv.id.toString() === selectedInvoiceId),
-    [invoices, selectedInvoiceId]
-  );
-  const maxPayable = selectedInvoice
-    ? Math.max(0, parseFloat(selectedInvoice.amount) - parseFloat(selectedInvoice.paid))
-    : 0;
-  const enteredAmount = Number(form.watch("amount"));
 
   const filteredPayments = (payments || []).filter(payment => {
     const matchesSearch =
@@ -88,53 +66,6 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
     }
   };
 
-  const onRecordPayment = async (data: PaymentFormData) => {
-    if (isRecordingPaymentRef.current) return;
-    isRecordingPaymentRef.current = true;
-    setIsRecordingPayment(true);
-
-    try {
-      const invoice = invoices?.find((item) => item.id.toString() === data.invoiceId);
-      if (!invoice) {
-        toast.error("That invoice is no longer available. Refresh the page and select it again.");
-        return;
-      }
-
-      const amount = Number(data.amount);
-      const outstanding = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
-      if (amount > outstanding) {
-        const confirmed = await confirmAction(
-          `This payment of ${formatMoney(amount, invoice.currency)} exceeds the outstanding balance of ${formatMoney(outstanding, invoice.currency)}. The excess will be recorded as an overpayment. Continue?`,
-        );
-        if (!confirmed) return;
-      }
-
-      const payment = await createPaymentMutation.mutateAsync({
-        invoice: invoice.id,
-        amount,
-        method: data.method,
-        reference: data.reference?.trim() || "",
-        date: data.date,
-        receipt_file: receiptFile || undefined,
-      });
-      setShowRecordModal(false);
-      form.reset();
-      setReceiptFile(null);
-      toast.success(`Receipt ${payment.receipt_no} recorded for invoice ${payment.invoice_no}`);
-    } catch (error) {
-      toast.error(`Payment was not recorded. ${getErrorMessage(error)}`);
-    } finally {
-      isRecordingPaymentRef.current = false;
-      setIsRecordingPayment(false);
-    }
-  };
-
-  const closeRecordModal = () => {
-    if (isRecordingPaymentRef.current) return;
-    setShowRecordModal(false);
-    form.reset();
-    setReceiptFile(null);
-  };
 
   const voidPayment = async () => {
     if (!paymentToVoid) return;
@@ -236,6 +167,8 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                 <SelectItem value="Mobile Money">Mobile Money</SelectItem>
                 <SelectItem value="POS">Point of Sale (POS)</SelectItem>
+                <SelectItem value="Cheque">Cheque</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -303,188 +236,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
         </CardContent>
       </Card>
 
-      {/* Record Payment Modal — Zod validated with overpayment warning */}
-      <Dialog open={showRecordModal} onOpenChange={(o) => {
-        if (isRecordingPaymentRef.current) return;
-        if (o) setShowRecordModal(true);
-        else closeRecordModal();
-      }}>
-        <DialogContent className="max-w-lg bg-card border-none shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-heading font-black">Record a payment</DialogTitle>
-            <DialogDescription>Apply received funds to one invoice. Invoice and receipt numbers are generated by the system.</DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onRecordPayment)} className="space-y-4 py-4" noValidate>
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
-                <p className="font-semibold text-foreground">Posting checklist</p>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-                  <li>Match the payer and invoice before entering funds.</li>
-                  <li>Choose the payment date and channel; capture the source reference for non-cash payments.</li>
-                  <li>Attach bank, wallet, or POS proof when available.</li>
-                  <li>The school receipt number and missing internal reference are generated on posting.</li>
-                </ol>
-              </div>
-              <FormField
-                control={form.control}
-                name="invoiceId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Invoice *</FormLabel>
-                    <Select value={field.value} onValueChange={(value) => {
-                      field.onChange(value);
-                      const invoice = invoices?.find((item) => item.id.toString() === value);
-                      if (invoice) {
-                        const outstanding = Math.max(0, Number(invoice.amount) - Number(invoice.paid));
-                        form.setValue("amount", outstanding > 0 ? outstanding.toFixed(2) : "", { shouldValidate: true });
-                      }
-                    }}>
-                      <FormControl>
-                        <SelectTrigger className="h-12"><SelectValue placeholder="Select outstanding invoice" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent className="max-h-64">
-                        {invoices?.filter(inv => !inv.is_void).map(inv => (
-                          <SelectItem key={inv.id} value={inv.id.toString()}>
-                            {inv.invoice_no} - {inv.student_name} ({Number(inv.amount) > Number(inv.paid)
-                              ? `${formatMoney(Number(inv.amount) - Number(inv.paid), inv.currency)} due`
-                              : Number(inv.paid) > Number(inv.amount)
-                                ? `credit balance · ${formatMoney(Number(inv.paid) - Number(inv.amount), inv.currency)}`
-                                : "fully paid"})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {selectedInvoice && (
-                <div className="grid gap-2 rounded-lg border bg-muted/40 p-3 text-sm sm:grid-cols-2">
-                  <p><span className="text-muted-foreground">Student</span><strong className="ml-2">{selectedInvoice.student_name}</strong></p>
-                  <p><span className="text-muted-foreground">Invoice</span><strong className="ml-2 font-mono">{selectedInvoice.invoice_no}</strong></p>
-                  <p><span className="text-muted-foreground">Term</span><strong className="ml-2">{selectedInvoice.term}{selectedInvoice.academic_year ? ` ${selectedInvoice.academic_year}` : ""}</strong></p>
-                  <p><span className="text-muted-foreground">Balance due</span><strong className="ml-2">{formatMoney(maxPayable, selectedInvoice.currency)}</strong></p>
-                </div>
-              )}
-
-              <FormField control={form.control} name="date" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Payment date *</FormLabel>
-                  <FormControl><Input type="date" className="h-12" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Payment Amount ({selectedInvoice?.currency || "currency units"}) *</FormLabel>
-                    <FormControl>
-                      <Input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" className="h-12" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {selectedInvoice && enteredAmount > maxPayable && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>The excess {formatMoney(enteredAmount - maxPayable, selectedInvoice.currency)} will be recorded as credit on this learner’s account. Confirm before posting.</p>
-                </div>
-              )}
-              <FormField
-                control={form.control}
-                name="method"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">Payment Channel *</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="h-12"><SelectValue placeholder="Select method" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Cash">Physical Cash</SelectItem>
-                        <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                        <SelectItem value="Mobile Money">Mobile Money</SelectItem>
-                        <SelectItem value="POS">Point of Sale (POS)</SelectItem>
-                        <SelectItem value="Cheque">Cheque</SelectItem>
-                        <SelectItem value="Other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="reference"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[10px] font-bold text-accent uppercase tracking-widest">External reference · bank / wallet / POS / cheque</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Statement transaction, wallet, terminal, or cheque number" className="h-12" maxLength={64} {...field} />
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground">Required for bank, wallet, POS, and cheque payments. Cash may use the generated payment reference.</p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-                            <div className="rounded-xl border border-dashed border-border p-4 bg-muted/20 space-y-2">
-                <div className="flex items-center gap-2">
-                  <Upload className="h-4 w-4 text-primary" />
-                            <label htmlFor="payment-receipt" className="text-[10px] font-bold text-accent uppercase tracking-widest">
-                            Attach source proof (recommended)
-                  </label>
-                </div>
-                <input
-                  id="payment-receipt"
-                  type="file"
-                  accept="image/*,.pdf"
-                  disabled={isRecordingPayment}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null;
-                    if (!file) {
-                      setReceiptFile(null);
-                      return;
-                    }
-                    const error = validateFile(file);
-                    if (error) {
-                      setReceiptFile(null);
-                      e.target.value = "";
-                      toast.error(error);
-                      return;
-                    }
-                    setReceiptFile(file);
-                  }}
-                  className="w-full text-xs text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-primary-foreground file:text-xs cursor-pointer disabled:opacity-50"
-                />
-                {receiptFile && (
-                  <p className="text-xs text-emerald-600 flex items-center gap-1 font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Selected: {receiptFile.name} ({(receiptFile.size / 1024).toFixed(0)} KB)
-                  </p>
-                )}
-              </div>
-
-              <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={closeRecordModal} disabled={isRecordingPayment} className="h-12 flex-1 rounded-xl">
-                  Discard
-                </Button>
-                <Button
-                  type="submit"
-                  variant="gold"
-                  className="h-12 flex-1 rounded-xl shadow-lg shadow-accent/20"
-                  disabled={isRecordingPayment || createPaymentMutation.isPending}
-                >
-                  {isRecordingPayment || createPaymentMutation.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Recording...</> : "Post Payment"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+      <RecordPaymentDialog open={showRecordModal} onOpenChange={setShowRecordModal} invoices={invoices} />
       <Dialog open={Boolean(paymentToVoid)} onOpenChange={(open) => {
         if (!open && !voidPaymentMutation.isPending) {
           setPaymentToVoid(null);
