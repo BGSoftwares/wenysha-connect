@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { getErrorMessage } from "@/lib/api";
 import { formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 import { exportReceiptPdf } from "@/lib/pdfExport";
-import { creditAppliedTo, exceedsBalance, fullBalanceText, groupByPayer, payableFor, searchPayers } from "@/lib/paymentForm";
+import { creditAppliedTo, type PayerGroup, exceedsBalance, fullBalanceText, groupByPayer, payableFor, searchPayers } from "@/lib/paymentForm";
 import { paymentSchema, validateFile, type PaymentFormData } from "@/lib/validations";
 import { useCreatePayment, type Invoice, type Payment } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -58,16 +58,17 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
   const remaining = invoice ? owed - validEntered : 0;
   const matches = useMemo(() => searchPayers(payers, query).slice(0, 6), [payers, query]);
 
-  const chooseInvoice = (item: Invoice) => {
+  // `group` is passed when the learner was only just picked: `payer` still holds the previous render's value then.
+  const chooseInvoice = (item: Invoice, group: PayerGroup | null = payer) => {
     form.setValue("invoiceId", String(item.id), { shouldValidate: true });
-    form.setValue("amount", fullBalanceText(payer ? payableFor(payer, item) : 0), { shouldValidate: true });
+    form.setValue("amount", fullBalanceText(group ? payableFor(group, item) : 0), { shouldValidate: true });
   };
   const choosePayer = (id: number | null) => {
     setStudentId(id);
     form.setValue("invoiceId", "");
     form.setValue("amount", "");
     const group = payers.find((item) => item.studentId === id);
-    if (group?.invoices.length === 1) chooseInvoice(group.invoices[0]);
+    if (group?.invoices.length === 1) chooseInvoice(group.invoices[0], group);
   };
 
   // Each time the dialog opens, start clean — or on the learner/invoice the officer came from.
