@@ -7,7 +7,7 @@ import AccountsHeader from "@/components/accounts/AccountsHeader";
 import AccountsOverview from "@/components/accounts/AccountsOverview";
 import FeeStructuresSection from "@/components/accounts/FeeStructuresSection";
 import InvoicesSection from "@/components/accounts/InvoicesSection";
-import EnrolStudentSection from "@/components/accounts/EnrolStudentSection";
+import EnrolStudentWorkspace from "@/components/accounts/EnrolStudentWorkspace";
 import PaymentsSection from "@/components/accounts/PaymentsSection";
 import BalancesSection from "@/components/accounts/BalancesSection";
 import ClassRegisterSection from "@/components/accounts/ClassRegisterSection";
@@ -83,7 +83,7 @@ const AccountsDashboard = () => {
       case "dashboard":
         return <div className="space-y-6"><UnpaidFeesAlert onReview={() => setActiveNav("student-fees")} /><AccountsRecommendations onNavigate={openRecommendation} /><DashboardExtras role="Accounts" actions={[{ label: "Enrol student", onClick: () => setActiveNav("enrol-student") }, { label: "Record payment", onClick: () => setActiveNav("record-payment") }, { label: "Student fees", onClick: () => setActiveNav("student-fees") }, { label: "Online payments", onClick: () => setActiveNav("online-payments") }, { label: "Invoices", onClick: () => setActiveNav("invoices") }, { label: "Communications", onClick: () => setActiveNav("communications") }]} /><AccountsOverview onNavigate={setActiveNav} /></div>;
       case "enrol-student":
-        return <EnrolStudentSection />;
+        return <EnrolStudentWorkspace />;
       case "class-register":
         return <ClassRegisterSection onRecordPayment={setPayFor} onOpenStatement={(name) => { setStatementSearch(name); setActiveNav("balances"); }} />;
       case "student-fees":
