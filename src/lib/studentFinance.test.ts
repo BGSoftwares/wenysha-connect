@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StudentFees } from "@/lib/feeStatus";
-import { buildFeeReminder, byAmountOwed, feeBucket, filterFeeStudents, isPartPaid, summariseFees } from "./studentFinance";
+import { buildFeeReminder, byAmountOwed, creditText, feeAmountText, feeBucket, filterFeeStudents, groupByClass, isPartPaid, primaryContact, summariseFees } from "./studentFinance";
 
 const owing = (balance: string, paid = "0.00", currency: "USD" | "ZWG" = "USD"): StudentFees => ({ status: "owing", balances: [{ currency, billed: String(Number(balance) + Number(paid)), paid, balance }] });
 const cleared: StudentFees = { status: "cleared", balances: [{ currency: "USD", billed: "300.00", paid: "300.00", balance: "0.00" }] };
@@ -49,5 +49,37 @@ describe("student finance helpers", () => {
     expect(reminder?.content.endsWith("Pay by Friday.")).toBe(true);
     expect(buildFeeReminder(roster[1])).toBeNull();
     expect(buildFeeReminder(roster[2])).toBeNull();
+  });
+
+  it("groups learners by class in natural order with what each class owes", () => {
+    const groups = groupByClass([
+      { id: 1, name: "Zed", class_name: "Form 10", fees: owing("50.00") },
+      { id: 2, name: "Amy", class_name: "Form 2A", fees: owing("100.00") },
+      { id: 3, name: "Ben", class_name: "Form 2A", fees: cleared },
+      { id: 4, name: "Kim", fees: unbilled },
+    ]);
+    expect(groups.map((g) => g.className)).toEqual(["Form 2A", "Form 10", "No class"]);
+    expect(groups[0].students.map((s) => s.name)).toEqual(["Amy", "Ben"]);
+    expect(groups[0]).toMatchObject({ owing: 1, owedByCurrency: [{ currency: "USD", amount: 100 }] });
+  });
+
+  it("picks the first guardian with a phone number and counts the rest", () => {
+    expect(primaryContact(undefined)).toEqual({ main: null, others: 0 });
+    const r = primaryContact([{ name: "A" }, { name: "B", phone: "0771" }, { name: "C", phone: "0772" }]);
+    expect(r.main?.name).toBe("B");
+    expect(r.others).toBe(2);
+  });
+
+  it("shows billed and paid money, or a dash", () => {
+    expect(feeAmountText(owing("120.00", "80.00"), "billed")).toBe("US$ 200.00");
+    expect(feeAmountText(owing("120.00"), "paid")).toBe("—");
+    expect(feeAmountText(null, "billed")).toBe("—");
+  });
+
+  it("shows an overpayment as a positive credit balance", () => {
+    const credit: StudentFees = { status: "cleared", balances: [{ currency: "USD", billed: "300.00", paid: "350.00", balance: "-50.00" }] };
+    expect(creditText(credit)).toBe("US$ 50.00");
+    expect(creditText(owing("10.00"))).toBe("");
+    expect(summariseFees([{ id: 1, name: "A", fees: credit }, { id: 2, name: "B", fees: cleared }]).withCredit).toBe(1);
   });
 });

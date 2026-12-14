@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice } from "@/lib/hooks/finance";
-import { fullBalanceText, groupByPayer, invoiceOutstanding, openInvoices, searchPayers } from "./paymentForm";
+import { creditAppliedTo, exceedsBalance, fullBalanceText, groupByPayer, invoiceOutstanding, openInvoices, payableFor, searchPayers } from "./paymentForm";
 
 const inv = (o: Partial<Invoice>): Invoice => ({
   id: 1, invoice_no: "INV-1", student: 1, student_name: "Tariro Moyo", student_id_display: "S001", class_name: "Form 1",
@@ -35,7 +35,35 @@ describe("payment form helpers", () => {
   });
 
   it("pre-fills the full balance with two decimals", () => {
-    expect(fullBalanceText(inv({ amount: "200", paid: "75.5" }))).toBe("124.50");
-    expect(fullBalanceText(inv({ amount: "200", paid: "200" }))).toBe("");
+    expect(fullBalanceText(124.5)).toBe("124.50");
+    expect(fullBalanceText(0)).toBe("");
+  });
+
+  it("applies an earlier overpayment to the next term, so only the rest is collected", () => {
+    const list = [
+      inv({ id: 1, amount: "300.00", paid: "350.00", date: "2026-01-10" }), // Term 1 overpaid by 50
+      inv({ id: 2, invoice_no: "INV-2", term: "Term 2", amount: "200.00", paid: "0.00", date: "2026-05-10" }),
+    ];
+    const [group] = groupByPayer(list);
+    expect(group.invoices.map((i) => i.id)).toEqual([2]);
+    expect(creditAppliedTo(group, list[1])).toBe(50);
+    expect(payableFor(group, list[1])).toBe(150);
+  });
+
+  it("does not ask for payment when credit covers the whole new invoice", () => {
+    const list = [inv({ id: 1, amount: "300.00", paid: "500.00" }), inv({ id: 2, term: "Term 2", amount: "200.00", paid: "0.00", date: "2026-05-10" })];
+    expect(groupByPayer(list)).toEqual([]);
+  });
+
+  it("keeps credit in its own currency", () => {
+    const list = [inv({ id: 1, amount: "100.00", paid: "150.00", currency: "ZWG" }), inv({ id: 2, term: "Term 2", amount: "200.00", paid: "0.00", date: "2026-05-10" })];
+    const [group] = groupByPayer(list);
+    expect(payableFor(group, list[1])).toBe(200);
+  });
+
+  it("flags an amount above the balance, ignoring floating point noise", () => {
+    expect(exceedsBalance(150.01, 150)).toBe(true);
+    expect(exceedsBalance(150, 150)).toBe(false);
+    expect(exceedsBalance(0.1 + 0.2, 0.3)).toBe(false);
   });
 });
