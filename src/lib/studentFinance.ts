@@ -1,5 +1,5 @@
 import { formatMoney, type FinanceCurrency } from "@/lib/finance";
-import { owedAmounts, type StudentFees } from "@/lib/feeStatus";
+import { creditAmounts, owedAmounts, type StudentFees } from "@/lib/feeStatus";
 
 export type FeeBucket = "owing" | "paid" | "unbilled";
 
@@ -30,21 +30,26 @@ export interface FeeSummary {
   paid: number;
   unbilled: number;
   partPaid: number;
+  withCredit: number;
   owedByCurrency: Array<{ currency: FinanceCurrency; amount: number }>;
 }
 
 export function summariseFees(students: FeeStudent[]): FeeSummary {
-  const summary: FeeSummary = { total: students.length, owing: 0, paid: 0, unbilled: 0, partPaid: 0, owedByCurrency: [] };
+  const summary: FeeSummary = { total: students.length, owing: 0, paid: 0, unbilled: 0, partPaid: 0, withCredit: 0, owedByCurrency: [] };
   const owed = new Map<FinanceCurrency, number>();
   for (const student of students) {
     const bucket = feeBucket(student);
     if (bucket) summary[bucket] += 1;
     if (isPartPaid(student.fees)) summary.partPaid += 1;
+    if (creditAmounts(student.fees).length) summary.withCredit += 1;
     for (const item of owedAmounts(student.fees)) owed.set(item.currency, (owed.get(item.currency) ?? 0) + Number(item.balance));
   }
   summary.owedByCurrency = [...owed.entries()].map(([currency, amount]) => ({ currency, amount }));
   return summary;
 }
+
+export const creditText = (fees: StudentFees | null | undefined) =>
+  creditAmounts(fees).map((item) => formatMoney(item.amount, item.currency)).join(" + ");
 
 export const owedText = (fees: StudentFees | null | undefined) =>
   owedAmounts(fees).map((item) => formatMoney(item.balance, item.currency)).join(" + ");

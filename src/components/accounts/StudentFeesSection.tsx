@@ -12,7 +12,7 @@ import { getErrorMessage } from "@/lib/api";
 import { formatMoney } from "@/lib/finance";
 import { useClasses, useInvoices, useSendLearnerNotice, useStudents, type Student } from "@/lib/hooks";
 import {
-  buildFeeReminder, byAmountOwed, feeBucket, filterFeeStudents, isPartPaid, owedText, summariseFees, type FeeBucket,
+  buildFeeReminder, byAmountOwed, creditText, feeBucket, filterFeeStudents, isPartPaid, owedText, summariseFees, type FeeBucket,
 } from "@/lib/studentFinance";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +58,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
 
   const tabs: Array<{ id: Tab; label: string; count: number; hint: string }> = [
     { id: "owing", label: "Not yet paid", count: summary.owing, hint: summary.owedByCurrency.map((x) => formatMoney(x.amount, x.currency)).join(" + ") || "Nothing owed" },
-    { id: "paid", label: "Fully paid", count: summary.paid, hint: "Cleared all invoices" },
+    { id: "paid", label: "Fully paid", count: summary.paid, hint: summary.withCredit ? `${summary.withCredit} with credit for next term` : "Cleared all invoices" },
     { id: "unbilled", label: "No invoice yet", count: summary.unbilled, hint: "Not billed for a term" },
     { id: "all", label: "Everyone", count: summary.total, hint: "All learners" },
   ];
@@ -158,7 +158,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{money("billed")}</TableCell>
                     <TableCell className="text-right tabular-nums">{money("paid")}</TableCell>
-                    <TableCell className={cn("text-right font-semibold tabular-nums", owing && "text-destructive")}>{owing ? owedText(student.fees) : "—"}</TableCell>
+                    <TableCell className={cn("text-right font-semibold tabular-nums", owing && "text-destructive")}>{owing ? owedText(student.fees) : creditText(student.fees) ? <span className="font-semibold text-emerald-700">+{creditText(student.fees)}<span className="block text-xs font-normal text-muted-foreground">credit for next term</span></span> : "—"}</TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         {owing && <Button size="sm" variant="outline" className="gap-1" onClick={() => onRecordPayment({ studentId: student.id })} aria-label={`Record payment for ${student.name}`}><CreditCard className="h-4 w-4" />Record</Button>}

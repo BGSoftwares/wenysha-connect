@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { confirmAction } from "@/lib/confirm";
 import PaymentsSection from "./PaymentsSection";
 
 const mocks = vi.hoisted(() => ({
@@ -113,5 +114,28 @@ describe("PaymentsSection record payment flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post Payment" }));
     expect(await screen.findByText("Enter the transaction reference for this payment method")).toBeTruthy();
     expect(mocks.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("asks about an excess inside the form, then records it as credit for the next term", async () => {
+    render(<PaymentsSection activeSubNav="payments" />);
+    fireEvent.click(screen.getByRole("button", { name: "Record Payment" }));
+    await screen.findByRole("dialog");
+    await pickLearner();
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "250" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post Payment" }));
+
+    // Nothing is sent yet: the confirmation is part of this dialog, not a second pop-up on top of it.
+    const panel = await screen.findByTestId("excess-confirm");
+    expect(mocks.createPayment).not.toHaveBeenCalled();
+    expect(confirmAction).not.toHaveBeenCalled();
+    expect(panel.textContent).toContain("50.00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Change the amount" }));
+    expect(screen.queryByTestId("excess-confirm")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Post Payment" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record payment and keep credit" }));
+
+    await waitFor(() => expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ invoice: 1, amount: 250 })));
+    expect((await screen.findByTestId("credit-kept")).textContent).toContain("50.00");
   });
 });

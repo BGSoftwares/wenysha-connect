@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StudentFees } from "@/lib/feeStatus";
-import { buildFeeReminder, byAmountOwed, feeAmountText, feeBucket, filterFeeStudents, groupByClass, isPartPaid, primaryContact, summariseFees } from "./studentFinance";
+import { buildFeeReminder, byAmountOwed, creditText, feeAmountText, feeBucket, filterFeeStudents, groupByClass, isPartPaid, primaryContact, summariseFees } from "./studentFinance";
 
 const owing = (balance: string, paid = "0.00", currency: "USD" | "ZWG" = "USD"): StudentFees => ({ status: "owing", balances: [{ currency, billed: String(Number(balance) + Number(paid)), paid, balance }] });
 const cleared: StudentFees = { status: "cleared", balances: [{ currency: "USD", billed: "300.00", paid: "300.00", balance: "0.00" }] };
@@ -74,5 +74,12 @@ describe("student finance helpers", () => {
     expect(feeAmountText(owing("120.00", "80.00"), "billed")).toBe("US$ 200.00");
     expect(feeAmountText(owing("120.00"), "paid")).toBe("—");
     expect(feeAmountText(null, "billed")).toBe("—");
+  });
+
+  it("shows an overpayment as a positive credit balance", () => {
+    const credit: StudentFees = { status: "cleared", balances: [{ currency: "USD", billed: "300.00", paid: "350.00", balance: "-50.00" }] };
+    expect(creditText(credit)).toBe("US$ 50.00");
+    expect(creditText(owing("10.00"))).toBe("");
+    expect(summariseFees([{ id: 1, name: "A", fees: credit }, { id: 2, name: "B", fees: cleared }]).withCredit).toBe(1);
   });
 });

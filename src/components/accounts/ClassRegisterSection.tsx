@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getErrorMessage } from "@/lib/api";
 import { formatMoney } from "@/lib/finance";
 import { useStudents, type Student } from "@/lib/hooks";
-import { feeAmountText, feeBucket, groupByClass, isPartPaid, owedText, primaryContact, summariseFees, type FeeBucket } from "@/lib/studentFinance";
+import { creditText, feeAmountText, feeBucket, groupByClass, isPartPaid, owedText, primaryContact, summariseFees, type FeeBucket } from "@/lib/studentFinance";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -105,6 +105,7 @@ const ClassRegisterSection = ({ onRecordPayment, onOpenStatement }: Props) => {
                       <TableCell className="text-right tabular-nums">{feeAmountText(student.fees, "paid")}</TableCell>
                       <TableCell className="text-right">
                         {bucket === "owing" ? <><span className="font-semibold tabular-nums text-destructive">{owedText(student.fees)}</span><span className="block text-xs text-muted-foreground">{isPartPaid(student.fees) ? "Part paid" : "Not paid"}</span></>
+                          : creditText(student.fees) ? <><span className="font-semibold tabular-nums text-emerald-700">+{creditText(student.fees)}</span><span className="block text-xs text-muted-foreground">credit for next term</span></>
                           : bucket === "paid" ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Fully paid</span>
                           : <span className="rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">No invoice</span>}
                       </TableCell>

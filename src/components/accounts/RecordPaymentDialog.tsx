@@ -8,10 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { getErrorMessage } from "@/lib/api";
-import { confirmAction } from "@/lib/confirm";
 import { formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 import { exportReceiptPdf } from "@/lib/pdfExport";
-import { fullBalanceText, groupByPayer, invoiceOutstanding, searchPayers } from "@/lib/paymentForm";
+import { creditAppliedTo, exceedsBalance, fullBalanceText, groupByPayer, payableFor, searchPayers } from "@/lib/paymentForm";
 import { paymentSchema, validateFile, type PaymentFormData } from "@/lib/validations";
 import { useCreatePayment, type Invoice, type Payment } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -41,6 +40,9 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [saved, setSaved] = useState<Payment | null>(null);
+  const [creditKept, setCreditKept] = useState(0);
+  // Set when the amount is more than the balance: the officer confirms inside this dialog.
+  const [excessCheck, setExcessCheck] = useState<PaymentFormData | null>(null);
 
   const form = useForm<PaymentFormData>({ resolver: zodResolver(paymentSchema), defaultValues: emptyForm() });
   const invoiceId = form.watch("invoiceId");
@@ -49,7 +51,8 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
 
   const payer = payers.find((group) => group.studentId === studentId) ?? null;
   const invoice = payer?.invoices.find((item) => String(item.id) === invoiceId) ?? null;
-  const owed = invoice ? invoiceOutstanding(invoice) : 0;
+  const owed = invoice && payer ? payableFor(payer, invoice) : 0;
+  const creditApplied = invoice && payer ? creditAppliedTo(payer, invoice) : 0;
   const entered = Number(amountText);
   const validEntered = Number.isFinite(entered) && entered > 0 ? entered : 0;
   const remaining = invoice ? owed - validEntered : 0;
@@ -57,7 +60,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
 
   const chooseInvoice = (item: Invoice) => {
     form.setValue("invoiceId", String(item.id), { shouldValidate: true });
-    form.setValue("amount", fullBalanceText(item), { shouldValidate: true });
+    form.setValue("amount", fullBalanceText(payer ? payableFor(payer, item) : 0), { shouldValidate: true });
   };
   const choosePayer = (id: number | null) => {
     setStudentId(id);
@@ -70,36 +73,44 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
   // Each time the dialog opens, start clean — or on the learner/invoice the officer came from.
   useEffect(() => {
     if (!open) return;
-    setQuery(""); setProof(null); setSaved(null);
+    setQuery(""); setProof(null); setSaved(null); setExcessCheck(null); setCreditKept(0);
     form.reset(emptyForm());
     const byInvoice = initialInvoiceId ? payers.find((g) => g.invoices.some((i) => i.id === initialInvoiceId)) : null;
     const target = byInvoice ?? payers.find((g) => g.studentId === initialStudentId) ?? null;
     setStudentId(target?.studentId ?? null);
     if (target) {
       const wanted = target.invoices.find((i) => i.id === initialInvoiceId) ?? (target.invoices.length === 1 ? target.invoices[0] : null);
-      if (wanted) { form.setValue("invoiceId", String(wanted.id)); form.setValue("amount", fullBalanceText(wanted)); }
+      if (wanted) { form.setValue("invoiceId", String(wanted.id)); form.setValue("amount", fullBalanceText(payableFor(target, wanted))); }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const close = () => { if (!savingRef.current) onOpenChange(false); };
 
+  // Step 1: check the form. More than the balance needs a yes inside this dialog (a separate pop-up
+  // cannot be clicked while this modal is open); anything else is posted straight away.
   const submit = async (data: PaymentFormData) => {
     if (savingRef.current) return;
+    if (!invoice) { toast.error("Choose a learner and an invoice first."); return; }
+    if (exceedsBalance(Number(data.amount), owed)) { setExcessCheck(data); return; }
+    await post(data);
+  };
+
+  // Step 2: save the payment and show the receipt.
+  const post = async (data: PaymentFormData) => {
+    if (savingRef.current || !invoice) return;
     savingRef.current = true; setSaving(true);
     try {
-      if (!invoice) { toast.error("Choose a learner and an invoice first."); return; }
       const amount = Number(data.amount);
-      if (amount > owed) {
-        const ok = await confirmAction(`This payment of ${formatMoney(amount, invoice.currency)} exceeds the outstanding balance of ${formatMoney(owed, invoice.currency)}. The excess will be recorded as credit on the learner's account. Continue?`);
-        if (!ok) return;
-      }
       const payment = await createPayment.mutateAsync({
         invoice: invoice.id, amount, method: data.method, reference: data.reference?.trim() || "", date: data.date, receipt_file: proof || undefined,
       });
+      setCreditKept(Math.max(0, Math.round((amount - owed) * 100) / 100));
+      setExcessCheck(null);
       setSaved(payment);
       toast.success(`Receipt ${payment.receipt_no} recorded for invoice ${payment.invoice_no}`);
     } catch (error) {
+      setExcessCheck(null);
       toast.error(`Payment was not recorded. ${getErrorMessage(error)}`);
     } finally {
       savingRef.current = false; setSaving(false);
@@ -107,7 +118,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
   };
 
   const recordAnother = () => {
-    setSaved(null); setProof(null); setQuery(""); setStudentId(null); form.reset(emptyForm());
+    setSaved(null); setCreditKept(0); setExcessCheck(null); setProof(null); setQuery(""); setStudentId(null); form.reset(emptyForm());
   };
 
   const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
@@ -129,6 +140,11 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
             <div className="rounded-2xl border bg-muted/30 p-5">
               <p className="text-sm text-muted-foreground">Amount received</p>
               <p className="text-3xl font-black tabular-nums">{formatMoney(saved.amount, saved.currency)}</p>
+              {creditKept > 0 && (
+                <p className="mt-3 rounded-lg bg-emerald-100 px-3 py-2 text-sm font-medium text-emerald-900" data-testid="credit-kept">
+                  {formatMoney(creditKept, saved.currency)} is held as a positive balance on {saved.student_name}’s account and is applied automatically to the next term’s invoice.
+                </p>
+              )}
               <dl className="mt-4 grid gap-x-6 gap-y-3 border-t pt-4 text-sm sm:grid-cols-2">
                 <div><dt className="text-muted-foreground">Receipt no.</dt><dd className="font-mono font-semibold">{saved.receipt_no}</dd></div>
                 <div><dt className="text-muted-foreground">Learner</dt><dd className="font-semibold">{saved.student_name}</dd></div>
@@ -148,7 +164,27 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
           </div>
         ) : (
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(submit)} noValidate className="flex flex-col">
+            {excessCheck && invoice && (
+              <div className="mx-auto max-w-xl space-y-5 p-6 sm:p-8" role="alertdialog" aria-labelledby="excess-title" data-testid="excess-confirm">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-800"><AlertTriangle className="h-6 w-6" /></div>
+                <div className="space-y-1">
+                  <h3 id="excess-title" className="font-heading text-2xl font-black">Keep the extra as credit?</h3>
+                  <p className="text-sm text-muted-foreground">{formatMoney(Number(excessCheck.amount), invoice.currency)} is more than the {formatMoney(owed, invoice.currency)} still due on this invoice.</p>
+                </div>
+                <dl className="space-y-2 rounded-xl border bg-muted/30 p-4 text-sm">
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Applied to {invoice.term}{invoice.academic_year ? ` ${invoice.academic_year}` : ""}</dt><dd className="tabular-nums">{formatMoney(owed, invoice.currency)}</dd></div>
+                  <div className="flex justify-between font-semibold text-emerald-700"><dt>Kept as credit</dt><dd className="tabular-nums">{formatMoney(Math.round((Number(excessCheck.amount) - owed) * 100) / 100, invoice.currency)}</dd></div>
+                </dl>
+                <p className="text-sm">The credit stays on the learner’s account as a positive balance and is used automatically against the next term’s invoice.</p>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button type="button" variant="outline" className="h-12" disabled={saving} onClick={() => setExcessCheck(null)}>Change the amount</Button>
+                  <Button type="button" variant="gold" className="h-12" disabled={saving} onClick={() => void post(excessCheck)}>
+                    {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Recording...</> : "Record payment and keep credit"}
+                  </Button>
+                </div>
+              </div>
+            )}
+            <form onSubmit={form.handleSubmit(submit)} noValidate className={cn("flex flex-col", excessCheck && "hidden")}>
               <DialogHeader className="space-y-1 border-b bg-primary px-6 py-5 pr-14 text-left text-primary-foreground sm:px-8">
                 <DialogTitle className="font-heading text-xl font-black sm:text-2xl">Record a payment</DialogTitle>
                 <DialogDescription className="text-primary-foreground/80">Find the learner, choose the invoice being paid, then enter what was received. The receipt number is generated for you.</DialogDescription>
@@ -180,7 +216,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                         ) : (
                           <ul className="max-h-64 divide-y overflow-y-auto rounded-xl border" aria-label="Matching learners">
                             {matches.map((group) => {
-                              const total = group.invoices.reduce((sum, item) => sum + invoiceOutstanding(item), 0);
+                              const total = group.invoices.reduce((sum, item) => sum + payableFor(group, item), 0);
                               return (
                                 <li key={group.studentId}>
                                   <button type="button" onClick={() => choosePayer(group.studentId)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none">
@@ -206,8 +242,9 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                       <div role="radiogroup" aria-labelledby="rp-invoice" className="grid gap-2 sm:grid-cols-2">
                         {payer.invoices.map((item) => {
                           const selected = String(item.id) === invoiceId;
-                          const itemOwed = invoiceOutstanding(item);
-                          const share = Math.min(100, Math.round((Number(item.paid) / Math.max(1, Number(item.amount))) * 100));
+                          const itemOwed = payableFor(payer, item);
+                          const itemCredit = creditAppliedTo(payer, item);
+                          const share = Math.min(100, Math.round(((Number(item.amount) - itemOwed) / Math.max(1, Number(item.amount))) * 100));
                           return (
                             <button key={item.id} type="button" role="radio" aria-checked={selected} onClick={() => chooseInvoice(item)}
                               className={cn("rounded-xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary" : "hover:border-primary/40 hover:bg-muted/40")}>
@@ -216,7 +253,8 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                                 <span className="font-mono text-xs text-muted-foreground">{item.invoice_no}</span>
                               </span>
                               <span className="mt-2 block text-lg font-black tabular-nums text-destructive">{formatMoney(itemOwed, item.currency)}</span>
-                              <span className="block text-xs text-muted-foreground">still owed of {formatMoney(item.amount, item.currency)}</span>
+                              <span className="block text-xs text-muted-foreground">still to pay of {formatMoney(item.amount, item.currency)}</span>
+                              {itemCredit > 0 && <span className="mt-1 block text-xs font-medium text-emerald-700">{formatMoney(itemCredit, item.currency)} credit already applied</span>}
                               <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-emerald-500" style={{ width: `${share}%` }} /></span>
                             </button>
                           );
@@ -234,7 +272,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                           <FormItem className="space-y-1.5">
                             <FormLabel className={labelClass}>Amount received ({invoice.currency})</FormLabel>
                             <FormControl><Input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" className="h-12 rounded-xl text-lg font-bold tabular-nums" {...field} /></FormControl>
-                            <button type="button" className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20" onClick={() => form.setValue("amount", fullBalanceText(invoice), { shouldValidate: true })}>Pay full balance ({formatMoney(owed, invoice.currency)})</button>
+                            <button type="button" className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20" onClick={() => form.setValue("amount", fullBalanceText(owed), { shouldValidate: true })}>Pay full balance ({formatMoney(owed, invoice.currency)})</button>
                             <FormMessage />
                           </FormItem>
                         )} />
@@ -298,18 +336,19 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                         <dl className="space-y-2 text-sm">
                           <div className="flex justify-between"><dt className="text-muted-foreground">Invoice total</dt><dd className="tabular-nums">{formatMoney(invoice.amount, invoice.currency)}</dd></div>
                           <div className="flex justify-between"><dt className="text-muted-foreground">Already paid</dt><dd className="tabular-nums">{formatMoney(invoice.paid, invoice.currency)}</dd></div>
+                          {creditApplied > 0 && <div className="flex justify-between text-emerald-700"><dt>Credit from earlier overpayment</dt><dd className="tabular-nums">− {formatMoney(creditApplied, invoice.currency)}</dd></div>}
                           <div className="flex justify-between"><dt className="text-muted-foreground">Balance on invoice</dt><dd className="tabular-nums">{formatMoney(owed, invoice.currency)}</dd></div>
                           <div className="flex justify-between font-semibold text-emerald-700"><dt>This payment</dt><dd className="tabular-nums">− {formatMoney(validEntered, invoice.currency)}</dd></div>
                         </dl>
                         <div className={cn("rounded-xl p-4", remaining < 0 ? "bg-amber-100 text-amber-950" : remaining === 0 && validEntered > 0 ? "bg-emerald-100 text-emerald-900" : "bg-card shadow-sm")}>
-                          <p className="text-xs font-medium">{remaining >= 0 ? "Balance after payment" : "Credit on account"}</p>
+                          <p className="text-xs font-medium">{remaining >= 0 ? "Balance after payment" : "Credit kept for next term"}</p>
                           <p className="text-2xl font-black tabular-nums">{formatMoney(Math.abs(remaining), invoice.currency)}</p>
                           {remaining === 0 && validEntered > 0 && <p className="mt-1 text-xs font-medium">This clears the invoice.</p>}
                         </div>
                         {remaining < 0 && (
                           <div className="flex items-start gap-2 text-xs text-amber-950">
                             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                            <p>More than the invoice balance. You will be asked to confirm before the excess is kept as credit.</p>
+                            <p>More than the balance. After you post, you will confirm that the excess stays on the account as credit for the next term.</p>
                           </div>
                         )}
                       </div>
