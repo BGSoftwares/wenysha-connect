@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import StudentPaymentsDialog from "@/components/finance/StudentPaymentsDialog";
 import { toast } from "sonner";
-import { AlertTriangle, BellRing, CheckCircle2, CreditCard, FileText, Loader2, Search, Send } from "lucide-react";
+import { AlertTriangle, BellRing, CheckCircle2, CreditCard, FileText, Loader2, Receipt, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
   const sendNotice = useSendLearnerNotice();
 
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [historyFor, setHistoryFor] = useState<{ id: number; name: string } | null>(null);
   const [query, setQuery] = useState("");
   const [classId, setClassId] = useState("all");
   const [reminderFor, setReminderFor] = useState<Student[] | null>(null);
@@ -163,6 +165,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
                       <div className="flex justify-end gap-1">
                         {owing && <Button size="sm" variant="outline" className="gap-1" onClick={() => onRecordPayment({ studentId: student.id })} aria-label={`Record payment for ${student.name}`}><CreditCard className="h-4 w-4" />Record</Button>}
                         {owing && <Button size="sm" variant="outline" className="gap-1" onClick={() => openReminder([student])} aria-label={`Send fee reminder to ${student.name}`}><Send className="h-4 w-4" />Remind</Button>}
+                        <Button size="sm" variant="ghost" className="gap-1" onClick={() => setHistoryFor({ id: student.id, name: student.name })} aria-label={`View payments by ${student.name}`}><Receipt className="h-4 w-4" />Payments</Button>
                         <Button size="sm" variant="ghost" className="gap-1" onClick={() => onOpenStatement(student.name)} aria-label={`Open statement for ${student.name}`}><FileText className="h-4 w-4" />Statement</Button>
                       </div>
                     </TableCell>
@@ -213,6 +216,7 @@ const StudentFeesSection = ({ initialTab = "owing", onRecordPayment, onOpenState
           )}
         </DialogContent>
       </Dialog>
+      <StudentPaymentsDialog student={historyFor} onClose={() => setHistoryFor(null)} />
     </div>
   );
 };

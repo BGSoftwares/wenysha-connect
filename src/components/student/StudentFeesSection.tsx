@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle, CreditCard, Download, FileText, Loader2, Receipt, Wallet } from "lucide-react";
+import { AlertCircle, CreditCard, Download, FileText, Loader2, Receipt, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PaymentModal from "./PaymentModal";
 import PendingPaymentsNotice from "@/components/finance/PendingPaymentsNotice";
 import { exportFeeStatementPdf, type FeeStatementPdfData } from "@/lib/pdfExport";
+import PaymentHistory from "@/components/finance/PaymentHistory";
 import { useInvoices, useOnlinePaymentConfig, usePayments, useStudentProfile, type Invoice } from "@/lib/hooks";
 import { calculateFeeAccountPosition, FINANCE_CURRENCIES, formatMoney, formatSchoolDate } from "@/lib/finance";
 
@@ -161,16 +162,7 @@ const StudentFeesSection = ({ studentId }: StudentFeesSectionProps) => {
         </div>
       )}
 
-      {activeTab === "transactions" && (
-        <div className="divide-y divide-border rounded-xl border border-border bg-card">
-          {payments.map((payment) => <div key={payment.id} className="flex flex-wrap items-center gap-3 p-4">
-            <div className={`rounded-full p-2 ${payment.status === "posted" ? "bg-emerald-100" : "bg-destructive/10"}`}><CheckCircle className={`h-4 w-4 ${payment.status === "posted" ? "text-emerald-700" : "text-destructive"}`} /></div>
-            <div className="min-w-0 flex-1"><p className="text-sm font-medium">{payment.method} · {payment.invoice_no}{payment.status === "voided" ? " · Voided" : ""}</p><p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.reference ? ` · ${payment.reference}` : ""}{payment.void_reason ? ` · ${payment.void_reason}` : ""}</p></div>
-            <p className={`font-semibold ${payment.status === "posted" ? "text-emerald-700" : "text-muted-foreground line-through"}`}>{formatMoney(payment.amount, payment.currency)}</p>
-          </div>)}
-          {!payments.length && <div className="p-10 text-center text-sm text-muted-foreground">No recorded payments yet.</div>}
-        </div>
-      )}
+      {activeTab === "transactions" && <PaymentHistory studentId={studentId} who="you" />}
 
       {outstandingInvoices.length > 0 && activeTab === "overview" && <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><p>You have {outstandingInvoices.length} invoice{outstandingInvoices.length === 1 ? "" : "s"} with a remaining balance. Choose Pay on an invoice to pay by EcoCash, ZimSwitch card or bank transfer.</p></div>}
 
