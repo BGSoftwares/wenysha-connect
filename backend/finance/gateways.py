@@ -4,11 +4,15 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlencode, urlparse
 from urllib.request import Request, urlopen
+
+
+logger = logging.getLogger(__name__)
 
 
 class GatewayNotConfigured(Exception):
@@ -150,7 +154,9 @@ def _ecocash_lookup_url(intent):
     charge_url = _env("ECOCASH_PAYMENT_URL").rstrip("/")
     marker = "/transactions/amount"
     if marker not in charge_url:
-        raise GatewayNotConfigured("Set ECOCASH_PAYMENT_URL to the EcoCash charge endpoint.")
+        # The setting name is for the administrator's logs, never for a learner's or parent's screen.
+        logger.error("ECOCASH_PAYMENT_URL must be the EcoCash charge endpoint (it should contain %s).", marker)
+        raise GatewayNotConfigured("EcoCash Online Payments has not been configured for this school.")
     root = charge_url.rsplit(marker, 1)[0]
     return f"{root}/{intent.payer_phone[-9:]}/transactions/amount/{intent.client_reference}"
 
