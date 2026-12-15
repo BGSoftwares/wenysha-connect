@@ -8,6 +8,7 @@ import {
   FileText,
   BookOpen,
   DollarSign,
+  Receipt,
   Calendar,
   Settings,
   Bell,
@@ -22,6 +23,7 @@ import {
 import logo from "/able-god-college-logo.png";
 import ReportCardSection from "@/components/student/ReportCardSection";
 import StudentFeesSection from "@/components/student/StudentFeesSection";
+import PaymentHistory from "@/components/finance/PaymentHistory";
 import ResultsSection from "@/components/student/ResultsSection";
 import ELearningSection from "@/components/student/ELearningSection";
 import StudentLibrarySection from "@/components/student/StudentLibrarySection";
@@ -53,6 +55,7 @@ const navigation = [
   { name: "E-Learning", icon: BookOpen, id: "elearning" },
   { name: "Library", icon: BookOpen, id: "library" },
   { name: "Fees", icon: DollarSign, id: "fees" },
+  { name: "Payment History", icon: Receipt, id: "payments" },
   { name: "Timetable", icon: Calendar, id: "timetable" },
   { name: "My ID Card", icon: Contact, id: "id-card" },
   { name: "Settings", icon: Settings, id: "settings" },
@@ -344,6 +347,7 @@ const StudentDashboard = () => {
       case "report-card": return resultsLocked ? lockedResultsMessage : <ReportCardSection studentId={profile.id} />;
       case "attendance": return <StudentAttendanceSection studentId={profile.id} records={attendance} />;
       case "fees": return <StudentFeesSection studentId={profile.id} />;
+      case "payments": return <PaymentHistory studentId={profile.id} who="you" />;
       case "results": return resultsLocked ? lockedResultsMessage : <ResultsSection studentId={profile.id} />;
       case "elearning": return <ELearningSection className={profile.class_name} />;
       case "library": return <StudentLibrarySection />;
@@ -430,6 +434,7 @@ const StudentDashboard = () => {
                 {activeNav === "timetable" ? "My Timetable" :
                   activeNav === "report-card" ? "Report Card" :
                     activeNav === "fees" ? "My Fees & Payments" :
+                    activeNav === "payments" ? "Payment History" :
                       `Welcome back, ${profile.name.split(' ')[0]}!`}
               </h1>
               <p className="text-white/85 text-sm font-medium">{profile.class_name}</p>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { CreditCard, FileText, Loader2, Phone, Search } from "lucide-react";
+import StudentPaymentsDialog from "@/components/finance/StudentPaymentsDialog";
+import { CreditCard, FileText, Loader2, Phone, Receipt, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -31,6 +32,7 @@ const ClassRegisterSection = ({ onRecordPayment, onOpenStatement }: Props) => {
   const { data: students = [], isLoading, error } = useStudents();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FeeBucket | "all">("all");
+  const [historyFor, setHistoryFor] = useState<{ id: number; name: string } | null>(null);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -112,6 +114,7 @@ const ClassRegisterSection = ({ onRecordPayment, onOpenStatement }: Props) => {
                       <TableCell>
                         <div className="flex justify-end gap-1">
                           {bucket === "owing" && <Button size="sm" variant="outline" className="gap-1" aria-label={`Record payment for ${student.name}`} onClick={() => onRecordPayment({ studentId: student.id })}><CreditCard className="h-4 w-4" />Record</Button>}
+                          <Button size="sm" variant="ghost" className="gap-1" aria-label={`View payments by ${student.name}`} onClick={() => setHistoryFor({ id: student.id, name: student.name })}><Receipt className="h-4 w-4" />Payments</Button>
                           <Button size="sm" variant="ghost" className="gap-1" aria-label={`Open statement for ${student.name}`} onClick={() => onOpenStatement(student.name)}><FileText className="h-4 w-4" />Statement</Button>
                         </div>
                       </TableCell>
@@ -123,6 +126,7 @@ const ClassRegisterSection = ({ onRecordPayment, onOpenStatement }: Props) => {
           </div>
         </details>
       ))}
+      <StudentPaymentsDialog student={historyFor} onClose={() => setHistoryFor(null)} />
     </div>
   );
 };
