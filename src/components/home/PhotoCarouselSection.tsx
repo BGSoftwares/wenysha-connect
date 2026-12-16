@@ -69,7 +69,7 @@ const PhotoCarouselSection = () => {
 
         {/* Caption bottom-left */}
         <div className="absolute bottom-0 left-0 p-6 sm:p-10 z-20">
-          <span className="inline-block bg-[#c51f67] text-white text-[10px] sm:text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2 shadow-sm">
+          <span className="inline-block bg-[#c51f67] text-white text-[11px] sm:text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2 shadow-sm">
             {slide.label}
           </span>
           <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-white drop-shadow-sm">

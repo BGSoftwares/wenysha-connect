@@ -11,6 +11,7 @@ import {
 } from "@/lib/hooks";
 import { getErrorMessage } from "@/lib/api";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, schoolDateInput, type FinanceCurrency } from "@/lib/finance";
+import { LoadingState } from "@/components/ui/states";
 
 const emptyForm = () => ({
   date: schoolDateInput(), category: "other" as ExpenseCategory, description: "", paid_to: "", amount: "",
@@ -128,7 +129,7 @@ const ExpensesSection = () => {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Recorded expenses</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
-          {isLoading ? <p className="py-6 text-center text-muted-foreground">Loading expenses…</p>
+          {isLoading ? <LoadingState label="Loading expenses…" />
             : error ? <p className="text-destructive">Could not load expenses: {getErrorMessage(error)}</p>
             : expenses.length === 0 ? <p className="py-6 text-center text-muted-foreground">No expenses yet. Record the first one above.</p>
             : (

@@ -168,7 +168,7 @@ const HeroCarousel = () => {
 
       {/* Slide caption pill (bottom-left) */}
       <div className="absolute bottom-6 sm:bottom-8 left-4 sm:left-10 z-20 max-w-xs sm:max-w-md bg-[#10264f]/85 border border-white/20 backdrop-blur-md rounded-xl px-4 py-2.5 text-white shadow-xl text-left hidden sm:block">
-        <span className="block text-[10px] font-bold uppercase tracking-wider text-pink-300">Campus Highlight</span>
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-pink-300">Campus Highlight</span>
         <p className="text-sm font-bold truncate">{active.title}</p>
         <p className="text-xs text-white/80 truncate">{active.description}</p>
       </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CalendarDays, CheckCircle, Clock3, Download, FileText, Search, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import {
   useSubmitLearningAssignment,
   type LearningAssignment,
 } from "@/lib/hooks";
+import { LoadingState } from "@/components/ui/states";
 
 const maxFileBytes = 20 * 1024 * 1024;
 
@@ -50,6 +51,15 @@ const ELearningSection = ({ className }: { className: string }) => {
     setAnswer("");
     setFile(null);
   };
+
+  useEffect(() => {
+    if (!selectedAssignment) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeSubmission(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // closeSubmission only resets local state, so it is safe to leave out of the dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAssignment]);
 
   const saveSubmission = async () => {
     if (!selectedAssignment) return;
@@ -134,7 +144,7 @@ const ELearningSection = ({ className }: { className: string }) => {
           <Card>
             <CardHeader><CardTitle className="text-lg">Class materials</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {materialsLoading ? <p className="py-6 text-center text-sm text-muted-foreground">Loading class materials…</p>
+              {materialsLoading ? <LoadingState label="Loading class materials…" />
                 : materialsError ? <p className="py-6 text-center text-sm text-destructive">Could not load class materials: {getErrorMessage(materialsError)}</p>
                   : filteredMaterials.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No materials have been shared with your class yet.</p>
                     : filteredMaterials.map(material => {

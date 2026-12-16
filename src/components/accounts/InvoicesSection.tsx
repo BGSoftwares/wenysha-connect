@@ -146,7 +146,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search student or invoice..."
+                placeholder="Search student or invoice..." aria-label="Search student or invoice"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 h-11"
@@ -200,7 +200,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                       <TableCell>{invoice.is_void ? <Badge variant="destructive">Voided</Badge> : getStatusBadge(invoice.status)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => handleViewInvoice(invoice)}>
+                          <Button variant="ghost" size="icon" onClick={() => handleViewInvoice(invoice)} aria-label={`View invoice ${invoice.invoice_no}`}>
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="icon" aria-label={`Download invoice ${invoice.invoice_no} as PDF`} title="Download PDF" onClick={() => downloadInvoice(invoice)}>
@@ -279,7 +279,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                   <FormItem>
                     <FormLabel className="text-xs font-bold text-accent uppercase tracking-widest">Fee Amount</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="0.00" className="h-12" {...field} />
+                      <Input type="number" placeholder="0.00" aria-label="0.00" className="h-12" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -329,7 +329,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
             <div className="space-y-6 py-4">
               <div className="bg-muted/50 p-6 rounded-2xl space-y-3 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4">
-                  <Badge className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] tracking-widest py-1 px-3">School invoice</Badge>
+                  <Badge className="bg-primary/20 text-primary border-primary/30 uppercase text-[11px] tracking-widest py-1 px-3">School invoice</Badge>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground text-sm font-medium">Invoice No:</span>
@@ -347,21 +347,21 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
               </div>
 
               <div className="space-y-3 px-2">
-                <h4 className="text-[10px] font-bold text-accent uppercase tracking-widest">Student Information</h4>
+                <h4 className="text-[11px] font-bold text-accent uppercase tracking-widest">Student Information</h4>
                 <div className="grid grid-cols-2 gap-y-4 gap-x-8">
                   <div>
-                    <p className="text-[10px] text-muted-foreground font-bold uppercase mb-1">Full Name</p>
+                    <p className="text-[11px] text-muted-foreground font-bold uppercase mb-1">Full Name</p>
                     <p className="font-black text-foreground">{selectedInvoice.student_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground font-bold uppercase mb-1">Academic Group</p>
+                    <p className="text-[11px] text-muted-foreground font-bold uppercase mb-1">Academic Group</p>
                     <p className="font-bold text-foreground">{selectedInvoice.class_name}</p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3 px-2">
-                <h4 className="text-[10px] font-bold text-accent uppercase tracking-widest">Financial Summary</h4>
+                <h4 className="text-[11px] font-bold text-accent uppercase tracking-widest">Financial Summary</h4>
                 <div className="bg-secondary/30 rounded-2xl p-6 space-y-4 border border-border">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Total Billed:</span>
@@ -379,7 +379,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
                   )}
                   <div className="pt-4 border-t border-border/50 flex justify-between items-end">
                     <div>
-                      <p className="text-[10px] text-muted-foreground font-bold uppercase">Balance Due</p>
+                      <p className="text-[11px] text-muted-foreground font-bold uppercase">Balance Due</p>
                       <p className="font-black text-2xl text-destructive tracking-tighter">
                         {formatMoney(parseFloat(selectedInvoice.amount) - parseFloat(selectedInvoice.paid), selectedInvoice.currency)}
                       </p>
@@ -390,7 +390,7 @@ const InvoicesSection = ({ activeSubNav }: InvoicesSectionProps) => {
             </div>
           )}
           <DialogFooter className="gap-3">
-            <Button variant="outline" className="flex-1 h-14 rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => selectedInvoice && downloadInvoice(selectedInvoice)}>
+            <Button variant="outline" className="flex-1 h-14 rounded-xl font-bold uppercase tracking-widest text-[11px]" onClick={() => selectedInvoice && downloadInvoice(selectedInvoice)}>
               <Printer className="mr-2 h-4 w-4" />
               Generate PDF
             </Button>

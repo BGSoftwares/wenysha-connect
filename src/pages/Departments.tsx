@@ -355,7 +355,7 @@ const Departments = () => {
                 <div key={idx} className="text-center px-2 py-1 border-r border-white/10 last:border-0">
                   <p className="text-lg sm:text-2xl font-bold text-accent font-heading">{s.value}</p>
                   <p className="text-xs font-semibold text-white truncate">{s.label}</p>
-                  <p className="text-[10px] text-white/70 hidden sm:block truncate">{s.detail}</p>
+                  <p className="text-[11px] text-white/70 hidden sm:block truncate">{s.detail}</p>
                 </div>
               ))}
             </div>
@@ -474,13 +474,13 @@ const Departments = () => {
                           <BadgeCheck className="h-6 w-6 text-accent-foreground" />
                         </div>
                         <div className="text-left">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-pink-300">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-pink-300">
                             {dept.headRole}
                           </p>
                           <p className="font-bold text-sm sm:text-base text-white leading-snug drop-shadow-sm">
                             {dept.head}
                           </p>
-                          <span className="inline-block text-[10px] font-medium text-white/80 mt-0.5">
+                          <span className="inline-block text-[11px] font-medium text-white/80 mt-0.5">
                             Able God College Masvingo
                           </span>
                         </div>

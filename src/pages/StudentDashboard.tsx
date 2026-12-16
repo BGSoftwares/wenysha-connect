@@ -46,6 +46,7 @@ import {
 import { signOutAndLeave, getStoredUser } from "@/lib/api";
 import GetAppButton from "@/components/GetAppButton";
 import { formatMoney, type FinanceCurrency } from "@/lib/finance";
+import { LoadingState } from "@/components/ui/states";
 
 const navigation = [
   { name: "Dashboard", icon: Home, id: "dashboard" },
@@ -144,7 +145,7 @@ const StudentDashboard = () => {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
           <div className="h-12 w-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground animate-pulse font-medium">Loading your profile...</p>
+          <LoadingState label="Loading your profile…" />
         </div>
       </div>
     );
@@ -362,7 +363,7 @@ const StudentDashboard = () => {
     <div className="min-h-screen flex bg-background dashboard-3d portal-dashboard">
       {/* Mobile overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       )}
 
       {/* Sidebar */}
@@ -377,7 +378,7 @@ const StudentDashboard = () => {
             </div>
             <div>
               <h1 className="font-heading font-bold text-lg text-white">Student Portal</h1>
-              <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">Able God College</p>
+              <p className="text-[11px] text-accent font-bold uppercase tracking-[0.2em]">Able God College</p>
             </div>
           </div>
         </div>
@@ -407,7 +408,7 @@ const StudentDashboard = () => {
             </div>
             <div>
               <p className="font-bold text-sm text-white">{profile.name}</p>
-              <p className="text-[10px] text-accent font-bold uppercase tracking-tight">{profile.class_name}</p>
+              <p className="text-[11px] text-accent font-bold uppercase tracking-tight">{profile.class_name}</p>
             </div>
           </div>
           <Link

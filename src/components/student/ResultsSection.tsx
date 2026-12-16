@@ -12,6 +12,7 @@ import { FileText, Download, TrendingUp, Award, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { toCsv } from "@/lib/csv";
 import { getErrorMessage } from "@/lib/api";
+import { LoadingState } from "@/components/ui/states";
 
 export interface ResultsSectionProps {
   studentId: number;
@@ -65,7 +66,7 @@ const ResultsSection = ({ studentId }: ResultsSectionProps) => {
     return (
       <div className="p-12 text-center flex flex-col items-center justify-center gap-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground">Loading results...</p>
+        <LoadingState label="Loading results…" />
       </div>
     );
   }
@@ -334,7 +335,7 @@ const ResultsSection = ({ studentId }: ResultsSectionProps) => {
                         </td>
                         <td className="px-4 py-4 text-center">
                           <div className="text-sm font-bold text-foreground">{percentage.toFixed(1)}%</div>
-                          <div className="text-[10px] text-muted-foreground">{result.score} / {result.assessment_total_marks}</div>
+                          <div className="text-[11px] text-muted-foreground">{result.score} / {result.assessment_total_marks}</div>
                         </td>
                         <td className="px-4 py-4 text-center">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${gradeInfo.bgColor} ${gradeInfo.color}`}>

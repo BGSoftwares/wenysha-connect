@@ -272,7 +272,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
                         <FormField control={form.control} name="amount" render={({ field }) => (
                           <FormItem className="space-y-1.5">
                             <FormLabel className={labelClass}>Amount received ({invoice.currency})</FormLabel>
-                            <FormControl><Input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" className="h-12 rounded-xl text-lg font-bold tabular-nums" {...field} /></FormControl>
+                            <FormControl><Input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" aria-label="0.00" className="h-12 rounded-xl text-lg font-bold tabular-nums" {...field} /></FormControl>
                             <button type="button" className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20" onClick={() => form.setValue("amount", fullBalanceText(owed), { shouldValidate: true })}>Pay full balance ({formatMoney(owed, invoice.currency)})</button>
                             <FormMessage />
                           </FormItem>

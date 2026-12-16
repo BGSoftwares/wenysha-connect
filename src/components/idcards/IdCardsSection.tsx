@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import CameraCapture from "@/components/idcards/CameraCapture";
 import IdCardLogPanel from "@/components/idcards/IdCardLogPanel";
+import { LoadingState } from "@/components/ui/states";
 
 type ClassOption = { id: number; name: string };
 type Paged<T> = T[] | { results?: T[] };
@@ -222,7 +223,7 @@ const IdCardsSection = ({ isAdmin, readOnly = false, initialSearch = "", onlyStu
           {!readOnly && !isLoading && rows.length > 0 && (
             <p className="text-sm text-muted-foreground">{rows.length} learners · {counts.issued} issued · {counts.withoutPhoto} without a photo</p>
           )}
-          {isLoading && <p className="text-sm text-muted-foreground">Loading learners…</p>}
+          {isLoading && <LoadingState label="Loading learners…" />}
           {error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>}
           {!isLoading && !error && rows.length === 0 && (
             <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">

@@ -209,11 +209,11 @@ const ReportsSection = () => {
                 </div>
               </div>
               <div className="flex gap-2 mt-6">
-                <Button variant="outline" size="sm" onClick={() => void exportReport(report.id, "pdf")} className="flex-1 h-10 rounded-lg border-muted hover:bg-accent/5 hover:text-accent font-bold text-[10px] tracking-widest uppercase">
+                <Button variant="outline" size="sm" onClick={() => void exportReport(report.id, "pdf")} className="flex-1 h-10 rounded-lg border-muted hover:bg-accent/5 hover:text-accent font-bold text-[11px] tracking-widest uppercase">
                   <FileText className="h-3 w-3 mr-2" />
                   PDF
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => void exportReport(report.id, "csv")} className="flex-1 h-10 rounded-lg border-muted hover:bg-primary/5 hover:text-primary font-bold text-[10px] tracking-widest uppercase">
+                <Button variant="outline" size="sm" onClick={() => void exportReport(report.id, "csv")} className="flex-1 h-10 rounded-lg border-muted hover:bg-primary/5 hover:text-primary font-bold text-[11px] tracking-widest uppercase">
                   <FileSpreadsheet className="h-3 w-3 mr-2" />
                   XLS
                 </Button>
@@ -276,7 +276,7 @@ const ReportsSection = () => {
               </div>
               <div className="text-right">
                 <span className="text-2xl font-black text-emerald-600">{formatMoney(totalRevenue, selectedCurrency)}</span>
-                <p className="text-[10px] font-black text-muted-foreground uppercase opacity-50">{selectedTerm === "all" ? "All terms" : selectedTerm} collections</p>
+                <p className="text-[11px] font-black text-muted-foreground uppercase opacity-50">{selectedTerm === "all" ? "All terms" : selectedTerm} collections</p>
               </div>
             </CardHeader>
             <CardContent className="p-6">
@@ -317,7 +317,7 @@ const ReportsSection = () => {
             <Card className="border-none shadow-elegant bg-emerald-50/50 border border-emerald-100/50">
               <CardContent className="p-6 flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest mb-1">Recovery Rate</p>
+                  <p className="text-[11px] font-black text-emerald-700 uppercase tracking-widest mb-1">Recovery Rate</p>
                   <h4 className="text-3xl font-black text-emerald-900 tracking-tighter">{recoveryRate.toFixed(1)}%</h4>
                 </div>
                 <div className="h-12 w-12 rounded-full bg-emerald-500/20 flex items-center justify-center">
@@ -328,7 +328,7 @@ const ReportsSection = () => {
             <Card className="border-none shadow-elegant bg-amber-50/50 border border-amber-100/50">
               <CardContent className="p-6 flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest mb-1">Portfolio Risk</p>
+                  <p className="text-[11px] font-black text-amber-700 uppercase tracking-widest mb-1">Portfolio Risk</p>
                   <h4 className="text-2xl font-black text-amber-900 tracking-tighter">{formatMoney(totalOutstanding, selectedCurrency)}</h4>
                 </div>
                 <div className="h-12 w-12 rounded-full bg-amber-500/20 flex items-center justify-center">
@@ -368,7 +368,7 @@ const ReportsSection = () => {
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <PieChartIcon className="h-8 w-8 text-primary/20 mb-1" />
-                  <span className="text-[10px] font-black text-muted-foreground uppercase">Modality</span>
+                  <span className="text-[11px] font-black text-muted-foreground uppercase">Modality</span>
                 </div>
               </div>
               <div className="space-y-4 mt-8">
@@ -380,7 +380,7 @@ const ReportsSection = () => {
                     </div>
                     <div className="text-right">
                       <span className="text-sm font-black text-primary">{formatMoney(item.value, selectedCurrency)}</span>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{((item.value / totalRevenue) * 100).toFixed(1)}%</p>
+                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{((item.value / totalRevenue) * 100).toFixed(1)}%</p>
                     </div>
                   </div>
                 ))}

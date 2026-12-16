@@ -84,7 +84,7 @@ const ClassesSection = ({ classes, onAddClass, onEditClass, onDeleteClass }: Cla
                                         style={{ width: `${Math.min(occupancyRate, 100)}%` }}
                                     />
                                 </div>
-                                <p className="text-[10px] text-right text-muted-foreground font-medium uppercase tracking-tight">
+                                <p className="text-[11px] text-right text-muted-foreground font-medium uppercase tracking-tight">
                                     {occupancyRate >= 100 ? "FULLY ENROLLED" : `${(100 - occupancyRate).toFixed(0)}% SEATS VACANT`}
                                 </p>
                             </div>

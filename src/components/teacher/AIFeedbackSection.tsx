@@ -95,18 +95,18 @@ export default function AIFeedbackSection({ students = [] }: { students?: Studen
               </select>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <Input placeholder="Student name" value={studentName} onChange={(e) => setStudentName(e.target.value)} />
-              <Input placeholder="Class (e.g. Form 4A)" value={className} onChange={(e) => setClassName(e.target.value)} />
+              <Input placeholder="Student name" aria-label="Student name" value={studentName} onChange={(e) => setStudentName(e.target.value)} />
+              <Input placeholder="Class (e.g. Form 4A)" aria-label="Class (e.g. Form 4A)" value={className} onChange={(e) => setClassName(e.target.value)} />
             </div>
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">Marks</p>
               {rows.map((r, i) => (
                 <div key={i} className="flex gap-2">
-                  <Input className="flex-1" placeholder="Subject / assignment" value={r.subject} onChange={(e) => updateRow(i, "subject", e.target.value)} />
-                  <Input className="w-20" type="number" placeholder="Score" value={r.score} onChange={(e) => updateRow(i, "score", e.target.value)} />
-                  <Input className="w-20" type="number" placeholder="Out of" value={r.total} onChange={(e) => updateRow(i, "total", e.target.value)} />
-                  <Button variant="ghost" size="icon" onClick={() => setRows((rs) => rs.filter((_, idx) => idx !== i))} disabled={rows.length === 1}>
+                  <Input className="flex-1" placeholder="Subject / assignment" aria-label="Subject / assignment" value={r.subject} onChange={(e) => updateRow(i, "subject", e.target.value)} />
+                  <Input className="w-20" type="number" placeholder="Score" aria-label="Score" value={r.score} onChange={(e) => updateRow(i, "score", e.target.value)} />
+                  <Input className="w-20" type="number" placeholder="Out of" aria-label="Out of" value={r.total} onChange={(e) => updateRow(i, "total", e.target.value)} />
+                  <Button variant="ghost" size="icon" onClick={() => setRows((rs) => rs.filter((_, idx) => idx !== i))} disabled={rows.length === 1} aria-label={`Remove row ${i + 1}`}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>

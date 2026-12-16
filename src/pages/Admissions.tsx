@@ -582,7 +582,7 @@ const Admissions = () => {
             {/* Tuition Fees - FEATURED CARD */}
             <div className="bg-gradient-to-br from-[#10264f] to-[#1a3a75] text-white rounded-2xl border border-accent/40 p-7 shadow-xl flex flex-col justify-between relative overflow-hidden ">
               <div className="absolute top-3 right-3">
-                <span className="bg-accent text-accent-foreground text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow">
+                <span className="bg-accent text-accent-foreground text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow">
                   Approved Rate
                 </span>
               </div>

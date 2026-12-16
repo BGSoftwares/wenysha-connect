@@ -50,7 +50,7 @@ const SubmissionReviewEditor = ({ submission }: { submission: LearningSubmission
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <p className="text-sm font-semibold">Teacher review</p>
-      <Textarea rows={3} maxLength={5000} value={feedback} onChange={event => setFeedback(event.target.value)} placeholder="Feedback for the student" />
+      <Textarea rows={3} maxLength={5000} value={feedback} onChange={event => setFeedback(event.target.value)} placeholder="Feedback for the student" aria-label="Feedback for the student" />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="space-y-1 text-sm">Score (%)
           <Input type="number" min="0" max="100" step="0.1" value={score} onChange={event => setScore(event.target.value)} placeholder="Optional" className="sm:w-40" />

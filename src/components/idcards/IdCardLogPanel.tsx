@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/lib/api";
 import { idCardsService, type IdCardAction } from "@/services/idCards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LoadingState } from "@/components/ui/states";
 
 const ACTIONS: { value: "" | IdCardAction; label: string }[] = [
   { value: "", label: "Every change" },
@@ -42,7 +43,7 @@ const IdCardLogPanel = () => {
         </select>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading the change log…</p>}
+      {isLoading && <LoadingState label="Loading the change log…" />}
       {error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>}
       {data && data.results.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No changes recorded yet.</p>}
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import ModalShell from "@/components/ui/modal-shell";
 
 import { confirmAction } from "@/lib/confirm";
+import { LoadingState } from "@/components/ui/states";
 interface Props { classes: SchoolClass[] }
 
 const emptyDraft = {
@@ -130,7 +131,7 @@ const TimetableSection = ({ classes }: Props) => {
       </div>
 
       {isLoading ? (
-        <p className="py-10 text-center text-muted-foreground">Loading timetable…</p>
+        <LoadingState label="Loading timetable…" />
       ) : error ? (
         <p className="rounded-xl border border-destructive/30 p-5 text-destructive">
           Could not load timetable: {getErrorMessage(error)}

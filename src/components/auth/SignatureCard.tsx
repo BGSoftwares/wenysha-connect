@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api";
 import { useMySignature, useRemoveSignature, useUploadSignature } from "@/lib/hooks";
+import { LoadingState } from "@/components/ui/states";
 
 const ACCEPTED = "image/png,image/jpeg,image/webp";
 const MAX_BYTES = 1024 * 1024;
@@ -47,7 +48,7 @@ export const SignatureCard = ({ role }: { role?: string }) => {
       </p>
       <div className="flex h-28 items-center justify-center rounded-lg border border-dashed bg-white p-2">
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <LoadingState label="Loading…" />
         ) : data?.url ? (
           <img src={data.url} alt="Your uploaded signature" className="max-h-full max-w-full object-contain" />
         ) : (

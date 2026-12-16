@@ -69,7 +69,7 @@ const Library = () => {
                         <div className="relative max-w-2xl group">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-accent transition-colors" />
                             <Input
-                                placeholder="Search by title, author, or ISBN..."
+                                placeholder="Search by title, author, or ISBN..." aria-label="Search by title, author, or ISBN"
                                 className="pl-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-white/40 rounded-2xl backdrop-blur-md focus:ring-accent/50 focus:border-accent"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -219,7 +219,7 @@ const Library = () => {
                                     <p className="text-sm font-bold text-foreground">{new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
                                 </div>
                             </div>
-                            <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest pt-2">
+                            <p className="text-[11px] text-center text-muted-foreground uppercase tracking-widest pt-2">
                                 By confirming, you agree to return the resource within 14 days.
                             </p>
                         </div>
