@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Menu, X, LogOut, User as UserIcon, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "/able-god-college-logo.png";
-import { getStoredUser, clearAuth, revokeSession } from "@/lib/api";
+import { getStoredUser, endSession } from "@/lib/api";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { dashboardPathForRole, normalizePortalRole } from "@/lib/portalRoles";
@@ -47,9 +47,8 @@ export const Header = () => {
     ? "bg-[#10264f]/95 backdrop-blur-md border-b border-white/10 shadow-lg"
     : "bg-transparent";
 
-  const handleLogout = () => {
-    revokeSession();
-    clearAuth();
+  const handleLogout = async () => {
+    await endSession();
     setUser(null);
     toast.success("Logged out successfully");
     navigate("/");

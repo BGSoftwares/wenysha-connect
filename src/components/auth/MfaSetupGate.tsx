@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { TwoFactorCard } from "@/components/auth/TwoFactorCard";
-import { api, clearAuth, revokeSession } from "@/lib/api";
+import { api, signOutAndLeave } from "@/lib/api";
 
 /**
  * Full-screen step shown to roles that must use two-step verification but have
@@ -11,11 +11,7 @@ import { api, clearAuth, revokeSession } from "@/lib/api";
 export function MfaSetupGate({ onComplete }: { onComplete: () => void }) {
   const { data } = useQuery({ queryKey: ["mfa-status"], queryFn: () => api.get<{ mfa_enabled: boolean }>("/auth/mfa/status/") });
 
-  const signOut = () => {
-    revokeSession();
-    clearAuth();
-    window.location.assign("/auth");
-  };
+  const signOut = () => signOutAndLeave();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">

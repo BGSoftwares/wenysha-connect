@@ -10,10 +10,11 @@ import React, { Suspense, lazy } from "react";
 import { PortalRoute } from "./components/auth/PortalRoute";
 import { queryClient } from "./lib/queryClient";
 import { useInactivityLogout } from "./hooks/useInactivityLogout";
+import { IdleWarning } from "./components/auth/IdleWarning";
 
 const InactivityLogout = () => {
-  useInactivityLogout();
-  return null;
+  const secondsLeft = useInactivityLogout();
+  return <IdleWarning seconds={secondsLeft} />;
 };
 
 // Lazy loaded components for optimized performance
