@@ -148,6 +148,31 @@ class TokenTests(AuthTestCase):
         self.assertEqual(self.client.post('/api/auth/logout/', {'refresh': refresh}, format='json').status_code, 204)
         self.assertEqual(self.refresh(refresh).status_code, 401)
 
+    def test_logout_all_ends_every_device_session(self):
+        phone = self.login().data
+        laptop = self.login().data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {phone['access']}")
+        response = self.client.post('/api/auth/logout-all/', {}, format='json')
+        self.client.credentials()
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(response.data['sessions_ended'], 2)
+        self.assertEqual(self.refresh(phone['refresh']).status_code, 401)
+        self.assertEqual(self.refresh(laptop['refresh']).status_code, 401)
+
+    def test_logout_all_leaves_other_people_signed_in(self):
+        other = User.objects.create_user(username='farai', email='farai@example.com', password=PASSWORD)
+        UserProfile.objects.create(user=other, role=self.role, full_name='Farai Ncube')
+        theirs = self.login('farai').data
+        mine = self.login().data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {mine['access']}")
+        self.client.post('/api/auth/logout-all/', {}, format='json')
+        self.client.credentials()
+        self.assertEqual(self.refresh(mine['refresh']).status_code, 401)
+        self.assertEqual(self.refresh(theirs['refresh']).status_code, 200)
+
+    def test_logout_all_requires_a_signed_in_user(self):
+        self.assertEqual(self.client.post('/api/auth/logout-all/', {}, format='json').status_code, 401)
+
     def test_logout_with_garbage_is_harmless(self):
         self.assertEqual(self.client.post('/api/auth/logout/', {'refresh': 'garbage'}, format='json').status_code, 204)
 

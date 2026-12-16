@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { TwoFactorCard } from "@/components/auth/TwoFactorCard";
+import { SignOutEverywhereCard } from "@/components/auth/SignOutEverywhereCard";
 import { api, applySessionTokens, getErrorMessage, getStoredUser } from "@/lib/api";
 import { fetchAllPages, type Student } from "@/lib/hooks";
 
@@ -410,6 +411,7 @@ const StudentSettingsSection = ({ studentContext = true }: { studentContext?: bo
             </CardContent>
           </Card>
           <div className="mt-6"><TwoFactorCard /></div>
+          <div className="mt-6"><SignOutEverywhereCard /></div>
         </TabsContent>
 
         <TabsContent value="appearance" className="mt-6">

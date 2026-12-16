@@ -332,6 +332,19 @@ class LogoutView(CookieSessionCSRFMixin, APIView):
         return delete_refresh_cookie(response) if cookie_session else response
 
 
+class LogoutAllView(APIView):
+    """Sign the person out on every device: revoke all their refresh tokens (a lost phone, a shared computer).
+
+    Access tokens already issued stay valid until they expire (15 minutes by default) but can no longer be renewed.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        revoked = revoke_user_tokens(request.user)
+        response = Response({'detail': 'Signed out on every device.', 'sessions_ended': revoked})
+        return delete_refresh_cookie(response) if uses_cookie_session(request) else response
+
+
 class CurrentUserView(APIView):
     """Return the signed-in user's profile for session restoration."""
     permission_classes = [permissions.IsAuthenticated]

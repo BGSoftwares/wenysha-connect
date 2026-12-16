@@ -312,37 +312,61 @@ export function applySessionTokens(access: string, _legacyRefresh?: string): voi
   localStorage.removeItem(LEGACY_REFRESH_KEY);
 }
 
+const REVOKE_TIMEOUT_MS = 2500;
+
 /**
- * Tell the server to revoke this device's refresh token. Call it right before
- * clearAuth(): the token is read synchronously, so clearing storage afterwards is safe.
+ * Tell the server to revoke this device's refresh token. Resolves when the server has answered, when the
+ * network is unreachable, or after a short timeout, so a slow server can never trap someone on a portal.
+ * It fetches a CSRF token first when the page has none, so the revoke is not silently skipped.
  */
-export function revokeSession(): void {
+export async function revokeSession(): Promise<void> {
   const base = getApiBaseUrl().replace(/\/$/, "");
-  const csrf = csrfToken || sessionStorage.getItem(CSRF_TOKEN_SESSION_KEY) || readCookie("csrftoken");
-  if (!csrf) return;
-  void fetch(`${base}/auth/logout/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      [SESSION_MODE_HEADER]: SESSION_MODE_COOKIE,
-      [CSRF_HEADER]: csrf,
-    },
-    credentials: "include",
-    body: "{}",
-    keepalive: true,
-  }).catch(() => undefined);
+  const send = async () => {
+    const csrf = csrfToken || sessionStorage.getItem(CSRF_TOKEN_SESSION_KEY) || readCookie("csrftoken") || await getCsrfToken();
+    await fetch(`${base}/auth/logout/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [SESSION_MODE_HEADER]: SESSION_MODE_COOKIE,
+        [CSRF_HEADER]: csrf,
+      },
+      credentials: "include",
+      body: "{}",
+      keepalive: true,
+    });
+  };
+  await Promise.race([send().catch(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, REVOKE_TIMEOUT_MS))]);
+}
+
+let endingSession: Promise<void> | null = null;
+
+/**
+ * End this browser's session: revoke the refresh token on the server, then wipe the local session and cached portal
+ * data. Safe to call twice (a double click, or the idle timer and a button together): the second call joins the first.
+ * Callers decide where to go next.
+ */
+export function endSession(): Promise<void> {
+  if (!endingSession) {
+    endingSession = revokeSession().then(clearAuth).finally(() => { endingSession = null; });
+  }
+  return endingSession;
+}
+
+/** Sign out on every device (lost phone, shared computer), then end this browser's session too. */
+export async function signOutEverywhere(): Promise<number> {
+  const result = await api.post<{ sessions_ended: number }>("/auth/logout-all/", {});
+  clearAuth();
+  return result.sessions_ended;
 }
 
 /**
- * The one way every Sign Out button ends a session: revoke this device's refresh token on the server,
- * wipe the local session and cached portal data, then leave the portal with a full page load so nothing
- * from the previous user stays in memory. Pass the click event when used from a link so the link itself does not navigate.
+ * The one way every Sign Out button ends a session: revoke on the server, wipe the local session and cached portal data,
+ * then leave the portal with a full page load so nothing from the previous user stays in memory. Pass the click event
+ * when used from a link so the link itself does not navigate.
  */
 export function signOutAndLeave(event?: { preventDefault: () => void }): void {
   event?.preventDefault();
-  revokeSession();
-  clearAuth();
-  window.location.assign("/auth");
+  void endSession().finally(() => window.location.assign("/auth"));
 }
 
 export async function signup(payload: {

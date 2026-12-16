@@ -1,26 +1,37 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/sonner";
 import {
   ACCESS_TOKEN_KEY,
   AUTH_STATE_EVENT,
   clearAuth,
+  endSession,
   getToken,
   INACTIVITY_LOGOUT_KEY,
-  revokeSession,
   SESSION_ACTIVITY_KEY,
 } from "@/lib/api";
+import { INACTIVITY_TIMEOUT_MS, warningSecondsLeft } from "@/lib/session";
 
-const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const ACTIVITY_WRITE_INTERVAL_MS = 1000;
 function readLastActivity(): number | null {
   const value = Number(localStorage.getItem(SESSION_ACTIVITY_KEY));
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-/** Sign out an authenticated browser session after ten minutes without input. */
-export function useInactivityLogout(): void {
+/**
+ * Sign out an authenticated browser session after ten minutes without input.
+ * Returns the seconds left during the final minute so the page can warn the person, or null when no warning is due.
+ */
+export function useInactivityLogout(): number | null {
   const navigate = useNavigate();
+  const [warning, setWarning] = useState<number | null>(null);
+
+  useEffect(() => {
+    const tick = () => setWarning(getToken() ? warningSecondsLeft(readLastActivity(), Date.now()) : null);
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let timeoutId: number | undefined;
@@ -43,10 +54,10 @@ export function useInactivityLogout(): void {
       }
 
       localStorage.setItem(INACTIVITY_LOGOUT_KEY, String(Date.now()));
-      revokeSession();
-      clearAuth();
-      toast.info("You were logged out after 10 minutes of inactivity.");
-      navigate("/", { replace: true });
+      void endSession().then(() => {
+        toast.info("You were logged out after 10 minutes of inactivity.");
+        navigate("/", { replace: true });
+      });
     };
 
     const scheduleTimeout = () => {
@@ -134,4 +145,6 @@ export function useInactivityLogout(): void {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [navigate]);
+
+  return warning;
 }

@@ -4,7 +4,7 @@ from .backups import BackupDetailView, BackupListCreateView, TeacherBackupView
 from .signatures import SignatureView
 from .dashboard import DashboardMineView, DashboardSummaryView
 from .views import (
-    LoginView, LogoutView, SignUpView, CurrentUserView, RoleViewSet, UserProfileViewSet,
+    LoginView, LogoutView, LogoutAllView, SignUpView, CurrentUserView, RoleViewSet, UserProfileViewSet,
     PendingApprovalViewSet, AdminAccountViewSet, ChangePasswordView,
     MFAVerifyView, MFAResendView, MFAStatusView, MFAToggleView, TOTPSetupView, TOTPConfirmView, BackupCodesView,
 )
@@ -20,6 +20,7 @@ urlpatterns = [
     path('csrf/', csrf_cookie_view, name='csrf_cookie'),
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
+    path('logout-all/', LogoutAllView.as_view(), name='logout_all'),
     path('mfa/verify/', MFAVerifyView.as_view(), name='mfa_verify'),
     path('mfa/resend/', MFAResendView.as_view(), name='mfa_resend'),
     path('mfa/status/', MFAStatusView.as_view(), name='mfa_status'),
