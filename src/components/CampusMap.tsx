@@ -83,7 +83,7 @@ const CampusMap = ({ campuses, className }: { campuses: readonly MapCampus[]; cl
           </div>
         ))}
       </div>
-      <span className="absolute bottom-0 right-0 bg-white/80 px-1.5 py-0.5 text-[10px] text-slate-700">
+      <span className="absolute bottom-0 right-0 bg-white/80 px-1.5 py-0.5 text-[11px] text-slate-700">
         © OpenStreetMap contributors
       </span>
     </div>

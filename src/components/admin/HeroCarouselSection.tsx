@@ -8,6 +8,7 @@ import { api, getErrorMessage } from "@/lib/api";
 import { defaultHeroSlides } from "@/lib/heroCarouselDefaults";
 
 import { confirmAction } from "@/lib/confirm";
+import { LoadingState } from "@/components/ui/states";
 type HeroSlide = {
   id: number;
   title: string;
@@ -193,7 +194,7 @@ const HeroCarouselSection = () => {
           </div>
 
           {isLoading ? (
-            <p className="py-8 text-center text-muted-foreground">Loading carousel pictures…</p>
+            <LoadingState label="Loading carousel pictures…" />
           ) : error ? (
             <p className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Could not load carousel pictures: {getErrorMessage(error)}</p>
           ) : data?.slides.length ? (
@@ -293,7 +294,7 @@ const HeroCarouselSection = () => {
               {file && <p className="text-xs text-muted-foreground">{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB</p>}
             </div>
           ) : (
-            <Input type="url" placeholder="https://example.com/photo.jpg" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} />
+            <Input type="url" placeholder="https://example.com/photo.jpg" aria-label="https://example.com/photo.jpg" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} />
           )}
 
           <label className="block space-y-1 text-sm font-medium">
@@ -329,7 +330,7 @@ const HeroCarouselSection = () => {
                 <h3 className="text-lg font-bold text-foreground">Edit Carousel Picture</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Update slide details or upload a new photo from your device</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setEditingSlide(null)}>
+              <Button variant="ghost" size="icon" onClick={() => setEditingSlide(null)} aria-label="Close">
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -342,7 +343,7 @@ const HeroCarouselSection = () => {
                 className={`h-full w-full ${editingSlide.display_mode === "contain" ? "object-contain bg-slate-900" : "object-cover"}`}
               />
               <div className="absolute top-2 left-2 z-10">
-                <span className="rounded-md bg-[#c51f67] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                <span className="rounded-md bg-[#c51f67] px-2 py-0.5 text-[11px] font-bold text-white shadow-md">
                   {editFilePreview ? "New Photo Selected" : "Current Photo"}
                 </span>
               </div>

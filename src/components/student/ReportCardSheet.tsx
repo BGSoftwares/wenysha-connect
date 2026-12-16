@@ -81,7 +81,7 @@ const BAR_GRADIENT = "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--acce
 
 /** Small uppercase caption used above every value, as on the printed card. */
 const Label = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <p className={`text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground ${className}`}>{children}</p>
+  <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground ${className}`}>{children}</p>
 );
 
 const CHIP_BY_GRADE: Record<string, string> = {
@@ -177,7 +177,7 @@ const ReportCardSheet = (props: ReportCardSheetProps) => {
             <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#f0c14b]">B&apos;Ezrat Hesham</p>
           </div>
           <address className="text-center text-xs not-italic leading-relaxed text-white/90 md:text-right print:text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">Contact</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">Contact</p>
             <p className="mt-1">{schoolContact.phones.map((phone) => phone.label).join(" / ")}</p>
             <p>{schoolContact.address}</p>
           </address>
@@ -228,7 +228,7 @@ const ReportCardSheet = (props: ReportCardSheetProps) => {
             role="img"
             aria-label={`Average ${averagePercentage.toFixed(2)} percent, overall grade ${averageGrade.grade}`}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">Average</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Average</p>
             <p className="mt-1.5 font-heading text-3xl font-bold leading-none tabular-nums">{averagePercentage.toFixed(2)}%</p>
             <p className="mt-2 text-[11px] text-white/80">Overall grade {averageGrade.grade}</p>
           </div>
@@ -246,7 +246,7 @@ const ReportCardSheet = (props: ReportCardSheetProps) => {
             <thead>
               <tr className="bg-primary text-white">
                 {[["Subject", "text-left"], ["Out of", "text-right"], ["Score", "text-right"], ["Percentage", "text-left"], ["Grade", "text-center"], ["Comment", "text-left"]].map(([title, align]) => (
-                  <th key={title} scope="col" className={`px-3 py-3 text-[10px] font-bold uppercase tracking-[0.14em] print:py-2 ${align}`}>{title}</th>
+                  <th key={title} scope="col" className={`px-3 py-3 text-[11px] font-bold uppercase tracking-[0.14em] print:py-2 ${align}`}>{title}</th>
                 ))}
               </tr>
             </thead>

@@ -195,7 +195,7 @@ Submitted from: Able God College Website`;
                   <FormItem>
                     <FormLabel>Full Student Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter full name" {...field} />
+                      <Input placeholder="Enter full name" aria-label="Enter full name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -210,7 +210,7 @@ Submitted from: Able God College Website`;
                     <FormItem>
                       <FormLabel>Email *</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="email@example.com" {...field} />
+                        <Input type="email" placeholder="email@example.com" aria-label="email@example.com" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -223,7 +223,7 @@ Submitted from: Able God College Website`;
                     <FormItem>
                       <FormLabel>Phone No. *</FormLabel>
                       <FormControl>
-                        <Input type="tel" placeholder="+263..." {...field} />
+                        <Input type="tel" placeholder="+263..." aria-label="+263" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -289,7 +289,7 @@ Submitted from: Able God College Website`;
                   <FormItem>
                     <FormLabel>Address</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter home address" {...field} />
+                      <Input placeholder="Enter home address" aria-label="Enter home address" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -310,7 +310,7 @@ Submitted from: Able God College Website`;
                   <FormItem>
                     <FormLabel>Previous School Attended</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter previous school name" {...field} />
+                      <Input placeholder="Enter previous school name" aria-label="Enter previous school name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -373,7 +373,7 @@ Submitted from: Able God College Website`;
                     <FormItem>
                       <FormLabel>Parent/Guardian Name *</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter guardian name" {...field} />
+                        <Input placeholder="Enter guardian name" aria-label="Enter guardian name" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -386,7 +386,7 @@ Submitted from: Able God College Website`;
                     <FormItem>
                       <FormLabel>Phone No. *</FormLabel>
                       <FormControl>
-                        <Input type="tel" placeholder="+263..." {...field} />
+                        <Input type="tel" placeholder="+263..." aria-label="+263" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

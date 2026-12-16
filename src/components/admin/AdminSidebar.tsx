@@ -158,7 +158,7 @@ const AdminSidebar = ({ activeNav, setActiveNav, collapsed, setCollapsed, mobile
   return (
     <>
       {mobileOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileOpen?.(false)} />
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" aria-hidden="true" onClick={() => setMobileOpen?.(false)} />
       )}
       <aside className={cn(
         "bg-[hsl(var(--forest-dark))] text-white/90 flex flex-col transition-all duration-500 ease-in-out border-r border-white/5",
@@ -177,7 +177,7 @@ const AdminSidebar = ({ activeNav, setActiveNav, collapsed, setCollapsed, mobile
             </div>
             <div>
               <h1 className="font-heading font-black text-lg tracking-wider text-white">ABLE GOD COLLEGE</h1>
-              <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">College</p>
+              <p className="text-[11px] text-accent font-bold uppercase tracking-[0.2em]">College</p>
             </div>
           </div>
         )}
@@ -265,7 +265,7 @@ const AdminSidebar = ({ activeNav, setActiveNav, collapsed, setCollapsed, mobile
               </div>
               <div className="flex-1 overflow-hidden">
                 <p className="font-bold text-sm truncate">Admin User</p>
-                <p className="text-[10px] text-accent font-bold uppercase tracking-tight">System Authority</p>
+                <p className="text-[11px] text-accent font-bold uppercase tracking-tight">System Authority</p>
               </div>
             </div>
             <Link

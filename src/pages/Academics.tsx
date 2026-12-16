@@ -308,7 +308,7 @@ const Academics = () => {
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#d4a017]">Category</span>
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-[#d4a017]">Category</span>
                       <h3 className="font-heading text-lg font-bold text-white leading-tight">{category.title}</h3>
                     </div>
                   </div>
@@ -333,7 +333,7 @@ const Academics = () => {
                   <Scale className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-pink-300">Accountability</span>
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-pink-300">Accountability</span>
                   <h3 className="font-heading text-lg font-bold text-white leading-tight">Complaints Committee</h3>
                 </div>
               </div>

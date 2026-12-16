@@ -14,10 +14,10 @@ const Notifications = ({ className, compact = false }: NotificationsProps) => {
   if (compact) {
     return (
       <div className={cn("relative", className)}>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
           <Bell className="h-5 w-5" />
           {messages.length > 0 && (
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent text-[10px] font-bold text-accent-foreground flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent text-[11px] font-bold text-accent-foreground flex items-center justify-center">
               {messages.length > 9 ? '9+' : messages.length}
             </span>
           )}
@@ -51,7 +51,7 @@ const Notifications = ({ className, compact = false }: NotificationsProps) => {
             </Button>
           )}
           {messages.length > 0 && (
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={clearMessages}>
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={clearMessages} aria-label="Clear notifications">
               <X className="h-3 w-3" />
             </Button>
           )}

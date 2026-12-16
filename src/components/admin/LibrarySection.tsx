@@ -98,7 +98,7 @@ const LibrarySection = ({ classes = [], subjects = [] }: Props) => {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input className="pl-9" placeholder="Search title, author or ISBN" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <Input className="pl-9" placeholder="Search title, author or ISBN" aria-label="Search title, author or ISBN" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>
             <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
               <option value="all">All categories</option>

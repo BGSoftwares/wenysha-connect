@@ -49,6 +49,7 @@ import ProfileSection from "@/components/admin/ProfileSection";
 import ReportCardSection from "@/components/student/ReportCardSection";
 import ParentELearningSection from "@/components/parent/ParentELearningSection";
 import { formatLocalDateKey } from "@/lib/zimbabweSchoolCalendar";
+import { LoadingState } from "@/components/ui/states";
 
 const ParentPortal = () => {
     const { data: parentProfile, isLoading: isLoadingParent, error: parentProfileError, refetch: refetchParentProfile } = useParentProfile();
@@ -373,7 +374,7 @@ const ParentPortal = () => {
                                                 {selectedStudent ? (
                                                     <ReportCardSection key={selectedStudent.id} studentId={selectedStudent.id} student={selectedStudent} onPayFees={payOldestOpenInvoice} />
                                                 ) : (
-                                                    <p className="py-8 text-center text-sm text-muted-foreground">Loading the report card…</p>
+                                                    <LoadingState label="Loading the report card…" />
                                                 )}
                                             </Card>
                                         </TabsContent>

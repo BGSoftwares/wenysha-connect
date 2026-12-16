@@ -102,7 +102,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
             <div className="relative z-10">
               <p className="text-primary-foreground/70 text-xs font-bold uppercase tracking-widest mb-1">Total Lifetime Collections</p>
               <h3 className="break-words text-xl font-black tracking-tight">{totalCollections}</h3>
-              <div className="mt-4 flex items-center gap-2 text-[10px] font-bold uppercase">
+              <div className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase">
                 <Receipt className="h-3 w-3" />
                 {payments?.length} Successful Transactions
               </div>
@@ -115,7 +115,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
             <div className="relative z-10">
               <p className="text-accent-foreground/70 text-xs font-bold uppercase tracking-widest mb-1">Today's Revenue</p>
               <h3 className="break-words text-xl font-black tracking-tight">{todayCollections}</h3>
-              <div className="mt-4 flex items-center gap-2 text-[10px] font-bold uppercase">
+              <div className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase">
                 <Calendar className="h-3 w-3" />
                 Updated just now
               </div>
@@ -125,7 +125,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
         </Card>
         <Card className="border-none shadow-elegant bg-white border border-border flex items-center px-6">
           <div className="flex-1">
-            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Latest Payment Is For</p>
+            <p className="text-muted-foreground text-[11px] font-bold uppercase tracking-wider">Latest Payment Is For</p>
             <h4 className="font-heading font-black text-foreground">{latestPostedPayment?.term ? `${latestPostedPayment.term}${latestPostedPayment.academic_year ? `, ${latestPostedPayment.academic_year}` : ""}` : "—"}</h4>
           </div>
           <div className="p-3 rounded-xl bg-muted/50">
@@ -151,7 +151,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by student, receipt or invoice..."
+                placeholder="Search by student, receipt or invoice..." aria-label="Search by student, receipt or invoice"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 h-11"

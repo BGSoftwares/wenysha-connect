@@ -119,7 +119,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="border-none shadow-elegant bg-white">
           <CardContent className="p-6">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Registry</p>
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Registry</p>
             <h3 className="text-3xl font-black text-foreground tracking-tight">{studentIds.size}</h3>
             <p className="text-xs text-muted-foreground mt-2">Active Students</p>
           </CardContent>
@@ -127,7 +127,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
         <Card className="border-none shadow-elegant bg-primary text-primary-foreground">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-1">
-              <p className="text-primary-foreground/70 text-[10px] font-bold uppercase tracking-widest">Cleared Accounts</p>
+              <p className="text-primary-foreground/70 text-[11px] font-bold uppercase tracking-widest">Cleared Accounts</p>
               <CheckCircle className="h-4 w-4 text-primary-foreground/40" />
             </div>
             <h3 className="text-3xl font-black tracking-tight">{clearedStudentCount}</h3>
@@ -138,7 +138,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
           <Card key={total.currency} className="border-none bg-destructive text-destructive-foreground shadow-elegant">
             <CardContent className="p-6">
               <div className="mb-1 flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-destructive-foreground/70">Outstanding · {total.currency === "ZWG" ? "ZiG" : "USD"}</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-destructive-foreground/70">Outstanding · {total.currency === "ZWG" ? "ZiG" : "USD"}</p>
                 <AlertTriangle className="h-4 w-4 text-destructive-foreground/40" />
               </div>
               <h3 className="break-words text-2xl font-black tracking-tight">{formatMoney(total.owing, total.currency)}</h3>
@@ -164,7 +164,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
               <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-auto">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
-                  placeholder="Search name or student ID…"
+                  placeholder="Search name or student ID…" aria-label="Search name or student ID"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="h-11 pl-12 text-sm"
@@ -188,12 +188,12 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50">
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider">Student Profile</TableHead>
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider text-right">Total Indebtedness</TableHead>
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider text-right">Redemption Value</TableHead>
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider text-right">Net Position</TableHead>
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider text-center">Last Transaction</TableHead>
-                    <TableHead className="py-4 font-bold uppercase text-[10px] tracking-wider">Status</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider">Student Profile</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider text-right">Total Indebtedness</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider text-right">Redemption Value</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider text-right">Net Position</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider text-center">Last Transaction</TableHead>
+                    <TableHead className="py-4 font-bold uppercase text-[11px] tracking-wider">Status</TableHead>
                     <TableHead className="py-4 text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -204,7 +204,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                         <TableCell>
                           <div className="flex flex-col">
                             <span className="font-black text-foreground tracking-tight">{balance.student}</span>
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase">{balance.student_id} • {balance.class_name}</span>
+                            <span className="text-[11px] font-bold text-muted-foreground uppercase">{balance.student_id} • {balance.class_name}</span>
                           </div>
                         </TableCell>
                         <TableCell className="text-right font-medium">{formatMoney(balance.totalBilled, balance.currency)}</TableCell>
@@ -259,7 +259,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                   <DollarSign className="h-32 w-32" />
                 </div>
                 <div className="relative z-10">
-                  <Badge className="bg-white/20 text-white border-none py-1 px-3 mb-4 uppercase text-[10px] tracking-widest font-black">Official Record</Badge>
+                  <Badge className="bg-white/20 text-white border-none py-1 px-3 mb-4 uppercase text-[11px] tracking-widest font-black">Official Record</Badge>
                   <h2 className="text-3xl font-black tracking-tight mb-1">Fiscal Accountability Statement</h2>
                   <p className="text-primary-foreground/70 text-sm font-medium">Detailed financial history for current academic session</p>
                 </div>
@@ -268,19 +268,19 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
               <div className="p-8 space-y-8">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
                   <div>
-                    <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-1">Stakeholder</p>
+                    <p className="text-[11px] font-black text-accent uppercase tracking-widest mb-1">Stakeholder</p>
                     <p className="font-black text-foreground tracking-tight leading-tight">{selectedStudent.student}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-1">ID Ref</p>
+                    <p className="text-[11px] font-black text-accent uppercase tracking-widest mb-1">ID Ref</p>
                     <p className="font-bold text-foreground">{selectedStudent.student_id}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-1">Group</p>
+                    <p className="text-[11px] font-black text-accent uppercase tracking-widest mb-1">Group</p>
                     <p className="font-bold text-foreground">{selectedStudent.class_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-black text-accent uppercase tracking-widest mb-1">Currency</p>
+                    <p className="text-[11px] font-black text-accent uppercase tracking-widest mb-1">Currency</p>
                     <p className="font-bold text-foreground">{selectedStudent.currency === "ZWG" ? "ZiG" : "USD"}</p>
                   </div>
                 </div>
@@ -289,11 +289,11 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/50 border-none">
-                        <TableHead className="py-4 font-bold uppercase text-[9px] tracking-widest">Entry Date</TableHead>
-                        <TableHead className="py-4 font-bold uppercase text-[9px] tracking-widest">Transaction Abstract</TableHead>
-                        <TableHead className="py-4 font-bold uppercase text-[9px] tracking-widest text-right">Gross Liability</TableHead>
-                        <TableHead className="py-4 font-bold uppercase text-[9px] tracking-widest text-right">Settlement</TableHead>
-                        <TableHead className="py-4 font-bold uppercase text-[9px] tracking-widest text-right">Net Balance</TableHead>
+                        <TableHead className="py-4 font-bold uppercase text-[11px] tracking-widest">Entry Date</TableHead>
+                        <TableHead className="py-4 font-bold uppercase text-[11px] tracking-widest">Transaction Abstract</TableHead>
+                        <TableHead className="py-4 font-bold uppercase text-[11px] tracking-widest text-right">Gross Liability</TableHead>
+                        <TableHead className="py-4 font-bold uppercase text-[11px] tracking-widest text-right">Settlement</TableHead>
+                        <TableHead className="py-4 font-bold uppercase text-[11px] tracking-widest text-right">Net Balance</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -314,7 +314,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="bg-secondary/20 p-6 rounded-2xl border border-border flex flex-col justify-center col-span-2">
-                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Account Standing</p>
+                    <p className="text-[11px] font-black text-muted-foreground uppercase tracking-widest mb-1">Account Standing</p>
                     <h4 className={`text-3xl font-black tracking-tighter ${selectedStudent.balance > 0 ? "text-destructive" : "text-primary"
                       }`}>
                       {selectedStudent.balance < 0
@@ -324,7 +324,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                     </h4>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <Button variant="gold" className="h-full rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-accent/20" onClick={() => void exportFeeStatementPdf({
+                    <Button variant="gold" className="h-full rounded-2xl font-black uppercase text-[11px] tracking-widest shadow-lg shadow-accent/20" onClick={() => void exportFeeStatementPdf({
                       studentName: selectedStudent.student,
                       studentId: selectedStudent.student_id,
                       grade: selectedStudent.class_name,
@@ -343,7 +343,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                       <Printer className="mr-3 h-5 w-5" />
                       Download Statement PDF
                     </Button>
-                    <Button variant="outline" className="h-full rounded-2xl font-black uppercase text-[10px] tracking-widest border-border text-muted-foreground hover:bg-muted/50" onClick={() => downloadStatementCsv()}>
+                    <Button variant="outline" className="h-full rounded-2xl font-black uppercase text-[11px] tracking-widest border-border text-muted-foreground hover:bg-muted/50" onClick={() => downloadStatementCsv()}>
                       <Download className="mr-3 h-5 w-5" />
                       Secure Export
                     </Button>
@@ -351,7 +351,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                 </div>
               </div>
               <div className="bg-muted p-4 text-center border-t border-border mt-4">
-                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.2em]">© 2024 Able God College Connect Financial Compliance Engine</p>
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em]">© 2024 Able God College Connect Financial Compliance Engine</p>
               </div>
             </div>
           )}

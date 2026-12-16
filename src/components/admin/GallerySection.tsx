@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import ModalShell from "@/components/ui/modal-shell";
 
 import { confirmAction } from "@/lib/confirm";
+import { LoadingState } from "@/components/ui/states";
 type GalleryImage = {
   id: number;
   title: string;
@@ -300,7 +301,7 @@ const GallerySection = () => {
                 }`}
               >
                 <span>{cat}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? "bg-white/20 text-white" : "bg-border text-foreground"}`}>
+                <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${isActive ? "bg-white/20 text-white" : "bg-border text-foreground"}`}>
                   {count}
                 </span>
               </button>
@@ -313,7 +314,7 @@ const GallerySection = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Search pictures..."
+            placeholder="Search pictures..." aria-label="Search pictures"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 h-9 text-xs"
@@ -323,7 +324,7 @@ const GallerySection = () => {
 
       {/* Grid of Pictures */}
       {isLoading ? (
-        <p className="py-12 text-center text-muted-foreground">Loading pictures…</p>
+        <LoadingState label="Loading pictures…" />
       ) : error ? (
         <p className="rounded-xl border border-destructive/30 p-5 text-destructive">Could not load pictures: {getErrorMessage(error)}</p>
       ) : filteredData.length === 0 ? (
@@ -440,7 +441,7 @@ const GallerySection = () => {
                 <h3 className="text-xl font-bold text-foreground">Add Picture or Media</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Upload a picture from your device or paste an image link</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setOpen(false)}>
+              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close">
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -613,7 +614,7 @@ const GallerySection = () => {
                 <h3 className="text-xl font-bold text-foreground">Edit Picture Details</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Update details, category, or replace photo from your device</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setEditingItem(null)}>
+              <Button variant="ghost" size="icon" onClick={() => setEditingItem(null)} aria-label="Close">
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -636,7 +637,7 @@ const GallerySection = () => {
                 <ImageIcon className="h-12 w-12 text-white/40" />
               )}
               <div className="absolute top-2 left-2 z-10">
-                <span className="rounded-md bg-[#c51f67] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                <span className="rounded-md bg-[#c51f67] px-2 py-0.5 text-[11px] font-bold text-white shadow-md">
                   {editFilePreview ? "New Picture Selected" : "Current Picture"}
                 </span>
               </div>

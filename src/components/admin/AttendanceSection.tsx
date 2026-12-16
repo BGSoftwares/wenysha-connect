@@ -15,6 +15,7 @@ import { Check, X, Clock, Calendar, Search, Users, TrendingUp, AlertCircle, Shar
 import { buildAttendancePdf, sharePdfToWhatsApp } from "@/lib/pdfExport";
 import { formatLocalDateKey, getSchoolDateStatus, ZIMBABWE_2026_PUBLIC_HOLIDAYS, ZIMBABWE_2026_TERMS } from "@/lib/zimbabweSchoolCalendar";
 import { downloadAuthenticatedFile, getErrorMessage } from "@/lib/api";
+import { LoadingState } from "@/components/ui/states";
 
 const formatCalendarDate = (dateKey: string) => new Date(`${dateKey}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -489,9 +490,9 @@ const AttendanceSection = () => {
                 <div className="flex min-h-36 items-end gap-3 rounded-lg border border-border bg-background p-3" role="img" aria-label="Average attendance percentage by term">
                   {attendanceTrend.map(item => (
                     <div key={item.term} className="flex h-32 min-w-12 flex-1 flex-col items-center justify-end gap-1">
-                      <span className="text-[10px]">{item.average.toFixed(0)}%</span>
+                      <span className="text-[11px]">{item.average.toFixed(0)}%</span>
                       <div className="w-full max-w-16 rounded-t bg-primary" style={{ height: `${Math.min(100, Math.max(item.average, 2))}%` }} />
-                      <span className="text-[10px] text-muted-foreground">{item.term}</span>
+                      <span className="text-[11px] text-muted-foreground">{item.term}</span>
                     </div>
                   ))}
                   {attendanceTrend.length === 0 && <p className="self-center text-sm text-muted-foreground">No term trend data yet.</p>}
@@ -632,7 +633,7 @@ const AttendanceSection = () => {
                 Filter audit history by learner ID (optional)
                 <Input type="number" min="1" value={auditStudentFilter} onChange={event => setAuditStudentFilter(event.target.value)} />
               </label>
-              {auditLoading ? <p className="text-sm text-muted-foreground">Loading audit history…</p> : (
+              {auditLoading ? <LoadingState label="Loading audit history…" /> : (
                 <div className="max-h-[32rem] divide-y divide-border overflow-auto rounded-lg border border-border">
                   {auditEntries.map(entry => (
                     <article key={entry.id} className="space-y-1 p-3 text-sm">
@@ -701,7 +702,7 @@ const AttendanceSection = () => {
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search students..."
+                placeholder="Search students..." aria-label="Search students"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -882,7 +883,7 @@ const AttendanceSection = () => {
                   <option value="holiday">Holiday</option>
                   <option value="closed">Closed</option>
                 </select>
-                <Input value={calendarNote} onChange={event => setCalendarNote(event.target.value)} placeholder="Note or holiday name" maxLength={255} />
+                <Input value={calendarNote} onChange={event => setCalendarNote(event.target.value)} placeholder="Note or holiday name" aria-label="Note or holiday name" maxLength={255} />
                 <Button onClick={() => void saveCalendarOverride()} disabled={saveCalendarDay.isPending}>Save override</Button>
               </div>
               {calendarDays.length > 0 && (

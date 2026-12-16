@@ -159,7 +159,7 @@ const EnrolStudentSection = () => {
 
       <Group title="Next of kin" note="Linked to the student as a guardian, so they can sign in to the parent portal.">
         <Field label="Name *"><Input value={f.kinName} onChange={(e) => set("kinName", e.target.value)} /></Field>
-        <Field label="Relationship *"><Input value={f.kinRelationship} onChange={(e) => set("kinRelationship", e.target.value)} placeholder="Mother, father, guardian…" /></Field>
+        <Field label="Relationship *"><Input value={f.kinRelationship} onChange={(e) => set("kinRelationship", e.target.value)} placeholder="Mother, father, guardian…" aria-label="Mother, father, guardian" /></Field>
         <Field label="Phone *"><Input type="tel" value={f.kinPhone} onChange={(e) => set("kinPhone", e.target.value)} /></Field>
         <Field label="Email"><Input type="email" value={f.kinEmail} onChange={(e) => set("kinEmail", e.target.value)} /></Field>
         <div className="sm:col-span-2"><Field label="Address"><Input value={f.kinAddress} onChange={(e) => set("kinAddress", e.target.value)} /></Field></div>

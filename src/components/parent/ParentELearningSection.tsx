@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { downloadAuthenticatedFile, getErrorMessage } from "@/lib/api";
 import { useLearningAssignments, useLearningMaterials, useLearningSubmissions } from "@/lib/hooks";
+import { LoadingState } from "@/components/ui/states";
 
 const ParentELearningSection = ({ studentId, className }: { studentId: number; className: string }) => {
   const { data: materials = [], isLoading: materialsLoading } = useLearningMaterials({ class_name: className, visibility: "class" });
@@ -38,7 +39,7 @@ const ParentELearningSection = ({ studentId, className }: { studentId: number; c
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5 text-primary" />Class assignments</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {assignmentsLoading ? <p className="py-5 text-center text-sm text-muted-foreground">Loading assignments…</p>
+          {assignmentsLoading ? <LoadingState label="Loading assignments…" />
             : classAssignments.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">No assignments have been shared with {className} yet.</p>
               : classAssignments.map(assignment => {
                 const submission = childSubmissions.get(assignment.id);
@@ -66,7 +67,7 @@ const ParentELearningSection = ({ studentId, className }: { studentId: number; c
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" />Study materials · {className}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {materialsLoading ? <p className="py-5 text-center text-sm text-muted-foreground">Loading materials…</p>
+          {materialsLoading ? <LoadingState label="Loading materials…" />
             : classMaterials.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">No class materials have been shared yet.</p>
               : classMaterials.map(material => <div key={material.id} className="flex flex-col justify-between gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center">
                 <div><p className="font-medium">{material.title}</p><p className="text-sm text-muted-foreground">{material.subject_name} · {material.file_type} · {material.uploaded_by || "School staff"}</p></div>

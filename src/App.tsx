@@ -11,6 +11,7 @@ import { PortalRoute } from "./components/auth/PortalRoute";
 import { queryClient } from "./lib/queryClient";
 import { useInactivityLogout } from "./hooks/useInactivityLogout";
 import { IdleWarning } from "./components/auth/IdleWarning";
+import { SkipLink } from "./components/layout/SkipLink";
 
 const InactivityLogout = () => {
   const secondsLeft = useInactivityLogout();
@@ -70,6 +71,7 @@ const App = () => (
         <ConfirmHost />
         <BrowserRouter>
           <ScrollToTop />
+          <SkipLink />
           <InactivityLogout />
           <Suspense fallback={<PageLoader />}>
             <Routes>

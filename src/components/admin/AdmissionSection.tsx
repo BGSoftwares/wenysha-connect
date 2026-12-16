@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import ModalShell from "@/components/ui/modal-shell";
 
 import { confirmAction } from "@/lib/confirm";
+import { LoadingState } from "@/components/ui/states";
 type Application = {
   id: number;
   full_name: string;
@@ -163,7 +164,7 @@ const AdmissionSection = () => {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-10" placeholder="Search applicants, guardians..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-10" placeholder="Search applicants, guardians..." aria-label="Search applicants, guardians" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select className="rounded-lg border bg-background px-3 py-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="all">All statuses</option>
@@ -174,7 +175,7 @@ const AdmissionSection = () => {
       </div>
 
       {isLoading ? (
-        <p className="py-10 text-center text-muted-foreground">Loading applications…</p>
+        <LoadingState label="Loading applications…" />
       ) : error ? (
         <p className="rounded-xl border border-destructive/30 p-5 text-destructive">Unable to load admissions: {getErrorMessage(error)}</p>
       ) : (

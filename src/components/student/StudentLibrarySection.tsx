@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useBooks, useBorrowBook, useMyBorrowings, useRenewBook, Borrowing } from "@/lib/hooks";
 import { downloadAuthenticatedFile, getErrorMessage } from "@/lib/api";
+import { LoadingState } from "@/components/ui/states";
 
 const daysLeft = (due: string) =>
   Math.ceil((new Date(due).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
@@ -90,11 +91,11 @@ const StudentLibrarySection = () => {
           <CardTitle className="text-lg">Find a book</CardTitle>
           <div className="relative mt-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Search by title, author or ISBN" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input className="pl-9" placeholder="Search by title, author or ISBN" aria-label="Search by title, author or ISBN" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
         </CardHeader>
         <CardContent className="grid sm:grid-cols-2 gap-3">
-          {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {isLoading && <LoadingState label="Loading…" />}
           {booksError && <p role="alert" className="text-sm text-destructive">Could not load library books: {getErrorMessage(booksError)}</p>}
           {!isLoading && !booksError && books.length === 0 && <p className="text-sm text-muted-foreground">No books found.</p>}
           {books.map((b) => (

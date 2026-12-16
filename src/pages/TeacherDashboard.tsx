@@ -76,6 +76,7 @@ import { getTeacherComment, TEACHER_COMMENT_LIBRARY } from "@/lib/reportComments
 import { formatLocalDateKey, getSchoolDateStatus } from "@/lib/zimbabweSchoolCalendar";
 import { formatLocalDateTime, getExamDisplayName } from "@/lib/examDisplay";
 import TeacherBackupSection from "@/components/teacher/TeacherBackupSection";
+import { LoadingState } from "@/components/ui/states";
 
 const navigation = [
   { name: "Dashboard", icon: Home, id: "dashboard" },
@@ -785,7 +786,7 @@ const TeacherDashboard = () => {
       </p>
 
       {examsError ? <p role="alert" className="rounded-xl border border-destructive/30 p-5 text-destructive">Could not load exams: {getErrorMessage(examsError)}</p>
-        : isLoadingExams ? <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">Loading exams…</p>
+        : isLoadingExams ? <LoadingState label="Loading exams…" />
         : !selectedReportType ? <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">Choose a report type to begin mark entry.</p>
         : selectedClassId && selectedSubjectId && !selectedExamId ? <div role="status" className="rounded-xl border border-dashed p-6 text-center">
           {examsForSelectedPair.length === 0 ? <>
@@ -1114,7 +1115,7 @@ const TeacherDashboard = () => {
         <h2 className="font-heading text-lg font-bold text-foreground">School library books</h2>
         <p className="mt-1 text-sm text-muted-foreground">Browse the digital books shared by the school administrator.</p>
         {isLoadingLibraryBooks ? (
-          <p className="mt-4 text-sm text-muted-foreground">Loading books…</p>
+          <LoadingState label="Loading books…" />
         ) : libraryBooksError ? (
           <p role="alert" className="mt-4 text-sm text-destructive">Could not load library books: {getErrorMessage(libraryBooksError)}</p>
         ) : libraryBooks.length === 0 ? (
@@ -1214,7 +1215,7 @@ const TeacherDashboard = () => {
     <div className="min-h-screen flex bg-background dashboard-3d portal-dashboard">
       {/* Mobile overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       )}
 
       {/* Sidebar */}
@@ -1228,7 +1229,7 @@ const TeacherDashboard = () => {
             </div>
             <div>
               <h1 className="font-heading font-bold text-lg text-white">Teacher Portal</h1>
-              <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">Able God College</p>
+              <p className="text-[11px] text-accent font-bold uppercase tracking-[0.2em]">Able God College</p>
             </div>
           </div>
         </div>
@@ -1257,9 +1258,9 @@ const TeacherDashboard = () => {
             <div>
               <p className="font-bold text-sm text-white">{teacherName}</p>
               <div className="flex items-center gap-2">
-                <p className="text-[10px] text-accent font-bold uppercase tracking-tight">{department}</p>
+                <p className="text-[11px] text-accent font-bold uppercase tracking-tight">{department}</p>
                 {teacher?.employee_id && (
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-white/10 text-white/90 border border-white/20">
+                  <span className="text-[11px] font-mono font-bold px-1.5 py-0.2 rounded bg-white/10 text-white/90 border border-white/20">
                     {teacher.employee_id}
                   </span>
                 )}

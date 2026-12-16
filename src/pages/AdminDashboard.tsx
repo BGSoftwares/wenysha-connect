@@ -531,7 +531,7 @@ const AdminDashboard = () => {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold uppercase text-muted-foreground ml-1">Student ID</label>
-                      <span className="text-[10px] text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded font-medium">
+                      <span className="text-[11px] text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded font-medium">
                         Server assigned
                       </span>
                     </div>

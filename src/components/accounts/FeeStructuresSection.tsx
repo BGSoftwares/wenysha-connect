@@ -160,7 +160,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
             <div className="relative flex-1 min-w-[300px]">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder="Lookup structure by name..."
+                placeholder="Lookup structure by name..." aria-label="Lookup structure by name"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 h-12 bg-white border-muted rounded-xl"
@@ -168,7 +168,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
             </div>
             <div className="flex items-center gap-3">
               <Select value={filterTerm} onValueChange={setFilterTerm}>
-                <SelectTrigger className="w-[180px] h-12 rounded-xl bg-white border-muted font-bold text-[10px] uppercase tracking-wider">
+                <SelectTrigger className="w-[180px] h-12 rounded-xl bg-white border-muted font-bold text-[11px] uppercase tracking-wider">
                   <SelectValue placeholder="Term/Cycle" />
                 </SelectTrigger>
                 <SelectContent>
@@ -187,12 +187,12 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/10 border-none">
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest pl-8">Structure Name</TableHead>
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest text-right">Target Amount</TableHead>
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest">Cycle</TableHead>
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest">Scope</TableHead>
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest text-center">Status</TableHead>
-                  <TableHead className="py-5 font-black uppercase text-[10px] tracking-widest text-right pr-8">Management</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest pl-8">Structure Name</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest text-right">Target Amount</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest">Cycle</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest">Scope</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest text-center">Status</TableHead>
+                  <TableHead className="py-5 font-black uppercase text-[11px] tracking-widest text-right pr-8">Management</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -202,12 +202,12 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
                       <TableCell className="pl-8 font-black text-foreground">{fee.name}</TableCell>
                       <TableCell className="text-right font-black text-primary text-lg">{formatMoney(fee.amount, fee.currency || "USD")}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="font-bold border-muted text-muted-foreground uppercase text-[10px]">{fee.term}</Badge>
+                        <Badge variant="outline" className="font-bold border-muted text-muted-foreground uppercase text-[11px]">{fee.term}</Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="text-xs font-bold text-foreground">{fee.form || "All Forms"}</span>
-                          <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter truncate w-32">{fee.boarding_type} • {fee.category}</span>
+                          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-tighter truncate w-32">{fee.boarding_type} • {fee.category}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
@@ -293,26 +293,26 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
           <div className="p-8 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Fee Descriptor *</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Fee Descriptor *</label>
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., General Tuition"
+                  placeholder="e.g., General Tuition" aria-label="e.g., General Tuition"
                   className="h-12 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Amount *</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Amount *</label>
                 <Input
                   type="number"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                  placeholder="0.00"
+                  placeholder="0.00" aria-label="0.00"
                   className="h-12 rounded-xl font-black text-primary text-lg"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Currency *</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Currency *</label>
                 <Select value={formData.currency} onValueChange={(value) => setFormData({ ...formData, currency: value as "USD" | "ZWG" })}>
                   <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select currency" /></SelectTrigger>
                   <SelectContent>
@@ -324,7 +324,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Academic Cycle *</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Academic Cycle *</label>
                 <Select value={formData.term} onValueChange={(v) => setFormData({ ...formData, term: v })}>
                   <SelectTrigger className="h-12 rounded-xl">
                     <SelectValue placeholder="Select term" />
@@ -338,7 +338,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Target Group *</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Target Group *</label>
                 <Select value={formData.form} onValueChange={(v) => setFormData({ ...formData, form: v })}>
                   <SelectTrigger className="h-12 rounded-xl">
                     <SelectValue placeholder="Select form" />
@@ -356,7 +356,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Fiscal Category</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Fiscal Category</label>
                 <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
                   <SelectTrigger className="h-12 rounded-xl">
                     <SelectValue placeholder="Select category" />
@@ -370,7 +370,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-accent uppercase tracking-widest ml-1">Residency Status</label>
+                <label className="text-[11px] font-black text-accent uppercase tracking-widest ml-1">Residency Status</label>
                 <Select value={formData.boarding_type} onValueChange={(v) => setFormData({ ...formData, boarding_type: v })}>
                   <SelectTrigger className="h-12 rounded-xl">
                     <SelectValue placeholder="Select type" />
@@ -386,11 +386,11 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
           </div>
 
           <DialogFooter className="p-8 pt-0 gap-3">
-            <Button variant="outline" onClick={() => setShowModal(false)} className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest">Discard Changes</Button>
+            <Button variant="outline" onClick={() => setShowModal(false)} className="flex-1 h-14 rounded-2xl font-black uppercase text-[11px] tracking-widest">Discard Changes</Button>
             <Button
               variant="gold"
               onClick={handleSaveFee}
-              className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-accent/20"
+              className="flex-1 h-14 rounded-2xl font-black uppercase text-[11px] tracking-widest shadow-lg shadow-accent/20"
               disabled={createMutation.isPending || updateMutation.isPending}
             >
               {(createMutation.isPending || updateMutation.isPending) ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingFee ? "Save Amendments" : "Confirm Structure")}

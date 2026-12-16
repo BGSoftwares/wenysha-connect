@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getErrorMessage } from "@/lib/api";
 import { useNotices } from "@/lib/hooks";
+import { LoadingState } from "@/components/ui/states";
 
 const NotificationsFeed = ({ title = "Notifications" }: { title?: string }) => {
   const { data: notices = [], isLoading, error } = useNotices();
@@ -14,7 +15,7 @@ const NotificationsFeed = ({ title = "Notifications" }: { title?: string }) => {
         <CardTitle className="flex items-center gap-2 text-lg"><Bell className="h-5 w-5 text-primary" />{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isLoading ? <p className="py-4 text-center text-sm text-muted-foreground">Loading notifications…</p>
+        {isLoading ? <LoadingState label="Loading notifications…" />
           : error ? <p className="text-sm text-destructive">Could not load notifications: {getErrorMessage(error)}</p>
             : visibleNotices.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No approved notifications for you yet.</p>
               : visibleNotices.map((notice) => (
