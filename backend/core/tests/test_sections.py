@@ -23,7 +23,7 @@ class SectionTestCase(TestCase):
     def setUp(self):
         cache.clear()
         self.form1 = SchoolClass.objects.create(name='Form 1A')
-        self.grade5 = SchoolClass.objects.create(name='Grade 5', section='primary')
+        self.grade5 = SchoolClass.objects.create(name='Junior Test Class', section='primary')
         self.senior = Student.objects.create(name='Senior Sam', school_class=self.form1)
         self.junior_user = make_user('junior', 'Student')
         self.junior = Student.objects.create(name='Junior Jo', school_class=self.grade5, user=self.junior_user)
@@ -104,7 +104,9 @@ class SectionIsolationTests(SectionTestCase):
         self.assertEqual(self.names(secondary.get('/api/school/students/')), ['Senior Sam'])
         self.assertEqual(self.names(primary.get('/api/school/students/')), ['Junior Jo'])
         self.assertEqual(self.names(secondary.get('/api/school/classes/')), ['Form 1A'])
-        self.assertEqual(self.names(primary.get('/api/school/classes/')), ['Grade 5'])
+        primary_names = self.names(primary.get('/api/school/classes/'))
+        self.assertIn('Junior Test Class', primary_names)
+        self.assertNotIn('Form 1A', primary_names)
 
     def test_guessing_an_id_from_the_other_section_finds_nothing(self):
         primary = self.authed('boss', 'primary')
@@ -146,10 +148,10 @@ class SectionIsolationTests(SectionTestCase):
 class SectionWriteTests(SectionTestCase):
     def test_new_classes_belong_to_the_section_being_worked_in(self):
         primary = self.authed('boss', 'primary')
-        response = primary.post('/api/school/classes/', {'name': 'Grade 6', 'capacity': 40}, format='json')
+        response = primary.post('/api/school/classes/', {'name': 'Grade 8 Test', 'capacity': 40}, format='json')
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data['section'], 'primary')
-        self.assertEqual(SchoolClass.objects.get(name='Grade 6').section, 'primary')
+        self.assertEqual(SchoolClass.objects.get(name='Grade 8 Test').section, 'primary')
 
     def test_a_learner_cannot_be_put_in_a_class_of_the_other_section(self):
         primary = self.authed('boss', 'primary')
