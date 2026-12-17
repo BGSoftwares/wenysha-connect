@@ -9,8 +9,7 @@ class ApprovalFlowTests(TestCase):
         # Create an admin user to approve requests
         self.admin = User.objects.create_superuser(username='admin', email='admin@local', password='adminpass')
         # Ensure at least one SchoolClass exists
-        if not SchoolClass.objects.exists():
-            SchoolClass.objects.create(name='Form 1A')
+        SchoolClass.objects.get_or_create(name='Form 1A')
         self.client = APIClient()
 
     def test_signup_pending_then_approve_and_login(self):
