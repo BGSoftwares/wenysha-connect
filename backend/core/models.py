@@ -18,6 +18,9 @@ class UserProfile(models.Model):
     role = models.ForeignKey(Role, on_delete=models.PROTECT, null=True, blank=True)
     full_name = models.CharField(max_length=255, blank=True, db_index=True)
     preferences = models.JSONField(default=dict, blank=True)
+    # Which school sections this account may sign into. Administrators may always use both.
+    secondary_access = models.BooleanField(default=True)
+    primary_access = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user.email} ({self.role.name if self.role else 'no role'})"

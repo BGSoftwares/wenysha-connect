@@ -23,3 +23,16 @@ def create_portal_for_new_student(sender, instance, created, **kwargs):
     instance.user = user
     instance._portal_temporary_password = temporary_password
     instance.save(update_fields=['user'])
+
+
+@receiver(post_save, sender=Student)
+def match_student_account_to_class_section(sender, instance, **kwargs):
+    """A learner's login opens only the section of their class (Primary learners cannot sign into Secondary)."""
+    if not instance.user_id:
+        return
+    from core.models import UserProfile
+
+    section = instance.school_class.section
+    UserProfile.objects.filter(user_id=instance.user_id).update(
+        secondary_access=section == 'secondary', primary_access=section == 'primary',
+    )

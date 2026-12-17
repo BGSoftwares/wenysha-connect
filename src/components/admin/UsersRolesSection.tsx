@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Edit, KeyRound, Plus, Search, Shield, Trash2, UserPlus, UserX } from "lucide-react";
 import { toast } from "sonner";
-import { api, getErrorMessage } from "@/lib/api";
+import { api, getErrorMessage, getStoredUser } from "@/lib/api";
 import { fetchAllPages, useClasses, useSubjects, type SchoolClass, type Subject } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,11 +20,12 @@ type Account = {
   id: number; username: string; email: string; first_name: string; last_name: string; full_name: string;
   role: number | null; role_name: string; phone: string; department: string; access_level: string;
   stream: string; student_id: string; student_class: number | null; student_class_name: string;
-  allocations: AccountAllocation[]; role_change_allowed: boolean; is_active: boolean; is_staff: boolean; date_joined: string; last_login: string | null;
+  allocations: AccountAllocation[]; role_change_allowed: boolean; is_active: boolean; is_staff: boolean; secondary_access?: boolean; primary_access?: boolean; date_joined: string; last_login: string | null;
 };
 type AccountDraft = {
   id?: number; mode: "create" | "edit" | "password"; first_name: string; last_name: string;
   username: string; email: string; role: string; password: string; is_active: boolean;
+  secondary_access: boolean; primary_access: boolean;
   phone: string; department: string; access_level: string; student_class: string; stream: string;
   student_id: string; guardian_name: string; guardian_relationship: string; guardian_phone: string;
   guardian_email: string; guardian_address: string; teaching_allocations: Allocation[];
@@ -39,6 +40,8 @@ const emptySubjects: Subject[] = [];
 const fixedSections = ["All accounts", "Administration", "Accounts", "Parents", "Sciences", "Arts", "Commercials", "Teachers", "Students"];
 const blankDraft = (department = ""): AccountDraft => ({
   mode: "create", first_name: "", last_name: "", username: "", email: "", role: "", password: "", is_active: true,
+  // A new account starts in the school the administrator is working in.
+  secondary_access: getStoredUser()?.section !== "primary", primary_access: getStoredUser()?.section === "primary",
   phone: "", department, access_level: "Full access", student_class: "", stream: "", student_id: "",
   guardian_name: "", guardian_relationship: "", guardian_phone: "", guardian_email: "", guardian_address: "",
   teaching_allocations: [],
@@ -90,6 +93,7 @@ const UsersRolesSection = ({ activeSubNav }: { activeSubNav: string }) => {
       const payload: Record<string, unknown> = {
         first_name: draft.first_name.trim(), last_name: draft.last_name.trim(), full_name: fullName,
         email: draft.email.trim(), role: Number(draft.role), is_active: draft.is_active,
+        ...(kind === "student" ? {} : { secondary_access: draft.secondary_access, primary_access: draft.primary_access }),
         department: draft.department.trim(), phone: draft.phone.trim(),
       };
       if (draft.password) payload.password = draft.password;
@@ -176,7 +180,7 @@ const UsersRolesSection = ({ activeSubNav }: { activeSubNav: string }) => {
       ...blankDraft(account.department), mode: "edit", id: account.id,
       first_name: account.first_name || nameParts[0] || "", last_name: account.last_name || nameParts.slice(1).join(" "),
       username: account.username, email: account.email, role: account.role ? String(account.role) : "", password: "",
-      is_active: account.is_active, phone: account.phone || "", department: account.department || "",
+      is_active: account.is_active, secondary_access: account.secondary_access ?? true, primary_access: account.primary_access ?? false, phone: account.phone || "", department: account.department || "",
       access_level: account.access_level || "Full access", student_class: account.student_class ? String(account.student_class) : "",
       stream: account.stream || "", student_id: account.student_id || "",
       teaching_allocations: account.allocations.map(allocation => ({ subject: allocation.subject_id, school_class: allocation.school_class_id })),
@@ -231,6 +235,7 @@ const UsersRolesSection = ({ activeSubNav }: { activeSubNav: string }) => {
           {portalRole === "admin" && <label className="block text-sm">Access level<select className="mt-1 w-full rounded-lg border bg-background p-2" value={accountDraft.access_level} onChange={event => updateDraft("access_level", event.target.value)}><option>Full access</option></select></label>}
           {portalRole === "teacher" && <section className="space-y-3 rounded-lg border p-4"><div className="flex items-center justify-between"><div><h4 className="font-semibold">Subject-to-class assignments</h4><p className="text-xs text-muted-foreground">Choose each exact pair this teacher is allowed to teach.</p></div><Button type="button" variant="outline" onClick={addAllocation} disabled={!subjects.length || !classes.length}><Plus className="mr-1 h-4 w-4" />Add pair</Button></div>{accountDraft.teaching_allocations.map((allocation, index) => <div key={index} className="flex flex-wrap gap-2"><select aria-label={`Subject assignment ${index + 1}`} className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={allocation.subject} onChange={event => updateAllocation(index, "subject", Number(event.target.value))}>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select><select aria-label={`Class assignment ${index + 1}`} className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={allocation.school_class} onChange={event => updateAllocation(index, "school_class", Number(event.target.value))}>{classes.map(schoolClass => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}</select><Button type="button" variant="outline" onClick={() => updateDraft("teaching_allocations", accountDraft.teaching_allocations.filter((_, i) => i !== index))}>Remove</Button></div>)}</section>}
           {portalRole === "student" && <section className="space-y-3 rounded-lg border p-4"><h4 className="font-semibold">Student details</h4><label className="block text-sm">Class / form<select required className="mt-1 w-full rounded-lg border bg-background p-2" value={accountDraft.student_class} onChange={event => updateDraft("student_class", event.target.value)}><option value="">Select class</option>{classes.map(schoolClass => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}</select></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm">Stream<Input value={accountDraft.stream} onChange={event => updateDraft("stream", event.target.value)} /></label><label className="block text-sm">Student number<input className="mt-1 w-full rounded-lg border bg-background p-2" value={accountDraft.student_id} onChange={event => updateDraft("student_id", event.target.value)} placeholder="Leave blank to generate" /></label></div>{!accountDraft.id && <><h5 className="pt-1 text-sm font-semibold">Guardian / next of kin</h5><div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm">Name<Input required value={accountDraft.guardian_name} onChange={event => updateDraft("guardian_name", event.target.value)} /></label><label className="block text-sm">Relationship<Input value={accountDraft.guardian_relationship} onChange={event => updateDraft("guardian_relationship", event.target.value)} placeholder="Parent / Guardian" /></label><label className="block text-sm">Phone<Input type="tel" required value={accountDraft.guardian_phone} onChange={event => updateDraft("guardian_phone", event.target.value)} /></label><label className="block text-sm">Email<Input type="email" value={accountDraft.guardian_email} onChange={event => updateDraft("guardian_email", event.target.value)} /></label><label className="block text-sm sm:col-span-2">Address<Input value={accountDraft.guardian_address} onChange={event => updateDraft("guardian_address", event.target.value)} /></label></div><p className="text-xs text-muted-foreground">A secure temporary password will be generated and displayed once after account creation.</p></>}</section>}
+          {portalRole !== "student" && <fieldset className="rounded-lg border p-3 text-sm"><legend className="px-1 font-semibold">Schools this account can sign in to</legend><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2"><input type="checkbox" checked={accountDraft.secondary_access} onChange={event => updateDraft("secondary_access", event.target.checked)} />Secondary School</label><label className="flex items-center gap-2"><input type="checkbox" checked={accountDraft.primary_access} onChange={event => updateDraft("primary_access", event.target.checked)} />Primary School</label></div>{!accountDraft.secondary_access && !accountDraft.primary_access && <p className="mt-2 text-xs text-destructive">Choose at least one school.</p>}</fieldset>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accountDraft.is_active} onChange={event => updateDraft("is_active", event.target.checked)} />Account active</label>
         </>}
         <label className="block text-sm">{accountDraft.mode === "password" ? "New password" : accountDraft.id ? "Reset password (optional)" : portalRole === "student" ? "Student password is generated automatically" : "Initial password"}<Input type="password" autoComplete="new-password" minLength={8} disabled={portalRole === "student" && accountDraft.mode !== "password"} value={accountDraft.password} onChange={event => updateDraft("password", event.target.value)} placeholder={accountDraft.mode === "password" ? "At least 8 characters" : ""} /></label>

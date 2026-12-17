@@ -8,8 +8,10 @@ from django.conf import settings
 
 
 class SchoolClass(models.Model):
-    """e.g. Form 4A, Form 3B."""
+    """e.g. Form 4A, Form 3B (Secondary) or Grade 5, ECD A (Primary)."""
+    SECTION_CHOICES = [('secondary', 'Secondary School'), ('primary', 'Primary School')]
     name = models.CharField(max_length=64, unique=True)
+    section = models.CharField(max_length=16, choices=SECTION_CHOICES, default='secondary', db_index=True)
     capacity = models.PositiveIntegerField(default=45)
     enrolled = models.PositiveIntegerField(default=0)  # denormalized count
     class_teacher = models.ForeignKey(

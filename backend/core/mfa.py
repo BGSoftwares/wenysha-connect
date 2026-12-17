@@ -177,6 +177,18 @@ def _challenge_key(mfa_token: str) -> str:
     return f"ablegod:mfa:challenge:{hashlib.sha256(mfa_token.encode('utf-8')).hexdigest()}"
 
 
+def remember_challenge_section(mfa_token: str, section: str) -> None:
+    """Keep the school section chosen at step 1 of sign-in until the code is verified in step 2."""
+    cache.set(_challenge_key(mfa_token) + ':section', section, MFA_CHALLENGE_TIMEOUT)
+
+
+def pop_challenge_section(mfa_token: str):
+    key = _challenge_key(mfa_token) + ':section'
+    section = cache.get(key)
+    cache.delete(key)
+    return section
+
+
 def parse_mfa_token(mfa_token: str) -> int:
     """Return the user id inside a signed MFA token; raises BadSignature/SignatureExpired/ValueError."""
     raw = TimestampSigner(salt=SIGNER_SALT).unsign(mfa_token, max_age=MFA_CHALLENGE_TIMEOUT)

@@ -16,7 +16,8 @@ class SchoolClassSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SchoolClass
-        fields = ['id', 'name', 'capacity', 'enrolled', 'class_teacher', 'class_teacher_name', 'parents_whatsapp_group']
+        fields = ['id', 'name', 'section', 'capacity', 'enrolled', 'class_teacher', 'class_teacher_name', 'parents_whatsapp_group']
+        read_only_fields = ['section']
 
     def get_enrolled(self, obj):
         return obj.students.count()
@@ -264,6 +265,17 @@ class NextOfKinInputSerializer(serializers.Serializer):
 
 
 class StudentSerializer(serializers.ModelSerializer):
+    def validate_school_class(self, value):
+        request = self.context.get('request')
+        if request is not None:
+            from core.sections import SECTION_LABELS, active_section
+            section = active_section(request)
+            if section is not None and value.section != section:
+                raise serializers.ValidationError(
+                    f'{value.name} belongs to the {SECTION_LABELS[value.section]}. Switch to that school to use it.'
+                )
+        return value
+
     student_id = serializers.CharField(read_only=True)
     class_name = serializers.CharField(source='school_class.name', read_only=True)
     account_email = serializers.EmailField(source='user.email', read_only=True, allow_null=True)

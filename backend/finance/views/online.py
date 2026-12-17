@@ -1,6 +1,7 @@
 import os
 import re
 import uuid
+from core.sections import in_active_section
 from core.roles import portal_role
 from decimal import Decimal, InvalidOperation
 from django.conf import settings
@@ -129,6 +130,8 @@ class OnlinePaymentListCreateView(APIView):
         try:
             invoice = Invoice.objects.select_related('student').get(pk=request.data.get('invoice'))
         except (Invoice.DoesNotExist, TypeError, ValueError):
+            return Response({'detail': 'Select a valid school invoice.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not in_active_section(request, invoice.student.school_class):
             return Response({'detail': 'Select a valid school invoice.'}, status=status.HTTP_400_BAD_REQUEST)
         if not _can_access_invoice(request.user, invoice):
             return Response({'detail': 'You cannot pay this student invoice.'}, status=status.HTTP_403_FORBIDDEN)

@@ -13,6 +13,7 @@ from attendance.models import AttendanceRecord, SchoolCalendarDay
 from exams.models import Exam, ExamMark
 from .permissions import IsPortalAdmin
 from .roles import portal_role, teacher_class_ids
+from .sections import scope_students
 from .scopes import teacher_marks_filter
 
 ATTENDED = ('present', 'late')
@@ -75,7 +76,7 @@ def upcoming_events(today: date):
     return events[:EVENTS_SHOWN]
 
 
-def academic_scope(user):
+def academic_scope(user, request=None):
     """Return (attendance records, marks) this user may see, or None for roles with no academic data.
 
     Students and parents only ever see marks from exams whose results have been published.
@@ -84,7 +85,11 @@ def academic_scope(user):
 
     role = portal_role(user)
     if role == 'admin':
-        return AttendanceRecord.objects.all(), ExamMark.objects.all()
+        records, marks = AttendanceRecord.objects.all(), ExamMark.objects.all()
+        if request is not None:
+            records = scope_students(records, request, 'student__school_class__section')
+            marks = scope_students(marks, request, 'student__school_class__section')
+        return records, marks
     if role == 'teacher':
         teacher = Teacher.objects.filter(user=user).first()
         class_ids = teacher_class_ids(user)
@@ -104,9 +109,9 @@ def academic_scope(user):
     return None
 
 
-def build_summary(user):
+def build_summary(user, request=None):
     today = timezone.localdate()
-    scope = academic_scope(user)
+    scope = academic_scope(user, request)
     if scope is None:
         trend, subjects = [], []
     else:
@@ -120,7 +125,7 @@ class DashboardSummaryView(APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
-        return Response(build_summary(request.user))
+        return Response(build_summary(request.user, request))
 
 
 class DashboardMineView(APIView):
@@ -128,4 +133,4 @@ class DashboardMineView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response(build_summary(request.user))
+        return Response(build_summary(request.user, request))

@@ -1,4 +1,5 @@
 from django.db import transaction
+from core.sections import in_active_section
 from django.db.models import Exists, OuterRef, Q
 from decimal import Decimal, ROUND_HALF_UP
 from django.utils import timezone
@@ -27,6 +28,10 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
     queryset = SchoolClass.objects.select_related('class_teacher').all().order_by('id')
     serializer_class = SchoolClassSerializer
     permission_classes = [IsAuthenticatedAdminOrReadOnly]
+
+    def perform_create(self, serializer):
+        from core.sections import SECONDARY, active_section
+        serializer.save(section=active_section(self.request) or SECONDARY)
 
     def destroy(self, request, *args, **kwargs):
         school_class = self.get_object()
@@ -326,7 +331,7 @@ class StudentPerformanceSummaryView(APIView):
             raise ValidationError({'student': 'A valid student ID is required.'})
 
         student = Student.objects.select_related('school_class').filter(pk=student_id).first()
-        if not student:
+        if not student or not in_active_section(request, student.school_class):
             raise ValidationError({'student': 'The requested student was not found.'})
 
         if portal_role(request.user) == 'student':
