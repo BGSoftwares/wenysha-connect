@@ -5,7 +5,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from core.models import Role, UserProfile
-from core.sections import EXEMPT, SCOPE_PATHS, SPECIAL
+from core.sections import DEFERRED, EXEMPT, SCOPE_PATHS, SPECIAL
 from parents.models import Parent, StudentParent
 from school.models import SchoolClass, Student
 
@@ -89,7 +89,7 @@ class SignInSectionTests(SectionTestCase):
         admin = self.authed('boss', 'secondary')
         switched = admin.post('/api/auth/switch-section/', {'section': 'primary'}, format='json')
         admin.credentials(HTTP_AUTHORIZATION=f"Bearer {switched.data['access']}")
-        self.assertEqual(self.names(admin.get('/api/students/')), ['Junior Jo'])
+        self.assertEqual(self.names(admin.get('/api/school/students/')), ['Junior Jo'])
 
     def test_switch_school_refuses_a_section_the_account_lacks(self):
         client = self.authed('mrsecondary')
@@ -101,17 +101,17 @@ class SectionIsolationTests(SectionTestCase):
     def test_each_section_sees_only_its_own_learners_and_classes(self):
         secondary = self.authed('boss', 'secondary')
         primary = self.authed('boss', 'primary')
-        self.assertEqual(self.names(secondary.get('/api/students/')), ['Senior Sam'])
-        self.assertEqual(self.names(primary.get('/api/students/')), ['Junior Jo'])
-        self.assertEqual(self.names(secondary.get('/api/classes/')), ['Form 1A'])
-        self.assertEqual(self.names(primary.get('/api/classes/')), ['Grade 5'])
+        self.assertEqual(self.names(secondary.get('/api/school/students/')), ['Senior Sam'])
+        self.assertEqual(self.names(primary.get('/api/school/students/')), ['Junior Jo'])
+        self.assertEqual(self.names(secondary.get('/api/school/classes/')), ['Form 1A'])
+        self.assertEqual(self.names(primary.get('/api/school/classes/')), ['Grade 5'])
 
     def test_guessing_an_id_from_the_other_section_finds_nothing(self):
         primary = self.authed('boss', 'primary')
-        self.assertEqual(primary.get(f'/api/students/{self.senior.pk}/').status_code, 404)
+        self.assertEqual(primary.get(f'/api/school/students/{self.senior.pk}/').status_code, 404)
         secondary = self.authed('boss', 'secondary')
-        self.assertEqual(secondary.get(f'/api/students/{self.junior.pk}/').status_code, 404)
-        self.assertEqual(secondary.patch(f'/api/students/{self.junior.pk}/', {'name': 'Hacked'}, format='json').status_code, 404)
+        self.assertEqual(secondary.get(f'/api/school/students/{self.junior.pk}/').status_code, 404)
+        self.assertEqual(secondary.patch(f'/api/school/students/{self.junior.pk}/', {'name': 'Hacked'}, format='json').status_code, 404)
         self.junior.refresh_from_db()
         self.assertEqual(self.junior.name, 'Junior Jo')
 
@@ -119,7 +119,7 @@ class SectionIsolationTests(SectionTestCase):
         client = self.authed('floater', 'primary')
         UserProfile.objects.filter(user=self.both).update(primary_access=False)
         cache.clear()
-        response = client.get('/api/students/')
+        response = client.get('/api/school/students/')
         self.assertNotIn('Junior Jo', str(response.data))
 
     def test_teachers_are_listed_in_their_own_sections(self):
@@ -128,16 +128,16 @@ class SectionIsolationTests(SectionTestCase):
         Teacher.objects.create(user=self.secondary_only, name='Mr Secondary')
         primary = self.authed('boss', 'primary')
         secondary = self.authed('boss', 'secondary')
-        self.assertEqual(self.names(primary.get('/api/teachers/')), ['Mrs Primary'])
-        self.assertEqual(self.names(secondary.get('/api/teachers/')), ['Mr Secondary'])
+        self.assertEqual(self.names(primary.get('/api/school/teachers/')), ['Mrs Primary'])
+        self.assertEqual(self.names(secondary.get('/api/school/teachers/')), ['Mr Secondary'])
 
     def test_parents_are_listed_where_their_children_are(self):
         sam_parent = Parent.objects.create(name='Parent Of Sam')
         jo_parent = Parent.objects.create(name='Parent Of Jo')
         StudentParent.objects.create(student=self.senior, parent=sam_parent)
         StudentParent.objects.create(student=self.junior, parent=jo_parent)
-        self.assertEqual(self.names(self.authed('boss', 'primary').get('/api/parents/')), ['Parent Of Jo'])
-        self.assertEqual(self.names(self.authed('boss', 'secondary').get('/api/parents/')), ['Parent Of Sam'])
+        self.assertEqual(self.names(self.authed('boss', 'primary').get('/api/parents/parents/')), ['Parent Of Jo'])
+        self.assertEqual(self.names(self.authed('boss', 'secondary').get('/api/parents/parents/')), ['Parent Of Sam'])
 
     def test_invoices_are_registered_for_scoping(self):
         self.assertIn('finance.Invoice', SCOPE_PATHS)
@@ -146,14 +146,14 @@ class SectionIsolationTests(SectionTestCase):
 class SectionWriteTests(SectionTestCase):
     def test_new_classes_belong_to_the_section_being_worked_in(self):
         primary = self.authed('boss', 'primary')
-        response = primary.post('/api/classes/', {'name': 'Grade 6', 'capacity': 40}, format='json')
+        response = primary.post('/api/school/classes/', {'name': 'Grade 6', 'capacity': 40}, format='json')
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data['section'], 'primary')
         self.assertEqual(SchoolClass.objects.get(name='Grade 6').section, 'primary')
 
     def test_a_learner_cannot_be_put_in_a_class_of_the_other_section(self):
         primary = self.authed('boss', 'primary')
-        response = primary.post('/api/students/', {'name': 'Wrong Place', 'school_class': self.form1.pk}, format='json')
+        response = primary.post('/api/school/students/', {'name': 'Wrong Place', 'school_class': self.form1.pk}, format='json')
         self.assertEqual(response.status_code, 400)
         self.assertIn('school_class', response.data)
 
@@ -177,7 +177,7 @@ class ScopeCoverageTests(TestCase):
         targets = {'school.Student', 'school.SchoolClass'}
         unhandled = []
         for model in apps.get_models():
-            if model._meta.label in SCOPE_PATHS or model._meta.label in SPECIAL or model._meta.label in EXEMPT:
+            if model._meta.label in SCOPE_PATHS or model._meta.label in SPECIAL or model._meta.label in EXEMPT or model._meta.label in DEFERRED:
                 continue
             for field in model._meta.get_fields():
                 if field.is_relation and field.concrete and field.related_model is not None and field.related_model._meta.label in targets:

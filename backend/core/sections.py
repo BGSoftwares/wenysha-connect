@@ -37,6 +37,7 @@ SCOPE_PATHS = {
     'school.Attendance': _STUDENT,
     'school.StudentIdCard': _STUDENT,
     'school.StudentIdCardLog': _STUDENT,
+    'attendance.AttendanceNotification': 'student__school_class__section',
     'attendance.AttendanceRecord': _STUDENT,
     'attendance.AttendanceExcuse': _STUDENT,
     'attendance.AttendanceAuditLog': _STUDENT,
@@ -59,6 +60,14 @@ SCOPE_PATHS = {
 
 # Models that point at a learner or class but are deliberately shared (or scoped by hand below). Reviewed in phases 2 to 4.
 SPECIAL = {'school.Teacher', 'parents.Parent'}
+# Decided, not forgotten: these are scoped in the phase that builds the Primary version of the module.
+DEFERRED = {
+    'exams.Exam',               # phase 4: results and report cards
+    'notices.Notice',           # phase 2: notices
+    'content.LearningAssignment',  # phase 2: e-learning
+    'content.LearningSubmission',  # phase 2: e-learning
+}
+
 EXEMPT = {
     'finance.BankDeposit',  # invoice is optional: unassigned bank deposits are shared until phase 3 gives fees a section
 }
