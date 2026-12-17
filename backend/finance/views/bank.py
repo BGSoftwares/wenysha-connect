@@ -4,6 +4,7 @@ import hmac
 import io
 import json
 import os
+from core.sections import in_active_section
 from core.roles import portal_role
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied
@@ -120,6 +121,8 @@ class BankDepositAssignView(APIView):
             deposit = BankDeposit.objects.get(pk=pk)
             invoice = Invoice.objects.get(pk=request.data.get('invoice'))
         except (BankDeposit.DoesNotExist, Invoice.DoesNotExist, TypeError, ValueError):
+            return Response({'detail': 'Choose a valid deposit and invoice.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not in_active_section(request, invoice.student.school_class):
             return Response({'detail': 'Choose a valid deposit and invoice.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             deposit = post_deposit(deposit.pk, invoice.pk, user=request.user, how=f'{request.user.get_username()}')

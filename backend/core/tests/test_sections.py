@@ -1,0 +1,191 @@
+from django.apps import apps
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from core.models import Role, UserProfile
+from core.sections import EXEMPT, SCOPE_PATHS, SPECIAL
+from parents.models import Parent, StudentParent
+from school.models import SchoolClass, Student
+
+PASSWORD = 'Str0ng!Passw0rd#1'
+
+
+def make_user(username, role_name, **flags):
+    role, _ = Role.objects.get_or_create(name=role_name)
+    user = User.objects.create_user(username=username, email=f'{username}@example.com', password=PASSWORD)
+    UserProfile.objects.create(user=user, role=role, full_name=username.title(), **flags)
+    return user
+
+
+class SectionTestCase(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.form1 = SchoolClass.objects.create(name='Form 1A')
+        self.grade5 = SchoolClass.objects.create(name='Grade 5', section='primary')
+        self.senior = Student.objects.create(name='Senior Sam', school_class=self.form1)
+        self.junior_user = make_user('junior', 'Student')
+        self.junior = Student.objects.create(name='Junior Jo', school_class=self.grade5, user=self.junior_user)
+        self.admin = make_user('boss', 'Admin')
+        self.admin.is_staff = True
+        self.admin.save()
+        self.both = make_user('floater', 'Class Teacher', primary_access=True)
+        self.primary_only = make_user('mrsprimary', 'Class Teacher', secondary_access=False, primary_access=True)
+        self.secondary_only = make_user('mrsecondary', 'Class Teacher')
+
+    def api(self, username, section=None):
+        client = APIClient()
+        body = {'email': username, 'password': PASSWORD}
+        if section:
+            body['section'] = section
+        response = client.post('/api/auth/login/', body, format='json')
+        return client, response
+
+    def authed(self, username, section=None):
+        client, response = self.api(username, section)
+        self.assertEqual(response.status_code, 200, response.data)
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+        return client
+
+    @staticmethod
+    def names(response):
+        rows = response.data['results'] if isinstance(response.data, dict) and 'results' in response.data else response.data
+        return sorted(row['name'] for row in rows)
+
+
+class SignInSectionTests(SectionTestCase):
+    def test_sign_in_records_the_chosen_section(self):
+        _, response = self.api('floater', 'primary')
+        self.assertEqual(response.data['user']['section'], 'primary')
+        self.assertEqual(sorted(response.data['user']['sections']), ['primary', 'secondary'])
+
+    def test_no_choice_opens_secondary_for_existing_accounts(self):
+        _, response = self.api('mrsecondary')
+        self.assertEqual(response.data['user']['section'], 'secondary')
+
+    def test_account_cannot_enter_a_section_it_does_not_belong_to(self):
+        _, response = self.api('mrsecondary', 'primary')
+        self.assertEqual(response.status_code, 403)
+        self.assertIn('Primary School', response.data['detail'])
+        _, response = self.api('mrsprimary', 'secondary')
+        self.assertEqual(response.status_code, 403)
+
+    def test_primary_only_account_opens_primary_without_choosing(self):
+        _, response = self.api('mrsprimary')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['user']['section'], 'primary')
+
+    def test_administrators_may_use_both(self):
+        for section in ('secondary', 'primary'):
+            _, response = self.api('boss', section)
+            self.assertEqual(response.data['user']['section'], section)
+
+    def test_switch_school_reissues_tokens_for_people_in_both(self):
+        client = self.authed('floater', 'secondary')
+        switched = client.post('/api/auth/switch-section/', {'section': 'primary'}, format='json')
+        self.assertEqual(switched.status_code, 200)
+        self.assertEqual(switched.data['user']['section'], 'primary')
+        admin = self.authed('boss', 'secondary')
+        switched = admin.post('/api/auth/switch-section/', {'section': 'primary'}, format='json')
+        admin.credentials(HTTP_AUTHORIZATION=f"Bearer {switched.data['access']}")
+        self.assertEqual(self.names(admin.get('/api/students/')), ['Junior Jo'])
+
+    def test_switch_school_refuses_a_section_the_account_lacks(self):
+        client = self.authed('mrsecondary')
+        self.assertEqual(client.post('/api/auth/switch-section/', {'section': 'primary'}, format='json').status_code, 403)
+        self.assertEqual(client.post('/api/auth/switch-section/', {'section': 'nonsense'}, format='json').status_code, 400)
+
+
+class SectionIsolationTests(SectionTestCase):
+    def test_each_section_sees_only_its_own_learners_and_classes(self):
+        secondary = self.authed('boss', 'secondary')
+        primary = self.authed('boss', 'primary')
+        self.assertEqual(self.names(secondary.get('/api/students/')), ['Senior Sam'])
+        self.assertEqual(self.names(primary.get('/api/students/')), ['Junior Jo'])
+        self.assertEqual(self.names(secondary.get('/api/classes/')), ['Form 1A'])
+        self.assertEqual(self.names(primary.get('/api/classes/')), ['Grade 5'])
+
+    def test_guessing_an_id_from_the_other_section_finds_nothing(self):
+        primary = self.authed('boss', 'primary')
+        self.assertEqual(primary.get(f'/api/students/{self.senior.pk}/').status_code, 404)
+        secondary = self.authed('boss', 'secondary')
+        self.assertEqual(secondary.get(f'/api/students/{self.junior.pk}/').status_code, 404)
+        self.assertEqual(secondary.patch(f'/api/students/{self.junior.pk}/', {'name': 'Hacked'}, format='json').status_code, 404)
+        self.junior.refresh_from_db()
+        self.assertEqual(self.junior.name, 'Junior Jo')
+
+    def test_a_token_from_a_section_the_account_lost_sees_nothing(self):
+        client = self.authed('floater', 'primary')
+        UserProfile.objects.filter(user=self.both).update(primary_access=False)
+        cache.clear()
+        response = client.get('/api/students/')
+        self.assertNotIn('Junior Jo', str(response.data))
+
+    def test_teachers_are_listed_in_their_own_sections(self):
+        from school.models import Teacher
+        Teacher.objects.create(user=self.primary_only, name='Mrs Primary')
+        Teacher.objects.create(user=self.secondary_only, name='Mr Secondary')
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        self.assertEqual(self.names(primary.get('/api/teachers/')), ['Mrs Primary'])
+        self.assertEqual(self.names(secondary.get('/api/teachers/')), ['Mr Secondary'])
+
+    def test_parents_are_listed_where_their_children_are(self):
+        sam_parent = Parent.objects.create(name='Parent Of Sam')
+        jo_parent = Parent.objects.create(name='Parent Of Jo')
+        StudentParent.objects.create(student=self.senior, parent=sam_parent)
+        StudentParent.objects.create(student=self.junior, parent=jo_parent)
+        self.assertEqual(self.names(self.authed('boss', 'primary').get('/api/parents/')), ['Parent Of Jo'])
+        self.assertEqual(self.names(self.authed('boss', 'secondary').get('/api/parents/')), ['Parent Of Sam'])
+
+    def test_invoices_are_registered_for_scoping(self):
+        self.assertIn('finance.Invoice', SCOPE_PATHS)
+
+
+class SectionWriteTests(SectionTestCase):
+    def test_new_classes_belong_to_the_section_being_worked_in(self):
+        primary = self.authed('boss', 'primary')
+        response = primary.post('/api/classes/', {'name': 'Grade 6', 'capacity': 40}, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['section'], 'primary')
+        self.assertEqual(SchoolClass.objects.get(name='Grade 6').section, 'primary')
+
+    def test_a_learner_cannot_be_put_in_a_class_of_the_other_section(self):
+        primary = self.authed('boss', 'primary')
+        response = primary.post('/api/students/', {'name': 'Wrong Place', 'school_class': self.form1.pk}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('school_class', response.data)
+
+    def test_learner_and_parent_logins_follow_their_classes(self):
+        self.junior.refresh_from_db()
+        profile = self.junior.user.profile
+        self.assertTrue(profile.primary_access)
+        self.assertFalse(profile.secondary_access)
+        parent_user = make_user('parentone', 'Parent')
+        parent = Parent.objects.create(user=parent_user, name='Parent One')
+        StudentParent.objects.create(student=self.senior, parent=parent)
+        StudentParent.objects.create(student=self.junior, parent=parent)
+        parent_user.profile.refresh_from_db()
+        self.assertTrue(parent_user.profile.primary_access and parent_user.profile.secondary_access)
+
+
+class ScopeCoverageTests(TestCase):
+    """Fails when someone adds a model that points at a learner or class without deciding how its section is handled."""
+
+    def test_every_learner_or_class_model_is_scoped_or_deliberately_exempt(self):
+        targets = {'school.Student', 'school.SchoolClass'}
+        unhandled = []
+        for model in apps.get_models():
+            if model._meta.label in SCOPE_PATHS or model._meta.label in SPECIAL or model._meta.label in EXEMPT:
+                continue
+            for field in model._meta.get_fields():
+                if field.is_relation and field.concrete and field.related_model is not None and field.related_model._meta.label in targets:
+                    unhandled.append(f'{model._meta.label}.{field.name}')
+        # Models reached only through a scoped parent are fine; list anything else for a decision.
+        self.assertEqual(unhandled, [], f'Decide the school section for: {unhandled}')
+
+    def test_every_scope_path_is_valid(self):
+        for label, path in SCOPE_PATHS.items():
+            model = apps.get_model(label)
+            model.objects.filter(**{path: 'primary'}).query  # raises FieldError on a bad path

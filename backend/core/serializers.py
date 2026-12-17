@@ -75,6 +75,8 @@ class AdminAccountSerializer(serializers.ModelSerializer):
     guardian_phone = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=32)
     guardian_email = serializers.EmailField(write_only=True, required=False, allow_blank=True)
     guardian_address = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    secondary_access = serializers.BooleanField(required=False)
+    primary_access = serializers.BooleanField(required=False)
 
     class Meta:
         model = User
@@ -83,6 +85,7 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             'full_name', 'role', 'role_name', 'phone', 'department', 'access_level', 'stream',
             'student_class', 'student_class_name', 'student_id', 'teaching_allocations', 'allocations',
             'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'guardian_address', 'password',
+            'secondary_access', 'primary_access',
         ]
         read_only_fields = ['date_joined', 'last_login', 'is_staff', 'role_name', 'allocations', 'student_class_name']
 
@@ -119,9 +122,12 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             profile = instance.profile
             data['full_name'] = profile.full_name or instance.get_full_name()
             data['role'] = profile.role_id
+            data['secondary_access'] = profile.secondary_access
+            data['primary_access'] = profile.primary_access
         except UserProfile.DoesNotExist:
             data['full_name'] = instance.get_full_name()
             data['role'] = None
+            data['secondary_access'] = data['primary_access'] = False
         preferences = self._profile_preferences(instance)
         from school.models import Student, Teacher
         teacher = Teacher.objects.filter(user=instance).first()
@@ -302,6 +308,8 @@ class AdminAccountSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        secondary_access = validated_data.pop('secondary_access', None)
+        primary_access = validated_data.pop('primary_access', None)
         full_name = validated_data.pop('full_name', '').strip()
         role = validated_data.pop('role')
         role_name = normalize_role_name(role.name)
@@ -389,12 +397,33 @@ class AdminAccountSerializer(serializers.ModelSerializer):
         if role_name == 'parent' and phone:
             from parents.models import Parent
             Parent.objects.filter(user=user).update(phone=phone)
+        if role_name != 'student':  # a learner's access follows their class (see school.signals)
+            self._apply_section_access(user, secondary_access, primary_access, creating=True)
         request = self.context.get('request')
         logger.info('Account created actor=%s target=%s role=%s', getattr(getattr(request, 'user', None), 'pk', None), user.pk, role_name)
         return user
 
+    def _apply_section_access(self, user, secondary_access, primary_access, creating=False):
+        """Which school sections the account may sign into. New accounts default to the section the admin is working in."""
+        from core.sections import PRIMARY, SECONDARY, active_section
+        if secondary_access is None and primary_access is None:
+            if not creating:
+                return
+            section = active_section(self.context.get('request')) or SECONDARY
+            secondary_access, primary_access = section == SECONDARY, section == PRIMARY
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        if secondary_access is not None:
+            profile.secondary_access = secondary_access
+        if primary_access is not None:
+            profile.primary_access = primary_access
+        if not (profile.secondary_access or profile.primary_access):
+            raise serializers.ValidationError({'secondary_access': 'Allow at least one school section.'})
+        profile.save(update_fields=['secondary_access', 'primary_access'])
+
     @transaction.atomic
     def update(self, instance, validated_data):
+        secondary_access = validated_data.pop('secondary_access', None)
+        primary_access = validated_data.pop('primary_access', None)
         full_name = validated_data.pop('full_name', serializers.empty)
         department = validated_data.pop('department', serializers.empty)
         phone = validated_data.pop('phone', serializers.empty)
@@ -502,6 +531,7 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             Parent.objects.filter(user=instance).update(phone=phone.strip())
         request = self.context.get('request')
         logger.info('Account updated actor=%s target=%s role=%s password_reset=%s', getattr(getattr(request, 'user', None), 'pk', None), instance.pk, normalize_role_name(current_profile.role.name) if current_profile and current_profile.role else '', bool(password))
+        self._apply_section_access(instance, secondary_access, primary_access)
         return instance
 
 
@@ -564,6 +594,7 @@ class SignUpSerializer(serializers.Serializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.CharField()
     password = serializers.CharField(write_only=True)
+    section = serializers.ChoiceField(choices=['secondary', 'primary'], required=False)
 
 
 class PendingApprovalActionSerializer(serializers.Serializer):

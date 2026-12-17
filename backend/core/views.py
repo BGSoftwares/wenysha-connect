@@ -20,6 +20,7 @@ from .permissions import IsPortalAdmin
 from .caching import get_portal_state
 from .throttling import LoginRateThrottle, MFARateThrottle, SignupRateThrottle, AccountLockoutManager
 from .tokens import get_tokens_for_user, revoke_user_tokens
+from .sections import SECONDARY, SECTION_LABELS, SECTIONS, allowed_sections, active_section
 from .session_cookies import (
     CookieSessionCSRFMixin,
     REFRESH_COOKIE_NAME,
@@ -41,6 +42,8 @@ from .mfa import (
     is_mfa_enabled_for_user,
     mask_email,
     parse_mfa_token,
+    pop_challenge_section,
+    remember_challenge_section,
     verify_mfa_challenge,
 )
 from school.models import Student, SchoolClass
@@ -90,20 +93,40 @@ def _find_login_user(identifier: str):
     )
 
 
-def _session_response(user, request=None) -> Response:
+def pick_section(user, requested=None):
+    """Choose the school section a sign-in opens. Returns (section, error_message)."""
+    allowed = allowed_sections(user)
+    if requested:
+        if requested in allowed:
+            return requested, None
+        return None, f'This account does not have access to the {SECTION_LABELS[requested]} portal. Ask the school administrator to add it.'
+    if SECONDARY in allowed:
+        return SECONDARY, None
+    if allowed:
+        return allowed[0], None
+    return None, 'This account is not linked to a school section. Please contact the school administrator.'
+
+
+def _session_response(user, request=None, section=None) -> Response:
     """Issue the access/refresh token pair for a fully authenticated user."""
+    if section is None:
+        section, section_error = pick_section(user)
+        if section_error:
+            return Response({'detail': section_error}, status=status.HTTP_403_FORBIDDEN)
     state = get_portal_state(user)
     if not state['role']:
         return Response(
             {'detail': 'This account has no portal role assigned. Please contact the school administrator.'},
             status=status.HTTP_403_FORBIDDEN,
         )
-    tokens = get_tokens_for_user(user, role=state['role'], full_name=state['full_name'])
+    tokens = get_tokens_for_user(user, role=state['role'], full_name=state['full_name'], section=section)
     tokens['user'].update(
         role=state['role'],
         full_name=state['full_name'],
         must_change_password=state['must_change_password'],
         mfa_setup_required=state['mfa_setup_required'],
+        section=section,
+        sections=allowed_sections(user),
     )
     if request is not None and uses_cookie_session(request):
         refresh = tokens.pop('refresh')
@@ -162,13 +185,19 @@ class LoginView(CookieSessionCSRFMixin, APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        section, section_error = pick_section(user, ser.validated_data.get('section'))
+        if section_error:
+            return Response({'detail': section_error}, status=status.HTTP_403_FORBIDDEN)
+
         if is_mfa_enabled_for_user(user):
             # Failure counters are only cleared once the whole login (both steps) succeeds.
-            response = Response(generate_mfa_challenge(user), status=status.HTTP_200_OK)
+            challenge = generate_mfa_challenge(user)
+            remember_challenge_section(challenge['mfa_token'], section)
+            response = Response(challenge, status=status.HTTP_200_OK)
             return mark_cookie_session_response(response) if uses_cookie_session(request) else response
 
         AccountLockoutManager.reset(identifier)
-        return _session_response(user, request)
+        return _session_response(user, request, section)
 
 
 class MFAVerifyView(CookieSessionCSRFMixin, APIView):
@@ -187,7 +216,10 @@ class MFAVerifyView(CookieSessionCSRFMixin, APIView):
 
         AccountLockoutManager.reset(user.username)
         AccountLockoutManager.reset(user.email)
-        return _session_response(user, request)
+        section, section_error = pick_section(user, pop_challenge_section(mfa_token))
+        if section_error:
+            return Response({'detail': section_error}, status=status.HTTP_403_FORBIDDEN)
+        return _session_response(user, request, section)
 
 
 class MFAResendView(APIView):
@@ -345,6 +377,20 @@ class LogoutAllView(APIView):
         return delete_refresh_cookie(response) if uses_cookie_session(request) else response
 
 
+class SwitchSectionView(CookieSessionCSRFMixin, APIView):
+    """Move a signed-in person who has accounts in both schools to the other section, with fresh tokens."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        requested = str(request.data.get('section', '')).strip()
+        if requested not in SECTIONS:
+            return Response({'detail': 'Choose Secondary School or Primary School.'}, status=status.HTTP_400_BAD_REQUEST)
+        section, error = pick_section(request.user, requested)
+        if error:
+            return Response({'detail': error}, status=status.HTTP_403_FORBIDDEN)
+        return _session_response(request.user, request, section)
+
+
 class CurrentUserView(APIView):
     """Return the signed-in user's profile for session restoration."""
     permission_classes = [permissions.IsAuthenticated]
@@ -363,6 +409,8 @@ class CurrentUserView(APIView):
         if phone is None:
             phone = Teacher.objects.filter(user=user).values_list('phone', flat=True).first()
         return Response({
+            'section': active_section(request),
+            'sections': allowed_sections(user),
             'id': user.id,
             'username': user.username,
             'email': user.email,

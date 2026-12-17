@@ -41,7 +41,37 @@ export function getToken(): string | null {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
-export function setTokens(access: string, user?: { id: number; email: string; username: string; role?: string; full_name?: string }): void {
+export type SchoolSection = "secondary" | "primary";
+export const SECTION_LABELS: Record<SchoolSection, string> = { secondary: "Secondary School", primary: "Primary School" };
+const SECTION_CHOICE_KEY = "ablegodcollege_section_choice";
+
+export type StoredUser = {
+  id: number; email: string; username: string; role?: string; full_name?: string;
+  section?: SchoolSection; sections?: SchoolSection[];
+};
+
+/** The school the person last picked on the sign-in page, so the picker opens on it next time. */
+export function getRememberedSection(): SchoolSection {
+  try {
+    return localStorage.getItem(SECTION_CHOICE_KEY) === "primary" ? "primary" : "secondary";
+  } catch {
+    return "secondary";
+  }
+}
+
+function rememberSection(section: SchoolSection | undefined): void {
+  if (!section) return;
+  try { localStorage.setItem(SECTION_CHOICE_KEY, section); } catch { /* private mode */ }
+}
+
+/** Mark the page so the Primary School accent colour applies. */
+export function applySectionTheme(section: SchoolSection | undefined): void {
+  if (typeof document === "undefined") return;
+  if (section === "primary") document.documentElement.setAttribute("data-section", "primary");
+  else document.documentElement.removeAttribute("data-section");
+}
+
+export function setTokens(access: string, user?: StoredUser): void {
   // A new login may belong to a different person on this browser. Drop cached
   // portal responses before the new identity starts issuing queries.
   queryClient.clear();
@@ -54,6 +84,8 @@ export function setTokens(access: string, user?: { id: number; email: string; us
   localStorage.removeItem(INACTIVITY_LOGOUT_KEY);
   if (user) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    rememberSection(user.section);
+    applySectionTheme(user.section);
   }
   dispatchAuthStateChange();
 }
@@ -65,16 +97,17 @@ export function clearAuth(): void {
   localStorage.removeItem(LEGACY_REFRESH_KEY);
   localStorage.removeItem(ACCESS_REFRESHED_AT_KEY);
   localStorage.removeItem(USER_KEY);
+  applySectionTheme(undefined);
   localStorage.removeItem(SESSION_ACTIVITY_KEY);
   sessionStorage.removeItem(CSRF_TOKEN_SESSION_KEY);
   dispatchAuthStateChange();
 }
 
-export function getStoredUser(): { id: number; email: string; username: string; role?: string; full_name?: string } | null {
+export function getStoredUser(): StoredUser | null {
   const raw = localStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as { id: number; email: string; username: string; role?: string; full_name?: string };
+    return JSON.parse(raw) as StoredUser;
   } catch {
     return null;
   }
@@ -92,6 +125,8 @@ export interface LoginResponse {
     full_name?: string;
     must_change_password?: boolean;
     mfa_setup_required?: boolean;
+    section?: SchoolSection;
+    sections?: SchoolSection[];
   };
 }
 
@@ -287,9 +322,16 @@ export function isMfaChallenge(result: LoginResult): result is MfaChallenge {
 }
 
 /** Step 1: password. Resolves with tokens, or with an MfaChallenge that must be completed via verifyMfa(). */
-export async function login(email: string, password: string): Promise<LoginResult> {
-  const data = await api.postCookieSession<LoginResult>("/auth/login/", { email, password });
+export async function login(email: string, password: string, section?: SchoolSection): Promise<LoginResult> {
+  const data = await api.postCookieSession<LoginResult>("/auth/login/", section ? { email, password, section } : { email, password });
   if (isMfaChallenge(data)) return data;
+  setTokens(data.access, data.user);
+  return data;
+}
+
+/** Move a signed-in person between the Secondary and Primary schools they may use. */
+export async function switchSection(section: SchoolSection): Promise<LoginResponse> {
+  const data = await api.post<LoginResponse>("/auth/switch-section/", { section });
   setTokens(data.access, data.user);
   return data;
 }

@@ -1,4 +1,5 @@
 from core.roles import is_admin, portal_role
+from core.sections import in_active_section
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -25,6 +26,12 @@ class ExamRankingView(APIView):
             exam = Exam.objects.get(pk=exam_id)
             student = Student.objects.select_related('school_class').get(pk=student_id)
         except (Exam.DoesNotExist, Student.DoesNotExist):
+            return Response(
+                {'detail': 'The requested exam or student was not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if not in_active_section(request, student.school_class):
             return Response(
                 {'detail': 'The requested exam or student was not found.'},
                 status=status.HTTP_404_NOT_FOUND,

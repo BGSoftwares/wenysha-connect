@@ -5,7 +5,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
-def get_tokens_for_user(user, role=None, full_name=None):
+def get_tokens_for_user(user, role=None, full_name=None, section=None):
     """
     Short-lived access token (sent with every request) plus a longer-lived
     refresh token (used only to get new access tokens). Refresh tokens rotate on
@@ -18,6 +18,8 @@ def get_tokens_for_user(user, role=None, full_name=None):
         refresh['role'] = role
     if full_name:
         refresh['full_name'] = full_name
+    if section:
+        refresh['section'] = section
     refresh['session_id'] = session_id
 
     return {

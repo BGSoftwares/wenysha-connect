@@ -39,6 +39,7 @@ import { enqueue, isOfflineError } from "@/lib/offlineOutbox";
 import { useOutboxItems } from "@/hooks/useOutbox";
 import OfflineSyncBanner from "@/components/OfflineSyncBanner";
 import GetAppButton from "@/components/GetAppButton";
+import SectionSwitcher from "@/components/SectionSwitcher";
 import MarkSheetSection from "@/components/teacher/MarkSheetSection";
 import ClassRegisterSection from "@/components/teacher/ClassRegisterSection";
 import LearningAssignmentsSection from "@/components/teacher/LearningAssignmentsSection";
@@ -1296,6 +1297,7 @@ const TeacherDashboard = () => {
             <button aria-label="Open messages" onClick={() => setActiveNav("messages")} className="relative p-2 rounded-xl hover:bg-white/10 transition-colors">
               <Bell className="h-6 w-6 text-white/90" />
             </button>
+            <SectionSwitcher className="hidden text-white sm:flex" />
             <GetAppButton className="border-white/20 bg-white/10 text-white hover:bg-white/20" />
             <Link to="/portal" onClick={signOutAndLeave} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">
               <LogOut className="h-4 w-4" />Sign Out

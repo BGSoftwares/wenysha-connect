@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.roles import portal_role
+from core.sections import SECONDARY, active_section
 from school.models import SchoolClass
 from school.serializers import StudentSerializer
 
@@ -89,7 +90,7 @@ class EnrolStudentView(APIView):
                 raise ValidationError(prefixed(payment.errors, 'payment'))
 
         with transaction.atomic():
-            school_class = self._resolve_class(student_data, data.get('new_class'))
+            school_class = self._resolve_class(student_data, data.get('new_class'), active_section(request) or SECONDARY)
             student_data['school_class'] = school_class.pk
             student_data.setdefault('status', 'Active')
             student_serializer = StudentSerializer(data=student_data, context={'request': request})
@@ -140,7 +141,7 @@ class EnrolStudentView(APIView):
         return Response(body, status=status.HTTP_201_CREATED)
 
     @staticmethod
-    def _resolve_class(student_data, new_class):
+    def _resolve_class(student_data, new_class, section=SECONDARY):
         if new_class:
             serializer = NewClassSerializer(data=new_class)
             if not serializer.is_valid():
@@ -148,7 +149,7 @@ class EnrolStudentView(APIView):
             name = serializer.validated_data['name'].strip()
             if SchoolClass.objects.filter(name__iexact=name).exists():
                 raise ValidationError({'new_class.name': f'A class called {name} already exists. Choose it from the list instead.'})
-            return SchoolClass.objects.create(name=name, capacity=serializer.validated_data['capacity'])
+            return SchoolClass.objects.create(name=name, capacity=serializer.validated_data['capacity'], section=section)
         class_id = student_data.get('school_class')
         if not class_id:
             raise ValidationError({'school_class': 'Choose a class or add a new one.'})
