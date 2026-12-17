@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -216,3 +218,52 @@ class PrimaryModuleTests(SectionTestCase):
         rows = primary.get('/api/content/materials/').data
         rows = rows['results'] if isinstance(rows, dict) else rows
         self.assertEqual(sorted(r['title'] for r in rows), ['Maths 7'])
+
+
+class PrimaryFinanceTests(SectionTestCase):
+    def rows(self, response):
+        return response.data['results'] if isinstance(response.data, dict) and 'results' in response.data else response.data
+
+    def test_fee_structures_belong_to_the_school_that_created_them(self):
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        body = {'name': 'Tuition', 'amount': '90.00', 'currency': 'USD', 'term': 'Term 1', 'form': 'Grade 3'}
+        self.assertEqual(primary.post('/api/finance/fee-structures/', body, format='json').status_code, 201)
+        self.assertEqual([r['form'] for r in self.rows(primary.get('/api/finance/fee-structures/'))], ['Grade 3'])
+        self.assertEqual(self.rows(secondary.get('/api/finance/fee-structures/')), [])
+
+    def test_standard_fee_uses_only_the_classes_own_school(self):
+        from finance.models import FeeStructure
+        from finance.views.enrolment import standard_fee
+        FeeStructure.objects.create(name='Tuition', amount='100', term='Term 1', form='Form 1')
+        FeeStructure.objects.create(name='Tuition', amount='60', term='Term 1', form='Grade 3', section='primary')
+        FeeStructure.objects.create(name='Levy', amount='5', term='Term 1', form='All Forms')
+        self.assertEqual(standard_fee('Grade 3', 'Term 1', 'USD', 'primary'), 60)
+        self.assertEqual(standard_fee('Form 1A', 'Term 1', 'USD', 'secondary'), 105)
+        # Secondary's own fees never include Primary's Grade 3 tuition (only the shared 'All Forms' levy applies).
+        self.assertEqual(standard_fee('Grade 3', 'Term 1', 'USD', 'secondary'), 5)
+
+    def test_expenses_and_the_income_summary_are_per_school(self):
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        body = {'description': 'Chalk', 'amount': '12.50', 'currency': 'USD', 'category': 'supplies', 'date': '2026-03-02'}
+        self.assertEqual(primary.post('/api/finance/expenses/', body, format='json').status_code, 201)
+        self.assertEqual(len(self.rows(primary.get('/api/finance/expenses/'))), 1)
+        self.assertEqual(len(self.rows(secondary.get('/api/finance/expenses/'))), 0)
+        summary = secondary.get('/api/finance/expenses/summary/?year=2026')
+        self.assertEqual(summary.data['totals'], {})
+
+    def test_bank_deposits_are_per_school_and_cannot_be_assigned_across(self):
+        from finance.models import BankDeposit, Invoice
+        deposit = BankDeposit.objects.create(
+            bank_txn_id='T1', amount='10.00', currency='USD', value_date=date(2026, 3, 2), section='primary',
+        )
+        invoice = Invoice.objects.create(student=self.senior, term='Term 1', amount='50.00', currency='USD', date=date(2026, 1, 10))
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        self.assertEqual(len(self.rows(primary.get('/api/finance/bank-deposits/'))), 1)
+        self.assertEqual(len(self.rows(secondary.get('/api/finance/bank-deposits/'))), 0)
+        response = secondary.post(f'/api/finance/bank-deposits/{deposit.pk}/assign/', {'invoice': invoice.pk}, format='json')
+        self.assertEqual(response.status_code, 400)
+        deposit.refresh_from_db()
+        self.assertIsNone(deposit.payment_id)

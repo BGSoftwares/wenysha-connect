@@ -1,4 +1,5 @@
 from core.roles import portal_role
+from core.sections import SECONDARY, active_section, scope_students
 from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 from rest_framework import permissions, status
@@ -31,7 +32,7 @@ class ExpenseListCreateView(APIView):
 
     def get(self, request):
         _require_expense_staff(request.user)
-        queryset = Expense.objects.select_related('recorded_by', 'voided_by')
+        queryset = Expense.objects.select_related('recorded_by', 'voided_by').filter(section=active_section(request) or SECONDARY)
         category = request.query_params.get('category')
         if category:
             queryset = queryset.filter(category=category)
@@ -62,6 +63,7 @@ class ExpenseListCreateView(APIView):
         except ValueError:
             return Response({'detail': 'Enter the date the money was spent.'}, status=status.HTTP_400_BAD_REQUEST)
         expense = Expense.objects.create(
+            section=active_section(request) or SECONDARY,
             date=spent_on, category=category, description=description[:255], paid_to=str(data.get('paid_to', ''))[:128],
             amount=amount, currency=currency, method=str(data.get('method', ''))[:32], reference=str(data.get('reference', ''))[:64],
             recorded_by=request.user,
@@ -74,7 +76,7 @@ class ExpenseDetailView(APIView):
 
     def post(self, request, pk):
         _require_expense_staff(request.user)
-        expense = Expense.objects.select_related('recorded_by', 'voided_by').filter(pk=pk).first()
+        expense = Expense.objects.select_related('recorded_by', 'voided_by').filter(pk=pk, section=active_section(request) or SECONDARY).first()
         if not expense:
             return Response({'detail': 'That expense no longer exists.'}, status=status.HTTP_404_NOT_FOUND)
         reason = str(request.data.get('reason', '')).strip()
@@ -100,10 +102,10 @@ class IncomeExpenseSummaryView(APIView):
         def bucket(month, currency):
             return months.setdefault(f'{year}-{month:02d}', {}).setdefault(currency, {'income': Decimal('0'), 'expenses': Decimal('0')})
 
-        for payment in Payment.objects.filter(date__year=year, status='posted').select_related('invoice'):
+        for payment in scope_students(Payment.objects.filter(date__year=year, status='posted'), request, 'invoice__student__school_class__section').select_related('invoice'):
             bucket(payment.date.month, payment.invoice.currency)['income'] += payment.amount
         by_category = {}
-        for expense in Expense.objects.filter(date__year=year, is_void=False):
+        for expense in Expense.objects.filter(date__year=year, is_void=False, section=active_section(request) or SECONDARY):
             bucket(expense.date.month, expense.currency)['expenses'] += expense.amount
             row = by_category.setdefault(expense.category, {'category': expense.category, 'label': expense.get_category_display(), 'totals': {}})
             row['totals'][expense.currency] = str(Decimal(row['totals'].get(expense.currency, '0')) + expense.amount)

@@ -21,6 +21,7 @@ class FinanceSequence(models.Model):
 
 class FeeStructure(models.Model):
     CURRENCY_CHOICES = [('USD', 'US Dollar'), ('ZWG', 'Zimbabwe Gold (ZiG)')]
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school's books
     name = models.CharField(max_length=128)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='USD')
@@ -259,6 +260,7 @@ class BankDeposit(models.Model):
     ``bank_txn_id`` is the bank's own transaction id, so importing the same line twice, or the
     bank retrying a webhook, can never credit a student twice.
     """
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school's books
     STATUS_CHOICES = [('matched', 'Matched'), ('unmatched', 'Needs review'), ('ignored', 'Ignored')]
     SOURCE_CHOICES = [('webhook', 'Bank feed'), ('csv', 'Statement import')]
 
@@ -297,6 +299,7 @@ class Expense(models.Model):
         ('events', 'Events and activities'), ('other', 'Other'),
     ]
 
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school's books
     date = models.DateField()
     category = models.CharField(max_length=16, choices=CATEGORY_CHOICES, default='other', db_index=True)
     description = models.CharField(max_length=255)

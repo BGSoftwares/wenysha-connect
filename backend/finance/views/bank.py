@@ -4,7 +4,7 @@ import hmac
 import io
 import json
 import os
-from core.sections import in_active_section
+from core.sections import SECONDARY, active_section, in_active_section
 from core.roles import portal_role
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied
@@ -45,7 +45,7 @@ class BankDepositListView(APIView):
 
     def get(self, request):
         _require_finance_staff(request.user)
-        queryset = BankDeposit.objects.select_related('invoice__student', 'payment')
+        queryset = BankDeposit.objects.select_related('invoice__student', 'payment').filter(section=active_section(request) or SECONDARY)
         wanted = request.query_params.get('status')
         if wanted in {'matched', 'unmatched', 'ignored'}:
             queryset = queryset.filter(status=wanted)
@@ -108,7 +108,7 @@ class BankDepositImportView(APIView):
             if not row.get('amount') and row.get('debit'):
                 continue  # money leaving the account is not a fee payment
             rows.append(row)
-        summary = ingest_deposits(rows, 'csv', default_currency=currency)
+        summary = ingest_deposits(rows, 'csv', default_currency=currency, section=active_section(request) or SECONDARY)
         return Response(summary, status=status.HTTP_200_OK)
 
 
@@ -122,7 +122,7 @@ class BankDepositAssignView(APIView):
             invoice = Invoice.objects.get(pk=request.data.get('invoice'))
         except (BankDeposit.DoesNotExist, Invoice.DoesNotExist, TypeError, ValueError):
             return Response({'detail': 'Choose a valid deposit and invoice.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not in_active_section(request, invoice.student.school_class):
+        if deposit.section != (active_section(request) or SECONDARY) or not in_active_section(request, invoice.student.school_class):
             return Response({'detail': 'Choose a valid deposit and invoice.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             deposit = post_deposit(deposit.pk, invoice.pk, user=request.user, how=f'{request.user.get_username()}')
@@ -137,7 +137,7 @@ class BankDepositIgnoreView(APIView):
 
     def post(self, request, pk):
         _require_finance_staff(request.user)
-        updated = BankDeposit.objects.filter(pk=pk, status='unmatched').update(
+        updated = BankDeposit.objects.filter(pk=pk, status='unmatched', section=active_section(request) or SECONDARY).update(
             status='ignored', note=f"Marked as not school fees by {request.user.get_username()}."[:255], matched_by=request.user,
         )
         if not updated:

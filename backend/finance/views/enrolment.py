@@ -44,16 +44,22 @@ class EnrolmentPaymentSerializer(serializers.Serializer):
 
 def form_label(class_name):
     match = re.match(r'\s*form\s*(\d+)', class_name or '', re.IGNORECASE)
-    return f'Form {match.group(1)}' if match else ''
+    if match:
+        return f'Form {match.group(1)}'
+    match = re.match(r'\s*grade\s*(\d+)', class_name or '', re.IGNORECASE)
+    if match:
+        return f'Grade {match.group(1)}'
+    match = re.match(r'\s*ecd\s*([a-z])\b', class_name or '', re.IGNORECASE)
+    return f'ECD {match.group(1).upper()}' if match else ''
 
 
-def standard_fee(class_name, term, currency):
+def standard_fee(class_name, term, currency, section=SECONDARY):
     """Total of the active fee structures that apply to this form, term and currency (None when there are none)."""
-    forms = {'All Forms', 'All'}
+    forms = {'All Forms', 'All', 'All Grades'}
     label = form_label(class_name)
     if label:
         forms.add(label)
-    structures = FeeStructure.objects.filter(active=True, currency=currency).filter(
+    structures = FeeStructure.objects.filter(active=True, currency=currency, section=section).filter(
         term__iexact=term,
     ).filter(form__in=forms)
     total = structures.aggregate(total=Sum('amount'))['total']
@@ -99,7 +105,7 @@ class EnrolStudentView(APIView):
             student = student_serializer.save()
 
             amount = fee.validated_data.get('invoice_amount') or standard_fee(
-                school_class.name, fee.validated_data['term'], fee.validated_data['currency'])
+                school_class.name, fee.validated_data['term'], fee.validated_data['currency'], school_class.section)
             if not amount:
                 raise ValidationError({'fee.invoice_amount': 'No fee structure matches this class and term. Enter the invoice amount.'})
             invoice_serializer = InvoiceSerializer(data={
