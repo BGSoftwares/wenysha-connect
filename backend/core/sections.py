@@ -81,7 +81,7 @@ def allowed_sections(user):
         return list(SECTIONS)
     profile = getattr(user, 'profile', None)
     if profile is None:
-        return []
+        return [SECONDARY]  # accounts created before profiles/sections existed stay in the original school
     allowed = []
     if profile.secondary_access:
         allowed.append(SECONDARY)
