@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Plus, Edit, Trash2, Search, Calendar, BookOpen, Users, CheckCircle, Clock, FileText, LockKeyhole, UnlockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { calculateGrade, GRADING_SCALE } from "@/lib/grading";
+import { calculateGrade, getGradingScale } from "@/lib/grading";
 import { useExams, useExamSchedules, useExamMarks, useSaveExamMark, useCreateExam, useUpdateExam, useClasses, useSubjects, useStudents, EXAM_REPORT_TYPES, Exam } from "@/lib/hooks";
 import { api, getErrorMessage } from "@/lib/api";
 import { buildExamName, getExamDisplayName } from "@/lib/examDisplay";
@@ -574,7 +574,7 @@ const ExamManagementSection = () => {
             <div className="bg-secondary/30 rounded-xl p-4 mb-6">
               <h4 className="font-semibold text-foreground text-sm mb-3">Grading Scale Reference</h4>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-                {GRADING_SCALE.map((item) => {
+                {getGradingScale().map((item) => {
                   const gradeInfo = calculateGrade(parseInt(item.range.split(' ')[0]) + 1);
                   return (
                     <div key={item.grade} className={`p-2 rounded-lg text-center ${gradeInfo.bgColor}`}>

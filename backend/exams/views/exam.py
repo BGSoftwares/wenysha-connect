@@ -1,4 +1,5 @@
 from collections import defaultdict
+from core.sections import SECONDARY, active_section
 from core.roles import is_admin, portal_role
 from django.db.models import Q
 from django.utils import timezone
@@ -14,6 +15,9 @@ class ExamViewSet(viewsets.ModelViewSet):
     queryset = Exam.objects.prefetch_related('classes', 'subjects').all()
     serializer_class = ExamSerializer
     filterset_fields = ['term', 'year', 'status', 'report_type', 'results_published']
+
+    def perform_create(self, serializer):
+        serializer.save(section=active_section(self.request) or SECONDARY)
 
     @staticmethod
     def _is_publish_request(value):

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from core.sections import active_section
 from .models import Exam, ExamSchedule, ExamMark, MarkSubmission, ReportCardReview
 from core.roles import is_admin, portal_role
 from school.models import SchoolClass, Student, Subject, TeacherSubjectClass
@@ -12,6 +13,14 @@ class ExamSerializer(serializers.ModelSerializer):
             'classes', 'subjects'
         ]
         read_only_fields = ['results_published_at']
+
+    def validate_classes(self, classes):
+        request = self.context.get('request')
+        section = active_section(request) if request is not None else None
+        wrong = [c.name for c in classes if section and c.section != section]
+        if wrong:
+            raise serializers.ValidationError(f"{', '.join(wrong)} belong to the other school. Switch school to use them.")
+        return classes
 
 
 class ExamScheduleSerializer(serializers.ModelSerializer):

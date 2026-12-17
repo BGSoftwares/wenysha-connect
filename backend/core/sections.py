@@ -38,6 +38,7 @@ SCOPE_PATHS = {
     'school.StudentIdCard': _STUDENT,
     'school.StudentIdCardLog': _STUDENT,
     'notices.Notice': 'section',
+    'exams.Exam': 'section',
     'finance.FeeStructure': 'section',
     'finance.Expense': 'section',
     'finance.BankDeposit': 'section',
@@ -69,7 +70,6 @@ SCOPE_PATHS = {
 SPECIAL = {'school.Teacher', 'parents.Parent'}
 # Decided, not forgotten: these are scoped in the phase that builds the Primary version of the module.
 DEFERRED = {
-    'exams.Exam',               # phase 4: results and report cards
 }
 
 EXEMPT = set()

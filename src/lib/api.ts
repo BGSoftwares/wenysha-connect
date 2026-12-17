@@ -3,6 +3,7 @@
  * Access tokens stay short-lived; browser refresh tokens use an HttpOnly cookie.
  */
 
+import { setGradingSection } from "./grading";
 import { queryClient } from "./queryClient";
 import { clearReadCache, isCacheable, loadRead, saveRead } from "./offlineReadCache";
 
@@ -66,6 +67,7 @@ function rememberSection(section: SchoolSection | undefined): void {
 
 /** Mark the page so the Primary School accent colour applies. */
 export function applySectionTheme(section: SchoolSection | undefined): void {
+  setGradingSection(section);
   if (typeof document === "undefined") return;
   if (section === "primary") document.documentElement.setAttribute("data-section", "primary");
   else document.documentElement.removeAttribute("data-section");
