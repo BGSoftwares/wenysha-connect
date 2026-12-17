@@ -18,6 +18,7 @@ class Exam(models.Model):
         ('completed', 'Completed'),
         ('grading', 'Grading in Progress'),
     ]
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school sits this exam
     name = models.CharField(max_length=255)
     report_type = models.CharField(max_length=32, choices=REPORT_TYPE_CHOICES, default='fortnightly_tests')
     results_published = models.BooleanField(default=False)

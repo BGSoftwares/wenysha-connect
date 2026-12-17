@@ -1,4 +1,5 @@
 from core.roles import is_admin, portal_role
+from core.sections import SECONDARY, active_section
 from django.db import connection, transaction
 from django.db.models import F, Q
 from rest_framework import status, viewsets
@@ -98,6 +99,8 @@ class ExamMarkSheetView(APIView):
         serializer = ExamMarkSheetSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
+        if values['exam'].section != (active_section(request) or SECONDARY):
+            raise ValidationError({'exam': 'This exam belongs to the other school. Switch school to use it.'})
         mark_rows = values['marks']
         student_ids = [row['student'].pk for row in mark_rows]
         if connection.features.supports_update_conflicts:

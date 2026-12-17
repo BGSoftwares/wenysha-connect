@@ -1,6 +1,14 @@
 // Grading System Utility
 // Based on ZIMSEC/Cambridge grading scale
 
+export type GradingSection = "secondary" | "primary";
+let gradingSection: GradingSection = "secondary";
+
+/** Which school's grading scale to use. Set once when a person signs in or switches school. */
+export const setGradingSection = (section: GradingSection | undefined): void => {
+  gradingSection = section === "primary" ? "primary" : "secondary";
+};
+
 export interface GradeInfo {
   grade: string;
   meaning: string;
@@ -18,6 +26,7 @@ export interface GradeInfo {
  * U: 0-39   (Ungraded/Fail)
  */
 export const calculateGrade = (percentage: number): GradeInfo => {
+  if (gradingSection === "primary") return calculatePrimaryGrade(percentage);
   if (percentage >= 70) {
     return { grade: "A", meaning: "Excellent", color: "text-green-700", bgColor: "bg-green-100" };
   } else if (percentage >= 60) {
@@ -31,6 +40,18 @@ export const calculateGrade = (percentage: number): GradeInfo => {
   } else {
     return { grade: "U", meaning: "Ungraded (Fail)", color: "text-red-700", bgColor: "bg-red-100" };
   }
+};
+
+/**
+ * Primary School scale: friendly bands instead of the ZIMSEC A–U grades.
+ * A: 80-100 Excellent, B: 65-79 Very Good, C: 50-64 Good, D: 40-49 Satisfactory, E: 0-39 Needs Support.
+ */
+export const calculatePrimaryGrade = (percentage: number): GradeInfo => {
+  if (percentage >= 80) return { grade: "A", meaning: "Excellent", color: "text-green-700", bgColor: "bg-green-100" };
+  if (percentage >= 65) return { grade: "B", meaning: "Very Good", color: "text-blue-700", bgColor: "bg-blue-100" };
+  if (percentage >= 50) return { grade: "C", meaning: "Good", color: "text-cyan-700", bgColor: "bg-cyan-100" };
+  if (percentage >= 40) return { grade: "D", meaning: "Satisfactory", color: "text-amber-700", bgColor: "bg-amber-100" };
+  return { grade: "E", meaning: "Needs Support", color: "text-orange-700", bgColor: "bg-orange-100" };
 };
 
 /**
@@ -95,6 +116,15 @@ export const getGradeColorClasses = (grade: string): { color: string; bgColor: s
  * Get an encouraging, subject-specific comment based on grade.
  */
 export const getGradeComment = (grade: string, subject = "this subject"): string => {
+  if (gradingSection === "primary") {
+    switch (grade.toUpperCase()) {
+      case "A": return `Excellent work in ${subject}! Keep shining.`;
+      case "B": return `Very good work in ${subject}. Keep practising to do even better.`;
+      case "C": return `Good effort in ${subject}. A little more practice will help.`;
+      case "D": return `${subject} is coming along. Practise a little every day.`;
+      default: return `Needs extra help in ${subject}. Please practise at home and ask your teacher for support.`;
+    }
+  }
   switch (grade.toUpperCase()) {
     case "A":
       return `Excellent work in ${subject}! Keep it up and continue challenging yourself.`;
@@ -121,6 +151,17 @@ export const getGradeComment = (grade: string, subject = "this subject"): string
  * E: 40 - 44
  * U: 0 - 39
  */
+export const PRIMARY_GRADING_SCALE = [
+  { range: "80 – 100", grade: "A", meaning: "Excellent" },
+  { range: "65 – 79", grade: "B", meaning: "Very Good" },
+  { range: "50 – 64", grade: "C", meaning: "Good" },
+  { range: "40 – 49", grade: "D", meaning: "Satisfactory" },
+  { range: "0 – 39", grade: "E", meaning: "Needs Support" },
+];
+
+/** The grading scale for the school the person is working in. */
+export const getGradingScale = () => (gradingSection === "primary" ? PRIMARY_GRADING_SCALE : GRADING_SCALE);
+
 export const GRADING_SCALE = [
   { range: "70 – 100", grade: "A", meaning: "Excellent" },
   { range: "60 – 69", grade: "B", meaning: "Very Good" },

@@ -267,3 +267,26 @@ class PrimaryFinanceTests(SectionTestCase):
         self.assertEqual(response.status_code, 400)
         deposit.refresh_from_db()
         self.assertIsNone(deposit.payment_id)
+
+
+class PrimaryResultsTests(SectionTestCase):
+    def test_exams_belong_to_the_school_that_set_them(self):
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        body = {'name': 'Term 1 Test', 'term': 'Term 1', 'year': '2026', 'start_date': '2026-03-01',
+                'end_date': '2026-03-05', 'status': 'scheduled', 'report_type': 'fortnightly_tests',
+                'classes': [self.grade5.pk], 'subjects': []}
+        response = primary.post('/api/exams/exams/', body, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        rows = lambda r: r.data['results'] if isinstance(r.data, dict) and 'results' in r.data else r.data
+        self.assertEqual(len(rows(primary.get('/api/exams/exams/'))), 1)
+        self.assertEqual(len(rows(secondary.get('/api/exams/exams/'))), 0)
+
+    def test_an_exam_cannot_include_the_other_schools_classes(self):
+        primary = self.authed('boss', 'primary')
+        body = {'name': 'Mixed', 'term': 'Term 1', 'year': '2026', 'start_date': '2026-03-01',
+                'end_date': '2026-03-05', 'status': 'scheduled', 'report_type': 'fortnightly_tests',
+                'classes': [self.form1.pk], 'subjects': []}
+        response = primary.post('/api/exams/exams/', body, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('classes', response.data)

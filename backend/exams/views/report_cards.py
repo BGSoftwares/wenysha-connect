@@ -1,4 +1,5 @@
 from collections import defaultdict
+from core.sections import SECONDARY, active_section
 from core.roles import is_admin, portal_role
 from django.db import transaction
 from django.db.models import Q
@@ -115,7 +116,7 @@ class ReportCardReviewViewSet(viewsets.ModelViewSet):
             raise ValidationError({'detail': 'Choose a valid exam and student report.'})
         exam = Exam.objects.filter(pk=exam_id).first()
         student = Student.objects.filter(pk=student_id).select_related('school_class').first()
-        if not exam or not student or not exam.classes.filter(pk=student.school_class_id).exists():
+        if not exam or not student or exam.section != (active_section(request) or SECONDARY) or not exam.classes.filter(pk=student.school_class_id).exists():
             raise ValidationError({'detail': 'The selected student does not belong to this exam.'})
         comment = self._comment_from_request(request, 'principal_comment')
         review, _ = ReportCardReview.objects.get_or_create(exam=exam, student=student)
