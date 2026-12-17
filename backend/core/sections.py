@@ -38,6 +38,9 @@ SCOPE_PATHS = {
     'school.StudentIdCard': _STUDENT,
     'school.StudentIdCardLog': _STUDENT,
     'notices.Notice': 'section',
+    'finance.FeeStructure': 'section',
+    'finance.Expense': 'section',
+    'finance.BankDeposit': 'section',
     'content.LearningMaterial': 'section',
     'content.LearningAssignment': 'school_class__section',
     'content.LearningSubmission': 'assignment__school_class__section',
@@ -69,9 +72,7 @@ DEFERRED = {
     'exams.Exam',               # phase 4: results and report cards
 }
 
-EXEMPT = {
-    'finance.BankDeposit',  # invoice is optional: unassigned bank deposits are shared until phase 3 gives fees a section
-}
+EXEMPT = set()
 
 
 def allowed_sections(user):

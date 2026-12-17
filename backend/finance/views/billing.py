@@ -1,4 +1,5 @@
 from core.roles import portal_role
+from core.sections import SECONDARY, active_section, scope_students
 from decimal import Decimal
 from django.core.exceptions import ValidationError as DjangoValidationError
 from pathlib import Path
@@ -39,6 +40,9 @@ class FeeStructureViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
     queryset = FeeStructure.objects.all()
     serializer_class = FeeStructureSerializer
     filterset_fields = ['term', 'form', 'active']
+
+    def perform_create(self, serializer):
+        serializer.save(section=active_section(self.request) or SECONDARY)
 
 
 class InvoiceViewSet(FinanceStaffWriteMixin, viewsets.ModelViewSet):
@@ -157,7 +161,7 @@ class BalancesViewSet(viewsets.ViewSet):
             raise PermissionDenied('Only Accounts or Admin can view the finance recommendation summary.')
 
         grouped_invoices = (
-            Invoice.objects.filter(is_void=False)
+            scope_students(Invoice.objects.filter(is_void=False), request, 'student__school_class__section')
             .values('student_id', 'currency')
             .annotate(total_billed=Sum('amount'), total_paid=Sum('paid'))
             .order_by('currency', 'student_id')
@@ -186,10 +190,10 @@ class BalancesViewSet(viewsets.ViewSet):
                 totals['credit_count'] += 1
                 totals['credit_total'] += abs(balance)
 
-        unmatched_deposits = BankDeposit.objects.filter(status='unmatched').values('currency').annotate(
+        unmatched_deposits = BankDeposit.objects.filter(status='unmatched', section=active_section(request) or SECONDARY).values('currency').annotate(
             count=Count('pk'), total=Sum('amount'),
         ).order_by('currency')
-        pending_checkouts = OnlinePayment.objects.filter(status='pending').values('currency').annotate(
+        pending_checkouts = scope_students(OnlinePayment.objects.filter(status='pending'), request, 'invoice__student__school_class__section').values('currency').annotate(
             count=Count('pk'), total=Sum('amount'),
         ).order_by('currency')
 

@@ -1,7 +1,7 @@
 import os
 import re
 import uuid
-from core.sections import in_active_section
+from core.sections import in_active_section, scope_students
 from core.roles import portal_role
 from decimal import Decimal, InvalidOperation
 from django.conf import settings
@@ -108,7 +108,7 @@ class OnlinePaymentListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        queryset = OnlinePayment.objects.select_related('invoice__student').all()
+        queryset = scope_students(OnlinePayment.objects.select_related('invoice__student').all(), request, 'invoice__student__school_class__section')
         role = portal_role(request.user)
         if role not in {'admin', 'accounts'}:
             queryset = queryset.filter(invoice__student_id__in=_student_ids_for_user(request.user))

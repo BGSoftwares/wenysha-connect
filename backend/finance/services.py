@@ -230,6 +230,7 @@ def post_deposit(deposit_id, invoice_id, user=None, how='Accounts'):
     _close_bank_notes(invoice, deposit)
     deposit.invoice = invoice
     deposit.payment = payment
+    deposit.section = invoice.student.school_class.section  # the books of the school the learner is in
     deposit.status = 'matched'
     deposit.matched_by = user
     deposit.note = f'Matched by {how}.'[:255]
@@ -295,7 +296,7 @@ def normalise_row(row, default_currency='USD'):
     }
 
 
-def ingest_deposits(rows, source, default_currency='USD'):
+def ingest_deposits(rows, source, default_currency='USD', section='secondary'):
     """Store deposits and auto-match them. Re-sending a line is harmless (it is counted as a duplicate)."""
     summary = {'created': 0, 'duplicates': 0, 'matched': 0, 'needs_review': 0, 'skipped': 0, 'errors': []}
     seen_lines = {}
@@ -319,7 +320,7 @@ def ingest_deposits(rows, source, default_currency='USD'):
             fields['bank_txn_id'] = 'CSV-' + hashlib.sha256(f'{line}|{seen_lines[line]}'.encode()).hexdigest()[:40]
         try:
             with transaction.atomic():
-                deposit = BankDeposit.objects.create(source=source, **fields)
+                deposit = BankDeposit.objects.create(source=source, section=section, **fields)
         except IntegrityError:
             summary['duplicates'] += 1
             continue
