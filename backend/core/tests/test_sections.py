@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -238,7 +240,8 @@ class PrimaryFinanceTests(SectionTestCase):
         FeeStructure.objects.create(name='Levy', amount='5', term='Term 1', form='All Forms')
         self.assertEqual(standard_fee('Grade 3', 'Term 1', 'USD', 'primary'), 60)
         self.assertEqual(standard_fee('Form 1A', 'Term 1', 'USD', 'secondary'), 105)
-        self.assertIsNone(standard_fee('Grade 3', 'Term 1', 'USD', 'secondary'))
+        # Secondary's own fees never include Primary's Grade 3 tuition (only the shared 'All Forms' levy applies).
+        self.assertEqual(standard_fee('Grade 3', 'Term 1', 'USD', 'secondary'), 5)
 
     def test_expenses_and_the_income_summary_are_per_school(self):
         primary = self.authed('boss', 'primary')
@@ -253,9 +256,9 @@ class PrimaryFinanceTests(SectionTestCase):
     def test_bank_deposits_are_per_school_and_cannot_be_assigned_across(self):
         from finance.models import BankDeposit, Invoice
         deposit = BankDeposit.objects.create(
-            bank_txn_id='T1', amount='10.00', currency='USD', value_date='2026-03-02', section='primary',
+            bank_txn_id='T1', amount='10.00', currency='USD', value_date=date(2026, 3, 2), section='primary',
         )
-        invoice = Invoice.objects.create(student=self.senior, term='Term 1', amount='50.00', currency='USD', date='2026-01-10')
+        invoice = Invoice.objects.create(student=self.senior, term='Term 1', amount='50.00', currency='USD', date=date(2026, 1, 10))
         primary = self.authed('boss', 'primary')
         secondary = self.authed('boss', 'secondary')
         self.assertEqual(len(self.rows(primary.get('/api/finance/bank-deposits/'))), 1)
