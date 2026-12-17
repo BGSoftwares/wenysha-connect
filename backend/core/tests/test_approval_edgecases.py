@@ -8,8 +8,7 @@ class EdgeCaseApprovalTests(TestCase):
     def setUp(self):
         # Admin for approve/reject actions
         self.admin = User.objects.create_superuser(username='admin2', email='admin2@local', password='adminpass')
-        if not SchoolClass.objects.exists():
-            SchoolClass.objects.create(name='Form 1A')
+        SchoolClass.objects.get_or_create(name='Form 1A')
         self.client = APIClient()
 
     def test_signup_password_mismatch_and_duplicate_email(self):

@@ -1,6 +1,7 @@
 from pathlib import Path
 import mimetypes
 
+from core.sections import SECONDARY, active_section
 from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse
@@ -255,6 +256,7 @@ class LearningMaterialViewSet(viewsets.ModelViewSet):
         visibility = 'staff' if role == 'accounts' else serializer.validated_data.get('visibility', 'class')
         serializer.save(
             visibility=visibility,
+            section=active_section(self.request) or SECONDARY,
             uploaded_by=display_name(self.request.user),
             uploaded_by_user=self.request.user,
         )

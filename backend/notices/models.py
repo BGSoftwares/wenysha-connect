@@ -17,6 +17,7 @@ class Notice(models.Model):
         ('rejected', 'Rejected'),
     ]
 
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school sees it
     title = models.CharField(max_length=255)
     content = models.TextField()
     author = models.CharField(max_length=128)
