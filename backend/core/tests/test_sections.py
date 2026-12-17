@@ -189,3 +189,28 @@ class ScopeCoverageTests(TestCase):
         for label, path in SCOPE_PATHS.items():
             model = apps.get_model(label)
             model.objects.filter(**{path: 'primary'}).query  # raises FieldError on a bad path
+
+
+class PrimaryModuleTests(SectionTestCase):
+    def test_primary_classes_are_provided(self):
+        names = set(SchoolClass.objects.filter(section='primary').values_list('name', flat=True))
+        self.assertTrue({'ECD A', 'ECD B', 'Grade 1', 'Grade 7'} <= names)
+
+    def test_notices_stay_in_the_school_that_sent_them(self):
+        primary = self.authed('boss', 'primary')
+        secondary = self.authed('boss', 'secondary')
+        body = {'title': 'Sports day', 'content': 'Friday', 'recipient_type': 'all_students'}
+        response = primary.post('/api/notices/notices/', body, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        titles = lambda r: sorted(row['title'] for row in (r.data['results'] if isinstance(r.data, dict) else r.data))
+        self.assertEqual(titles(primary.get('/api/notices/notices/')), ['Sports day'])
+        self.assertEqual(titles(secondary.get('/api/notices/notices/')), [])
+
+    def test_learning_materials_are_scoped(self):
+        from content.models import LearningMaterial
+        LearningMaterial.objects.create(title='Maths 7', subject_name='Maths', section='primary')
+        LearningMaterial.objects.create(title='Maths F4', subject_name='Maths')
+        primary = self.authed('boss', 'primary')
+        rows = primary.get('/api/content/materials/').data
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        self.assertEqual(sorted(r['title'] for r in rows), ['Maths 7'])

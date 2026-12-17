@@ -37,6 +37,10 @@ SCOPE_PATHS = {
     'school.Attendance': _STUDENT,
     'school.StudentIdCard': _STUDENT,
     'school.StudentIdCardLog': _STUDENT,
+    'notices.Notice': 'section',
+    'content.LearningMaterial': 'section',
+    'content.LearningAssignment': 'school_class__section',
+    'content.LearningSubmission': 'assignment__school_class__section',
     'attendance.AttendanceNotification': 'student__school_class__section',
     'attendance.AttendanceRecord': _STUDENT,
     'attendance.AttendanceExcuse': _STUDENT,
@@ -63,9 +67,6 @@ SPECIAL = {'school.Teacher', 'parents.Parent'}
 # Decided, not forgotten: these are scoped in the phase that builds the Primary version of the module.
 DEFERRED = {
     'exams.Exam',               # phase 4: results and report cards
-    'notices.Notice',           # phase 2: notices
-    'content.LearningAssignment',  # phase 2: e-learning
-    'content.LearningSubmission',  # phase 2: e-learning
 }
 
 EXEMPT = {

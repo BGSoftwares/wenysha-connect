@@ -79,6 +79,7 @@ class LearningMaterial(models.Model):
         ('staff', 'Staff only'),
     ]
 
+    section = models.CharField(max_length=16, default='secondary', db_index=True)  # which school sees it
     title = models.CharField(max_length=255)
     subject_name = models.CharField(max_length=128)
     class_name = models.CharField(max_length=64, blank=True)

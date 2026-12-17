@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from core.roles import display_name, is_admin, portal_role, teacher_class_ids
 from parents.models import StudentParent
 from school.models import Student
+from core.sections import SECONDARY, active_section
 from .models import Notice
 from .serializers import NoticeSerializer
 
@@ -91,6 +92,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
         publish = administrator or direct_message
         serializer.save(
             created_by=user,
+            section=active_section(self.request) or SECONDARY,
             author=display_name(user),
             pinned=serializer.validated_data.get('pinned', False) if administrator else False,
             status='approved' if publish else 'pending',
