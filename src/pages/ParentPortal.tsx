@@ -50,6 +50,7 @@ import ReportCardSection from "@/components/student/ReportCardSection";
 import ParentELearningSection from "@/components/parent/ParentELearningSection";
 import { formatLocalDateKey } from "@/lib/zimbabweSchoolCalendar";
 import { LoadingState } from "@/components/ui/states";
+import SectionSwitcher from "@/components/SectionSwitcher";
 
 const ParentPortal = () => {
     const { data: parentProfile, isLoading: isLoadingParent, error: parentProfileError, refetch: refetchParentProfile } = useParentProfile();
@@ -213,6 +214,7 @@ const ParentPortal = () => {
             <section className="portal-parent-hero relative overflow-hidden pb-24 pt-10 md:pb-28">
                 <div className="absolute inset-0 bg-noise opacity-10" />
                 <div className="container relative z-10 mx-auto space-y-6 px-4">
+                    <SectionSwitcher className="text-white" />
                     <div>
                         <p className="text-sm text-white/75">{new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening"}</p>
                         <h1 className="font-heading text-3xl font-semibold text-white md:text-5xl">{parentProfile?.name?.split(" ")[0] || "Parent"}</h1>
