@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { getStoredUser } from "@/lib/api";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,8 @@ import { useFeeStructures, useUpdateFeeStructure, useDeleteFeeStructure, useCrea
 import { toast } from "sonner";
 import { FINANCE_CURRENCIES, formatMoney, type FinanceCurrency } from "@/lib/finance";
 
+const defaultForm = () => (getStoredUser()?.section === "primary" ? "All Grades" : "All Forms");
+
 interface FeeStructuresSectionProps {
   activeSubNav: string;
 }
@@ -50,7 +54,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
     amount: "0",
     currency: "USD" as FinanceCurrency,
     term: "Term 1",
-    form: "All Forms",
+    form: defaultForm(),
     category: "Academic",
     boarding_type: "All",
     active: true
@@ -64,7 +68,7 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
 
   const handleAddFee = () => {
     setEditingFee(null);
-    setFormData({ name: "", amount: "0", currency: "USD", term: "Term 1", form: "All Forms", category: "Academic", boarding_type: "All", active: true });
+    setFormData({ name: "", amount: "0", currency: "USD", term: "Term 1", form: defaultForm(), category: "Academic", boarding_type: "All", active: true });
     setShowModal(true);
   };
 
@@ -344,11 +348,22 @@ const FeeStructuresSection = ({ activeSubNav }: FeeStructuresSectionProps) => {
                     <SelectValue placeholder="Select form" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Form 1">Form 1 Only</SelectItem>
-                    <SelectItem value="Form 2">Form 2 Only</SelectItem>
-                    <SelectItem value="Form 3">Form 3 Only</SelectItem>
-                    <SelectItem value="Form 4">Form 4 Only</SelectItem>
-                    <SelectItem value="All Forms">Universal Allocation</SelectItem>
+                    {getStoredUser()?.section === "primary" ? (
+                      <>
+                        {["ECD A", "ECD B", "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6", "Grade 7"].map((label) => (
+                          <SelectItem key={label} value={label}>{label} Only</SelectItem>
+                        ))}
+                        <SelectItem value="All Grades">Universal Allocation</SelectItem>
+                      </>
+                    ) : (
+                      <>
+                        <SelectItem value="Form 1">Form 1 Only</SelectItem>
+                        <SelectItem value="Form 2">Form 2 Only</SelectItem>
+                        <SelectItem value="Form 3">Form 3 Only</SelectItem>
+                        <SelectItem value="Form 4">Form 4 Only</SelectItem>
+                        <SelectItem value="All Forms">Universal Allocation</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>

@@ -11,11 +11,11 @@ export function isCacheable(path: string): boolean {
   return CACHEABLE.test(path);
 }
 
-function cacheKey(userId: number, url: string) {
+function cacheKey(userId: number | string, url: string) {
   return `${PREFIX}${userId}:${url}`;
 }
 
-export function saveRead(userId: number, url: string, data: unknown) {
+export function saveRead(userId: number | string, url: string, data: unknown) {
   try {
     const text = JSON.stringify({ savedAt: Date.now(), data });
     if (text.length > MAX_BYTES) return;
@@ -25,7 +25,7 @@ export function saveRead(userId: number, url: string, data: unknown) {
   }
 }
 
-export function loadRead<T>(userId: number, url: string): { data: T; savedAt: number } | null {
+export function loadRead<T>(userId: number | string, url: string): { data: T; savedAt: number } | null {
   try {
     const raw = localStorage.getItem(cacheKey(userId, url));
     if (!raw) return null;

@@ -73,6 +73,12 @@ export function applySectionTheme(section: SchoolSection | undefined): void {
   else document.documentElement.removeAttribute("data-section");
 }
 
+/** Offline copies belong to one person in one school, so switching school never shows the other school's lists. */
+function readCacheOwner(): string | undefined {
+  const user = getStoredUser();
+  return user ? `${user.id}:${user.section ?? "secondary"}` : undefined;
+}
+
 export function setTokens(access: string, user?: StoredUser): void {
   // A new login may belong to a different person on this browser. Drop cached
   // portal responses before the new identity starts issuing queries.
@@ -199,7 +205,7 @@ async function request<T>(
     res = await fetch(url, { ...init, headers, credentials: cookieSession ? "include" : init.credentials });
   } catch {
     // Only a plain read can be answered from the saved copy; anything that changes data must really reach the server.
-    const userId = getStoredUser()?.id;
+    const userId = readCacheOwner();
     if ((init.method ?? "GET") === "GET" && userId !== undefined && isCacheable(path)) {
       const saved = loadRead<T>(userId, url);
       if (saved) return saved.data;
@@ -233,7 +239,7 @@ async function request<T>(
     throw err;
   }
   if ((init.method ?? "GET") === "GET" && isCacheable(path)) {
-    const userId = getStoredUser()?.id;
+    const userId = readCacheOwner();
     if (userId !== undefined) saveRead(userId, url, data);
   }
   return data as T;
