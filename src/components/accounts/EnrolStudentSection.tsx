@@ -49,8 +49,12 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 }
 
 const formLabelOf = (className: string) => {
-  const match = className.match(/^\s*form\s*(\d+)/i);
-  return match ? `Form ${match[1]}` : "";
+  const form = className.match(/^\s*form\s*(\d+)/i);
+  if (form) return `Form ${form[1]}`;
+  const grade = className.match(/^\s*grade\s*(\d+)/i);
+  if (grade) return `Grade ${grade[1]}`;
+  const ecd = className.match(/^\s*ecd\s*([a-z])\b/i);
+  return ecd ? `ECD ${ecd[1].toUpperCase()}` : "";
 };
 
 /** Accounts office: add a learner, place them in a class, open the fee invoice for a term and year, and record the first payment. */
@@ -71,7 +75,7 @@ const EnrolStudentSection = () => {
     if (!className) return null;
     const form = formLabelOf(className);
     const matches = structures.filter((s) => s.active && s.currency === f.currency && s.term.toLowerCase() === f.term.toLowerCase()
-      && (["all forms", "all"].includes(s.form.toLowerCase()) || (form && s.form.toLowerCase() === form.toLowerCase())));
+      && (["all forms", "all", "all grades"].includes(s.form.toLowerCase()) || (form && s.form.toLowerCase() === form.toLowerCase())));
     return matches.length ? matches.reduce((sum, s) => sum + Number(s.amount), 0) : null;
   }, [structures, className, f.term, f.currency]);
 
