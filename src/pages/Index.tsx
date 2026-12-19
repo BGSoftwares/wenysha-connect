@@ -35,7 +35,7 @@ const stats = [
 const Index = () => (
   <Layout>
     {/* Gateway High Hero Carousel Scaling & Size */}
-    <section className="relative min-h-[600px] md:h-[92vh] w-full flex items-center justify-center overflow-hidden" aria-label="Able God College photographs">
+    <section className="relative min-h-[600px] md:h-[92vh] w-full flex items-center justify-center overflow-hidden" aria-label="Able God Group of Schools photographs">
       <HeroCarousel />
     </section>
 
@@ -87,7 +87,7 @@ const Index = () => (
       <div className="container mx-auto flex flex-col items-center justify-between gap-5 px-4 text-center md:flex-row md:text-left">
         <div>
           <h2 className="font-heading text-2xl font-bold">Take the portal with you</h2>
-          <p className="mt-1 max-w-xl text-white/80">Install the Able God College app on your Android phone, iPhone, Windows laptop or Linux computer to check results, fees and notices in one tap.</p>
+          <p className="mt-1 max-w-xl text-white/80">Install the Able God Group of Schools app on your Android phone, iPhone, Windows laptop or Linux computer to check results, fees and notices in one tap.</p>
         </div>
         <GetAppButton alwaysLabel className="border-[#d4a017] bg-[#d4a017] px-6 py-3 text-sm text-[#10264f] hover:bg-[#e0b030]" />
       </div>
@@ -97,7 +97,7 @@ const Index = () => (
       <div className="container mx-auto px-4">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#c51f67]">Able God College</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#c51f67]">Able God Group of Schools</p>
             <h2 className="mt-2 font-serif text-3xl font-black uppercase tracking-wide text-[#10264f]">Explore the Website</h2>
           </div>
           <Link to="/about" className="inline-flex items-center gap-2 font-semibold text-[#10264f] hover:text-[#c51f67]">

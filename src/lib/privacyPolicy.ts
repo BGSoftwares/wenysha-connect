@@ -1,7 +1,7 @@
 import { schoolContact } from "@/lib/schoolContact";
 
 /**
- * Able God College Data Privacy Policy. One source of truth for the Privacy page and the
+ * Able God Group of Schools Data Privacy Policy. One source of truth for the Privacy page and the
  * downloadable PDF, structured like a formal institutional policy document.
  */
 
@@ -42,7 +42,7 @@ export const dataPrivacyPolicy = {
     ],
   ] as [string, string][],
   contacts: {
-    officer: "The Data Protection Officer, Able God College",
+    officer: "The Data Protection Officer, Able God Group of Schools",
     email: "admissions@ablegodcollege.edu",
     website: "www.ablegodcollege.edu",
     phones: schoolContact.phones.map((phone) => phone.label),
@@ -53,14 +53,14 @@ export const dataPrivacyPolicy = {
     {
       title: "Introduction",
       intro:
-        "The Able God College Data Privacy Policy explains how the College lawfully collects, uses and protects personal information in line with the Zimbabwe Cyber and Data Protection Act [Chapter 12:07]. It applies to every stakeholder and every College service, including the school portal, and sets out the College's commitment to responsible data processing, transparency, legal compliance and the protection of privacy across all school operations.",
+        "The Able God Group of Schools Data Privacy Policy explains how the College lawfully collects, uses and protects personal information in line with the Zimbabwe Cyber and Data Protection Act [Chapter 12:07]. It applies to every stakeholder and every College service, including the school portal, and sets out the College's commitment to responsible data processing, transparency, legal compliance and the protection of privacy across all school operations.",
     },
     {
       title: "Definitions",
       intro:
         "For the purpose of this policy, as guided by the Cyber and Data Protection Act [Chapter 12:07], the following terms carry the meanings below:",
       items: [
-        { term: "“The College”", text: "refers to Able God College and all its campuses, departments and sections." },
+        { term: "“The College”", text: "refers to Able God Group of Schools and all its campuses, departments and sections." },
         {
           term: "“Stakeholders”",
           text: "refers to any individual who uses or accesses College services, including learners, parents and guardians, staff, alumni, applicants, suppliers, visitors, and anyone interacting with the College website or the school portal.",
@@ -265,7 +265,7 @@ export const dataPrivacyPolicy = {
         { text: "Cyber and Data Protection Act [Chapter 12:07] (Zimbabwe)." },
         { text: "Constitution of Zimbabwe (Right to Privacy)." },
         { text: "POTRAZ Data Protection Guidelines and Codes of Practice." },
-        { text: "Able God College Terms of Service and school rules." },
+        { text: "Able God Group of Schools Terms of Service and school rules." },
         { text: "Any other applicable national regulations governing information governance, ICT use and records management." },
       ],
     },

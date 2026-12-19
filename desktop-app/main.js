@@ -1,4 +1,4 @@
-// Able God College desktop app: a window around the live portal, so portal updates arrive without a new install.
+// Able God Group of Schools desktop app: a window around the live portal, so portal updates arrive without a new install.
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const path = require("path");
 
@@ -23,7 +23,7 @@ if (!app.requestSingleInstanceLock()) {
       height: 820,
       minWidth: 900,
       minHeight: 600,
-      title: "Able God College",
+      title: "Able God Group of Schools",
       icon: path.join(__dirname, "icon.png"),
       backgroundColor: "#ffffff",
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },

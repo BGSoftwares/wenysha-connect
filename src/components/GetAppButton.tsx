@@ -41,7 +41,7 @@ const GetAppButton = ({ className = "", alwaysLabel = false }: GetAppButtonProps
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Get the Able God College app</DialogTitle>
+            <DialogTitle>Get the Able God Group of Schools app</DialogTitle>
             <DialogDescription>Open results, fees, attendance and notices from your phone, laptop or desktop.</DialogDescription>
           </DialogHeader>
 

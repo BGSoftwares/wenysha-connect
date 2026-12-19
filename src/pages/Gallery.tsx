@@ -122,33 +122,33 @@ const categories = ["All", "School Photos", "School Posters & Designs"];
 
 const galleryItems: GalleryItem[] = [
   ...[
-    { src: g1, alt: "Able God College learners and school activities" },
-    { src: g2, alt: "Learners at Able God College" },
-    { src: g3, alt: "Able God College school community" },
-    { src: g4, alt: "Able God College learners in uniform" },
-    { src: g5, alt: "School event at Able God College" },
-    { src: g6, alt: "Able God College learners and teachers" },
-    { src: g7, alt: "Able God College school gathering" },
-    { src: g8, alt: "Able God College learners" },
-    { src: g9, alt: "Able God College school event" },
-    { src: g10, alt: "Able God College learners and staff" },
-    { src: g11, alt: "Able God College celebration" },
-    { src: g12, alt: "Able God College community" },
+    { src: g1, alt: "Able God Group of Schools learners and school activities" },
+    { src: g2, alt: "Learners at Able God Group of Schools" },
+    { src: g3, alt: "Able God Group of Schools school community" },
+    { src: g4, alt: "Able God Group of Schools learners in uniform" },
+    { src: g5, alt: "School event at Able God Group of Schools" },
+    { src: g6, alt: "Able God Group of Schools learners and teachers" },
+    { src: g7, alt: "Able God Group of Schools school gathering" },
+    { src: g8, alt: "Able God Group of Schools learners" },
+    { src: g9, alt: "Able God Group of Schools school event" },
+    { src: g10, alt: "Able God Group of Schools learners and staff" },
+    { src: g11, alt: "Able God Group of Schools celebration" },
+    { src: g12, alt: "Able God Group of Schools community" },
   ].map((item, index) => ({
     ...item,
     category: "School Photos" as const,
-    title: `Able God College photograph ${String(index + 1).padStart(2, "0")}`,
+    title: `Able God Group of Schools photograph ${String(index + 1).padStart(2, "0")}`,
   })),
   ...[
     {
       src: communityGroup1,
-      title: "Able God College community",
-      alt: "Able God College learners and staff gathered outdoors for a group photograph",
+      title: "Able God Group of Schools community",
+      alt: "Able God Group of Schools learners and staff gathered outdoors for a group photograph",
     },
     {
       src: communityGroup2,
       title: "Learners and staff together",
-      alt: "Able God College learners and teachers standing together in school uniform",
+      alt: "Able God Group of Schools learners and teachers standing together in school uniform",
     },
     {
       src: communityGroup3,
@@ -158,47 +158,47 @@ const galleryItems: GalleryItem[] = [
     {
       src: communityGroup4,
       title: "School gathering",
-      alt: "Able God College students and staff gathered outdoors",
+      alt: "Able God Group of Schools students and staff gathered outdoors",
     },
   ].map((item) => ({ ...item, category: "School Photos" as const })),
   {
     src: preparationProgram,
     category: "School Posters & Designs" as const,
     title: "Grade 7 to Form 1 Preparation Programme",
-    alt: "Able God College flyer for the free Grade 7 to Form 1 preparation programme, 12 October to December 2026",
+    alt: "Able God Group of Schools flyer for the free Grade 7 to Form 1 preparation programme, 12 October to December 2026",
     isPoster: true,
   },
   {
     src: communityGathering,
     category: "School Photos" as const,
-    title: "Able God College Community",
-    alt: "Able God College staff and community members gathered outdoors",
+    title: "Able God Group of Schools Community",
+    alt: "Able God Group of Schools staff and community members gathered outdoors",
   },
   {
     src: groupOfSchools,
     category: "School Posters & Designs" as const,
     title: "Able God Group of Schools",
-    alt: "Able God Group of Schools flyer featuring Able God Junior and Able God College",
+    alt: "Able God Group of Schools flyer featuring Able God Junior and Able God Group of Schools",
     isPoster: true,
   },
   {
     src: schoolAssembly,
     category: "School Photos" as const,
     title: "School Assembly",
-    alt: "Able God College learners gathered in navy and pink uniforms",
+    alt: "Able God Group of Schools learners gathered in navy and pink uniforms",
   },
   {
     src: examWishesShirt,
     category: "School Posters & Designs" as const,
     title: "Best Wishes in Your Exams T-shirt",
-    alt: "Navy Able God College T-shirt design wishing learners success in their exams",
+    alt: "Navy Able God Group of Schools T-shirt design wishing learners success in their exams",
     isPoster: true,
   },
   {
     src: communityCelebration,
     category: "School Photos" as const,
     title: "School Community Gathering",
-    alt: "Able God College staff and community members together outdoors",
+    alt: "Able God Group of Schools staff and community members together outdoors",
   },
   {
     src: novemberExams,
@@ -211,19 +211,19 @@ const galleryItems: GalleryItem[] = [
     src: funDay01,
     category: "School Photos" as const,
     title: "Sports day smiles",
-    alt: "Able God College learners in football jerseys and hats posing together on the sports field",
+    alt: "Able God Group of Schools learners in football jerseys and hats posing together on the sports field",
   },
   {
     src: funDay02,
     category: "School Photos" as const,
     title: "Jersey day crew",
-    alt: "Learners in football jerseys laughing together outdoors at Able God College",
+    alt: "Learners in football jerseys laughing together outdoors at Able God Group of Schools",
   },
   {
     src: funDay03,
     category: "School Photos" as const,
     title: "Fun day moments",
-    alt: "Able God College learners chatting and laughing during the fun day",
+    alt: "Able God Group of Schools learners chatting and laughing during the fun day",
   },
   {
     src: funDay04,
@@ -235,7 +235,7 @@ const galleryItems: GalleryItem[] = [
     src: funDay05,
     category: "School Photos" as const,
     title: "Team spirit",
-    alt: "Able God College learners in red football jerseys enjoying sports day",
+    alt: "Able God Group of Schools learners in red football jerseys enjoying sports day",
   },
   {
     src: funDay06,
@@ -247,7 +247,7 @@ const galleryItems: GalleryItem[] = [
     src: funDay07,
     category: "School Photos" as const,
     title: "Sun hats and good friends",
-    alt: "Two Able God College learners in sun hats posing on the school grounds",
+    alt: "Two Able God Group of Schools learners in sun hats posing on the school grounds",
   },
   {
     src: funDay08,
@@ -259,7 +259,7 @@ const galleryItems: GalleryItem[] = [
     src: funDay09,
     category: "School Photos" as const,
     title: "Marking progress reports",
-    alt: "Able God College teachers marking progress report books in a classroom",
+    alt: "Able God Group of Schools teachers marking progress report books in a classroom",
   },
   {
     src: funDay10,
@@ -271,19 +271,19 @@ const galleryItems: GalleryItem[] = [
     src: funDay11,
     category: "School Photos" as const,
     title: "Reports in progress",
-    alt: "Able God College staff marking progress reports together around a table",
+    alt: "Able God Group of Schools staff marking progress reports together around a table",
   },
   {
     src: funDay12,
     category: "School Photos" as const,
     title: "Braai day on the grill",
-    alt: "Staff grilling pork chops on an open braai beside the pink wall at Able God College",
+    alt: "Staff grilling pork chops on an open braai beside the pink wall at Able God Group of Schools",
   },
   {
     src: funDay13,
     category: "School Photos" as const,
     title: "Tending the braai",
-    alt: "A staff member in an Able God College Best Wishes T-shirt turning meat on the grill while a colleague serves",
+    alt: "A staff member in an Able God Group of Schools Best Wishes T-shirt turning meat on the grill while a colleague serves",
   },
   {
     src: funDay14,
@@ -325,7 +325,7 @@ const galleryItems: GalleryItem[] = [
     src: funDay20,
     category: "School Photos" as const,
     title: "Jersey day on campus",
-    alt: "Two Able God College learners in a pink jersey and tracksuit jacket along the classroom block",
+    alt: "Two Able God Group of Schools learners in a pink jersey and tracksuit jacket along the classroom block",
   },
   {
     src: funDay21,
@@ -517,7 +517,7 @@ const galleryItems: GalleryItem[] = [
     src: funDay52,
     category: "School Photos" as const,
     title: "Examination in progress",
-    alt: "Staff in jerseys smiling outside a classroom with an Able God College examination-in-progress sign",
+    alt: "Staff in jerseys smiling outside a classroom with an Able God Group of Schools examination-in-progress sign",
   },
   {
     src: funDay53,
@@ -672,7 +672,7 @@ const Gallery = () => {
         <div className="absolute inset-0">
           <img
             src={schoolAssembly}
-            alt="Able God College gallery gathering"
+            alt="Able God Group of Schools gallery gathering"
             className="w-full h-full object-cover object-center"
             style={{ objectPosition: "center 30%" }}
           />
@@ -693,7 +693,7 @@ const Gallery = () => {
 
             <p className="text-white/85 text-lg md:text-xl font-light leading-relaxed max-w-2xl mx-auto">
               Visual glimpses into the vibrant student life, academic achievements, morning assemblies, and faith
-              moments at Able God College.
+              moments at Able God Group of Schools.
             </p>
           </div>
         </div>

@@ -28,11 +28,11 @@ const HomePurposeSection = () => (
         <figure className="relative overflow-hidden rounded-3xl bg-[#10264f] p-7 text-white shadow-xl md:p-10">
           <Sparkles className="absolute right-6 top-6 h-8 w-8 text-[#ed2b78]/70" aria-hidden="true" />
           <blockquote className="max-w-3xl font-serif text-xl font-semibold leading-relaxed md:text-2xl">
-            “Able God College exists not merely to produce students who pass examinations, but to shape young men and women of faith, integrity and purpose — citizens who will serve the nation and impact the world.”
+            “Able God Group of Schools exists not merely to produce students who pass examinations, but to shape young men and women of faith, integrity and purpose — citizens who will serve the nation and impact the world.”
           </blockquote>
           <figcaption className="mt-6 border-t border-white/15 pt-5">
             <span className="block font-bold text-white">Mrs. Gororo</span>
-            <span className="mt-1 block text-sm text-white/70">Principal, Able God College</span>
+            <span className="mt-1 block text-sm text-white/70">Principal, Able God Group of Schools</span>
             <span className="mt-3 block text-xs font-semibold uppercase tracking-[0.14em] text-[#f082a9]">A Word From the Principal</span>
           </figcaption>
         </figure>

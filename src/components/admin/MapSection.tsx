@@ -18,7 +18,7 @@ const MapSection = () => {
       {/* Header */}
       <div>
         <h2 className="font-heading text-xl font-bold text-foreground">School Campus Map</h2>
-        <p className="text-sm text-muted-foreground">Interactive map of Able God College facilities</p>
+        <p className="text-sm text-muted-foreground">Interactive map of Able God Group of Schools facilities</p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

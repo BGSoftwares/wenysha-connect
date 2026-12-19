@@ -61,7 +61,7 @@ export const Header = () => {
           {/* Logo */}
           <Link to="/" className="group flex shrink-0 items-center gap-2">
             <span className="rounded bg-white/10 p-1.5 backdrop-blur-md transition-colors group-hover:bg-white/20">
-              <img src={logo} alt="Able God College" className="h-12 w-12 object-contain" />
+              <img src={logo} alt="Able God Group of Schools" className="h-12 w-12 object-contain" />
             </span>
             <span className="ml-1 hidden border-l border-white/30 pl-3 sm:block">
               <span className="block whitespace-nowrap text-base font-extrabold leading-tight tracking-tight text-white lg:text-lg">Able God</span>

@@ -63,7 +63,7 @@ const About = () => (
       <div className="absolute inset-0">
         <img
           src={heroImg}
-          alt="Able God College community gathering"
+          alt="Able God Group of Schools community gathering"
           className="w-full h-full object-cover object-center"
           style={{ objectPosition: "center 35%" }}
         />
@@ -127,7 +127,7 @@ const About = () => (
             </div>
 
             <p className="text-muted-foreground leading-relaxed text-base">
-              Able God College was established with a singular, resolute conviction: that genuine education must nurture
+              Able God Group of Schools was established with a singular, resolute conviction: that genuine education must nurture
               the whole person — mind, character, and soul. Situated in Masvingo, Zimbabwe, we provide high-calibre
               secondary education designed to produce graduates who are academically competent, morally upright, and
               deeply patriotic.
@@ -172,7 +172,7 @@ const About = () => (
             <div className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border-4 border-white shadow-2xl bg-[#10264f]">
               <img
                 src={communityImg}
-                alt="Able God College learners in pink and navy uniform"
+                alt="Able God Group of Schools learners in pink and navy uniform"
                 className="w-full h-[440px] object-cover object-center transition-transform duration-500 hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
@@ -201,7 +201,7 @@ const About = () => (
           <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground">Our Core Values</h2>
           <div className="w-16 h-1 bg-accent mx-auto mt-3 rounded-full" />
           <p className="text-muted-foreground max-w-xl mx-auto text-sm mt-3">
-            These three timeless principles guide every lesson, interaction, and standard of behaviour at Able God College.
+            These three timeless principles guide every lesson, interaction, and standard of behaviour at Able God Group of Schools.
           </p>
         </div>
 
@@ -309,11 +309,11 @@ const About = () => (
       </div>
     </section>
 
-    {/* Experience Able God College CTA */}
+    {/* Experience Able God Group of Schools CTA */}
     <section className="py-20 bg-[#10264f] text-white">
       <div className="container mx-auto px-4 text-center max-w-3xl">
         <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">
-          Experience Able God College in Person
+          Experience Able God Group of Schools in Person
         </h2>
         <p className="text-white/80 text-base sm:text-lg leading-relaxed mb-8">
           We welcome prospective parents and learners to tour our campus, meet our educators, and explore our learning

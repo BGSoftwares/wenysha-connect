@@ -1,5 +1,5 @@
 export const schoolContact = {
-  name: "Able God College",
+  name: "Able God Group of Schools",
   address: "3878 Zexcom, Masvingo, Zimbabwe",
   // 20.10296° S, 30.79553° E (south and west are negative in map links)
   coordinates: { lat: -20.10296, lng: 30.79553 },

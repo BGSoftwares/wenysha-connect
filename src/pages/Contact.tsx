@@ -44,7 +44,7 @@ const Contact = () => {
       await api.post("/content/contact-messages/", formData);
       toast({
         title: "Message Sent Successfully",
-        description: "Thank you for contacting Able God College. Our admissions team will respond promptly.",
+        description: "Thank you for contacting Able God Group of Schools. Our admissions team will respond promptly.",
       });
       setFormData({
         name: "",
@@ -77,7 +77,7 @@ const Contact = () => {
         <div className="absolute inset-0">
           <img
             src={heroImg}
-            alt="Able God College community"
+            alt="Able God Group of Schools community"
             className="w-full h-full object-cover object-center"
             style={{ objectPosition: "center 30%" }}
           />
@@ -345,7 +345,7 @@ const Contact = () => {
                 </div>
 
                 <p className="text-sm text-white/85 leading-relaxed">
-                  The best way to understand what makes Able God College special is to see it for yourself.
+                  The best way to understand what makes Able God Group of Schools special is to see it for yourself.
                   Come visit our facilities, meet the teaching staff, and explore our learning environment.
                 </p>
 

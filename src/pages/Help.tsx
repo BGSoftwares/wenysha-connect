@@ -29,7 +29,7 @@ const Help = () => {
       questions: [
         {
           q: "How do I reset my password?",
-          a: `For help resetting your password, call Able God College at ${schoolContact.phones[0].label} or ${schoolContact.phones[1].label}.`
+          a: `For help resetting your password, call Able God Group of Schools at ${schoolContact.phones[0].label} or ${schoolContact.phones[1].label}.`
         },
         {
           q: "Why can't I log into my account?",

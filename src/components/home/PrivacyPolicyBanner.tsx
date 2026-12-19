@@ -18,7 +18,7 @@ const PrivacyPolicyBanner = () => {
               Data Privacy Policy
             </h2>
             <p className="mt-1 text-[#575264]">
-              How Able God College collects, uses and protects the personal information of learners, parents and staff.
+              How Able God Group of Schools collects, uses and protects the personal information of learners, parents and staff.
             </p>
           </div>
           <div className="flex flex-col items-center gap-3 sm:flex-row">

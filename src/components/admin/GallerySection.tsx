@@ -269,7 +269,7 @@ const GallerySection = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="font-heading text-xl font-bold text-foreground">Picture &amp; Media Management</h2>
-          <p className="text-sm text-muted-foreground">Manage and update every picture across Able God College: carousel slides, campus photos, and posters.</p>
+          <p className="text-sm text-muted-foreground">Manage and update every picture across Able God Group of Schools: carousel slides, campus photos, and posters.</p>
         </div>
         <Button onClick={() => setOpen(true)} variant="gold" className="shrink-0">
           <Plus className="mr-2 h-4 w-4" />

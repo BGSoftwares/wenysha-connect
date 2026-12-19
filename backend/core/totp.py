@@ -18,7 +18,7 @@ from django.core.cache import cache
 TOTP_DIGITS = 6
 TOTP_PERIOD = 30
 TOTP_WINDOW = 1  # accept the previous and next 30s step to tolerate clock drift
-ISSUER = 'Able God College'
+ISSUER = 'Able God Group of Schools'
 
 
 def generate_secret() -> str:

@@ -1,4 +1,4 @@
-"""Add fictional Able God College sample learners without changing existing records.
+"""Add fictional Able God Group of Schools sample learners without changing existing records.
 
 Run with: python manage.py seed_college_sample_students
 The command is idempotent and creates no login accounts or credentials.

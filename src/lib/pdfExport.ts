@@ -175,7 +175,7 @@ export function drawReportCardPage(
   if (schoolLogo) pdf.addImage(schoolLogo, "PNG", left + 2, 9, 18, 18);
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("times", "bold");
-  pdf.setFontSize(23);
+  pdf.setFontSize(17);
   pdf.text(schoolContact.name, left + 28, 19);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7);
@@ -587,7 +587,7 @@ export const exportFeeStatementPdf = async (data: FeeStatementPdfData) => {
   // Header
   pdf.setFontSize(18);
   pdf.setFont("helvetica", "bold");
-  pdf.text("ABLE GOD COLLEGE", pageWidth / 2, yPos, { align: "center" });
+  pdf.text("ABLE GOD GROUP OF SCHOOLS", pageWidth / 2, yPos, { align: "center" });
   yPos += 8;
   
   pdf.setFontSize(14);
@@ -701,7 +701,7 @@ export const buildAttendancePdf = async (opts: {
 
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(16);
-  pdf.text("ABLE GOD COLLEGE", pageWidth / 2, y, { align: "center" });
+  pdf.text("ABLE GOD GROUP OF SCHOOLS", pageWidth / 2, y, { align: "center" });
   y += 8;
   pdf.setFontSize(13);
   pdf.text("Class Attendance Register", pageWidth / 2, y, { align: "center" });
@@ -743,7 +743,7 @@ export const buildAttendancePdf = async (opts: {
   y += 8;
   pdf.setFontSize(8);
   pdf.setTextColor(100, 100, 100);
-  pdf.text("Generated from the Able God College teacher portal for the class parents WhatsApp group.", 14, y);
+  pdf.text("Generated from the Able God Group of Schools teacher portal for the class parents WhatsApp group.", 14, y);
   return pdf;
 };
 
@@ -777,7 +777,7 @@ const money = (value: number | string, currency: string) =>
 const schoolHeader = (pdf: jsPDF, title: string) => {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(18);
-  pdf.text("ABLE GOD COLLEGE", 105, 20, { align: "center" });
+  pdf.text("ABLE GOD GROUP OF SCHOOLS", 105, 20, { align: "center" });
   pdf.setFontSize(14);
   pdf.text(title, 105, 29, { align: "center" });
   pdf.setFont("helvetica", "normal");

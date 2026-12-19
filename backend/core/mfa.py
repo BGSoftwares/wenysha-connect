@@ -209,13 +209,13 @@ def generate_mfa_challenge(user: User) -> dict:
         data['code_hash'] = _hash_code(user.id, code)
         try:
             send_mail(
-                subject="Able God College - Your Login Verification Code",
+                subject="Able God Group of Schools - Your Login Verification Code",
                 message=(
                     f"Hello {user.get_full_name() or user.username},\n\n"
                     f"Your single-use login verification code is:\n\n    {code}\n\n"
                     "This code expires in 5 minutes.\n"
                     "If you did not try to sign in, contact the system administrator immediately.\n\n"
-                    "Able God College Security Team"
+                    "Able God Group of Schools Security Team"
                 ),
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],

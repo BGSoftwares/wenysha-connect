@@ -47,7 +47,7 @@ const PosterFrame = ({ title, children, footer }: PosterFrameProps) => (
       <div className="pointer-events-none absolute -bottom-10 right-16 h-20 w-64 rotate-[-9deg] rounded-full bg-accent/10" aria-hidden="true" />
       <div className="relative flex items-center gap-4">
         <span className="flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-white p-1.5 shadow-sm sm:h-[4.75rem] sm:w-[4.75rem]">
-          <img src={logo} alt="Able God College crest" className="h-full w-full object-contain" />
+          <img src={logo} alt="Able God Group of Schools crest" className="h-full w-full object-contain" />
         </span>
         <div className="min-w-0">
           <p className="font-serif text-lg font-black uppercase leading-tight tracking-wide text-primary sm:text-2xl">{schoolIdentity.name}</p>
@@ -200,7 +200,7 @@ const SchoolInformationPosters = ({
   sections = ["mission-vision", "results", "rules", "committee"],
   className = "",
 }: SchoolInformationPostersProps) => (
-  <section className={`bg-background py-14 md:py-20 ${className}`} aria-label="Able God College official information">
+  <section className={`bg-background py-14 md:py-20 ${className}`} aria-label="Able God Group of Schools official information">
     <div className="container mx-auto max-w-7xl space-y-7 px-4">
       {sections.map((section) => {
         const Content = posterContent[section];

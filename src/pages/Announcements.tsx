@@ -13,7 +13,7 @@ const Announcements = () => (
       <div className="absolute inset-0">
         <img
           src={heroImg}
-          alt="Able God College school gathering"
+          alt="Able God Group of Schools school gathering"
           className="w-full h-full object-cover object-center"
           style={{ objectPosition: "center 30%" }}
         />
@@ -35,7 +35,7 @@ const Announcements = () => (
 
           <p className="text-white/85 text-lg md:text-xl font-light leading-relaxed max-w-2xl mx-auto">
             Stay informed with the latest term calendar updates, special educational preparation initiatives, and
-            community news from Able God College.
+            community news from Able God Group of Schools.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -98,7 +98,7 @@ const Announcements = () => (
               </p>
               <p className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#c51f67]" />
-                <span><strong>Campus:</strong> Able God College, Masvingo</span>
+                <span><strong>Campus:</strong> Able God Group of Schools, Masvingo</span>
               </p>
               <p className="flex items-start gap-2 sm:col-span-2">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#c51f67]" />
@@ -119,7 +119,7 @@ const Announcements = () => (
           <div>
             <img
               src={communityGathering}
-              alt="Able God College community members gathered outdoors"
+              alt="Able God Group of Schools community members gathered outdoors"
               className="h-[300px] w-full object-cover"
             />
             <div className="border-t-4 border-primary p-7 sm:p-9 space-y-4">
@@ -129,7 +129,7 @@ const Announcements = () => (
               </h2>
               <p className="leading-relaxed text-sm text-muted-foreground">
                 A warm glimpse into the united community of educators, parents, and supporters who stand together to
-                invest in the next generation at Able God College.
+                invest in the next generation at Able God Group of Schools.
               </p>
 
               <div className="rounded-xl bg-background border border-border p-4 text-xs text-muted-foreground leading-relaxed">
@@ -154,7 +154,7 @@ const Announcements = () => (
     <section className="py-20 bg-[#10264f] text-white">
       <div className="container mx-auto px-4 text-center max-w-3xl">
         <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">
-          Enrol at Able God College
+          Enrol at Able God Group of Schools
         </h2>
         <p className="text-white/80 text-base sm:text-lg leading-relaxed mb-8">
           Admissions are open for Form 1 through A-Level. Tuition is <span className="text-accent font-bold">US$ 200 per term</span>.

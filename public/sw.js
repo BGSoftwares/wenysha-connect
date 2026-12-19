@@ -1,4 +1,4 @@
-/* Able God College service worker.
+/* Able God Group of Schools service worker.
  * Keeps the app installable and gives a friendly page when the phone is offline.
  * It never caches API calls, uploads or live data, so people always see current results and fees. */
 const VERSION = "agc-v2";

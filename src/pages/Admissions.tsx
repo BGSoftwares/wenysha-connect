@@ -43,22 +43,22 @@ const ableGodPhotos = [
   {
     src: communityGroup2,
     title: "Learners & Teachers in School Uniform",
-    description: "Able God College learners and teachers standing together in official school uniform.",
+    description: "Able God Group of Schools learners and teachers standing together in official school uniform.",
   },
   {
     src: s6256,
     title: "Proud in Pink and Navy",
-    description: "Able God College learners in full school uniform on campus grounds.",
+    description: "Able God Group of Schools learners in full school uniform on campus grounds.",
   },
   {
     src: s6255,
     title: "Our Learners on Campus",
-    description: "Learners standing together on the Able God College grounds.",
+    description: "Learners standing together on the Able God Group of Schools grounds.",
   },
   {
     src: communityGroup1,
     title: "School Community Gathering",
-    description: "Able God College learners and staff gathered outdoors.",
+    description: "Able God Group of Schools learners and staff gathered outdoors.",
   },
 ];
 
@@ -81,7 +81,7 @@ const applicationData: ApplicationTab[] = [
     id: "form1",
     label: "Form 1 Entry",
     eyebrow: "Standard Secondary Entry",
-    heading: "Joining Able God College at Form 1",
+    heading: "Joining Able God Group of Schools at Form 1",
     intro:
       "Form 1 admissions follow national Ministry of Primary & Secondary Education guidelines and Grade 7 examination clearance. Applications are accepted on a rolling basis with priority intake for the upcoming academic year.",
     documents: [
@@ -123,7 +123,7 @@ const applicationData: ApplicationTab[] = [
     id: "midstream",
     label: "Form 2 – Upper 6",
     eyebrow: "Midstream & A-Level Entry",
-    heading: "Joining Able God College — Form 2 to Upper 6",
+    heading: "Joining Able God Group of Schools — Form 2 to Upper 6",
     intro:
       "Enrolment into Form 2 through Form 4 and Lower/Upper 6 is available throughout the academic year, subject to class capacity. Academic records and subject combinations (Sciences, Commercials, Arts) are evaluated to ensure proper placement.",
     documents: [
@@ -173,7 +173,7 @@ const officeHours = [
 
 const admissionsFaqs = [
   {
-    q: "How much are the school fees at Able God College?",
+    q: "How much are the school fees at Able God Group of Schools?",
     a: "Tuition fees are US$ 200 per term across Forms 1 through 4 and A-Level. There is also a one-time application fee of US$ 30.",
   },
   {
@@ -181,7 +181,7 @@ const admissionsFaqs = [
     a: "We accept payments in USD and ZWG via EcoCash, OneMoney, Paynow, NBS Bank transfer, POS debit card swipe, and direct cash payments at the campus Accounts Office.",
   },
   {
-    q: "Can a student transfer to Able God College in the middle of a term or academic year?",
+    q: "Can a student transfer to Able God Group of Schools in the middle of a term or academic year?",
     a: "Yes. Midstream transfers for Form 2, Form 3, and Lower 6 are accepted throughout the year, subject to availability of desk space and satisfactory academic and conduct reports from the previous school.",
   },
   {
@@ -190,7 +190,7 @@ const admissionsFaqs = [
   },
   {
     q: "What subject pathways are offered at ZIMSEC O-Level and A-Level?",
-    a: "Able God College offers comprehensive ZIMSEC streams covering Sciences (Mathematics, Physics, Chemistry, Biology, Computer Science), Commercials (Accounting, Business Studies, Economics), and Arts & Humanities (History, Geography, English Literature, Shona, Heritage Studies).",
+    a: "Able God Group of Schools offers comprehensive ZIMSEC streams covering Sciences (Mathematics, Physics, Chemistry, Biology, Computer Science), Commercials (Accounting, Business Studies, Economics), and Arts & Humanities (History, Geography, English Literature, Shona, Heritage Studies).",
   },
   {
     q: "Are payment plans available for parents who cannot pay in full upfront?",
@@ -228,7 +228,7 @@ const Admissions = () => {
         <div className="absolute inset-0">
           <img
             src={heroImage}
-            alt="Able God College campus"
+            alt="Able God Group of Schools campus"
             className="w-full h-full object-cover object-center"
             style={{ objectPosition: "center 30%" }}
           />
@@ -239,7 +239,7 @@ const Admissions = () => {
           <div className="max-w-3xl mx-auto space-y-6">
             <span className="inline-flex items-center gap-2 bg-accent/90 text-accent-foreground text-xs font-bold tracking-widest uppercase px-5 py-2 rounded-full shadow-lg">
               <Sparkles className="h-3.5 w-3.5" />
-              Join the Able God College Family
+              Join the Able God Group of Schools Family
             </span>
 
             <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-white leading-tight tracking-tight">
@@ -249,7 +249,7 @@ const Admissions = () => {
             <div className="w-16 h-1 bg-accent mx-auto rounded-full" />
 
             <p className="text-white/85 text-lg md:text-xl font-light leading-relaxed max-w-2xl mx-auto">
-              Joining Able God College is the beginning of a transformative educational journey. Discover our
+              Joining Able God Group of Schools is the beginning of a transformative educational journey. Discover our
               admissions process, transparent fees, and enrolment guidelines below.
             </p>
 
@@ -291,7 +291,7 @@ const Admissions = () => {
       <section className="bg-muted/70 border-y border-border py-6">
         <div className="container mx-auto px-4">
           <p className="text-center text-xs sm:text-sm text-muted-foreground max-w-4xl mx-auto leading-relaxed italic">
-            Able God College admits students of any race, gender, religious background, tribe, national and ethnic
+            Able God Group of Schools admits students of any race, gender, religious background, tribe, national and ethnic
             origin to all the rights, privileges, programs, and activities generally accorded or made available to
             students at the school. It does not discriminate in administration of its educational policies, admissions
             policies, scholarship programs, and school-administered athletic, cultural, and spiritual activities.
@@ -299,14 +299,14 @@ const Admissions = () => {
         </div>
       </section>
 
-      {/* Why Able God College Section */}
+      {/* Why Able God Group of Schools Section */}
       <section className="py-20 bg-card">
         <div className="container mx-auto px-4">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Left Content */}
             <div className="space-y-6">
               <div>
-                <p className="text-accent font-bold uppercase tracking-widest text-xs mb-2">Why Able God College</p>
+                <p className="text-accent font-bold uppercase tracking-widest text-xs mb-2">Why Able God Group of Schools</p>
                 <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground leading-snug">
                   A Place Where Every Student Thrives
                 </h2>
@@ -314,7 +314,7 @@ const Admissions = () => {
               </div>
 
               <p className="text-muted-foreground leading-relaxed text-base">
-                Able God College offers far more than a standard secondary curriculum — it offers a supportive,
+                Able God Group of Schools offers far more than a standard secondary curriculum — it offers a supportive,
                 faith-grounded community where disciplined character, academic excellence, and Christian moral
                 integrity go hand in hand.
               </p>
@@ -361,7 +361,7 @@ const Admissions = () => {
               </div>
             </div>
 
-            {/* Right Image - Authentic Able God College Photos */}
+            {/* Right Image - Authentic Able God Group of Schools Photos */}
             <div className="relative">
               <div className="relative mx-auto max-w-lg overflow-hidden rounded-2xl border-4 border-white shadow-2xl bg-[#10264f]">
                 <img
@@ -652,7 +652,7 @@ const Admissions = () => {
             <span className="text-accent font-bold uppercase tracking-widest text-xs mb-2 block">
               Enrolment Call
             </span>
-            <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">Ready to Join Able God College?</h2>
+            <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">Ready to Join Able God Group of Schools?</h2>
             <p className="text-white/80 text-base sm:text-lg leading-relaxed">
               Begin your child's journey today. Apply online using our digital admissions form or download the official
               application form to submit in person.
@@ -692,7 +692,7 @@ const Admissions = () => {
                 <div>
                   <h3 className="font-heading text-xl font-bold text-foreground mb-1">Printable Application Form</h3>
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    Download the official Able God College Student Enrolment Form (PDF), print, fill out by hand, and bring to campus.
+                    Download the official Able God Group of Schools Student Enrolment Form (PDF), print, fill out by hand, and bring to campus.
                   </p>
                 </div>
               </div>
