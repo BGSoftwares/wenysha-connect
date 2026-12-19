@@ -7,7 +7,7 @@ import { getErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { calculateGrade, formatScore } from "@/lib/grading";
+import { calculateGrade, formatScore, getGradingScale } from "@/lib/grading";
 import { fetchAllPages, useExamMarks, useStudents } from "@/lib/hooks";
 import { drawSchoolLetterhead, loadSchoolLogoDataUrl } from "@/lib/pdfBranding";
 
@@ -315,7 +315,7 @@ const MarkSubmissionsSection = () => {
                           <td className="px-3 py-2 text-right font-medium">{percentage !== null ? `${percentage.toFixed(1)}%` : "—"}</td>
                           <td className="px-3 py-2 text-center">
                             <Badge
-                              variant={grade === "A" ? "default" : grade === "U" ? "destructive" : "secondary"}
+                              variant={grade === "A" ? "default" : grade === getGradingScale()[getGradingScale().length - 1].grade ? "destructive" : "secondary"}
                               className="text-xs"
                             >
                               {grade}

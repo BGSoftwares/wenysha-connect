@@ -6,7 +6,7 @@ import type jsPDF from "jspdf";
 import { loadJsPdf } from "@/lib/loadJsPdf";
 import { Button } from "@/components/ui/button";
 import { EXAM_REPORT_TYPES, useAcademicYears, useAllocations, useAttendanceRecords, useAttendanceReportSnapshots, useExamMarks, useExams, useRegenerateAttendanceSnapshot, useReportCardReviews, useSchoolTerms, useStudents, useSubjects, useUpdateExam, useUpdateReportCardReview, type Exam, type ExamMark, type ReportCardReview, type SchoolClass, type Student } from "@/lib/hooks";
-import { averagePercentage, calculateGrade, countedMarks, formatScore } from "@/lib/grading";
+import { averagePercentage, calculateGrade, countedMarks, formatScore, getGradingScale } from "@/lib/grading";
 import { getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime, getExamDisplayName, getExamFullLabel } from "@/lib/examDisplay";
 import { getReportAttendance, mapAttendanceSnapshot, type ReportAttendanceSummary } from "@/lib/reportAttendance";
@@ -210,7 +210,7 @@ const AdminReportCardsSection = ({ classes }: { classes: SchoolClass[] }) => {
 
   const analysis = useMemo(() => {
     const grades = new Map<string, number>();
-    ["A", "B", "C", "D", "E", "U"].forEach((grade) => grades.set(grade, 0));
+    getGradingScale().map((band) => band.grade).forEach((grade) => grades.set(grade, 0));
     const subjectTotals = new Map<number, { name: string; total: number; count: number }>();
     reports.forEach((report) => {
       const grade = calculateGrade(report.average).grade;
