@@ -92,11 +92,12 @@ import funDay65 from "@/assets/new-school-media/gallery-65.jpg";
 import funDay66 from "@/assets/new-school-media/gallery-66.jpg";
 import funDay67 from "@/assets/new-school-media/gallery-67.jpg";
 import funDay68 from "@/assets/new-school-media/gallery-68.jpg";
+import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Image, X } from "lucide-react";
 import { api } from "@/lib/api";
 
-type GalleryCategory = "School Photos" | "School Posters & Designs";
+type GalleryCategory = "School Photos" | "School Posters & Designs" | "Primary School Gallery";
 type GalleryItem = {
   id: number;
   src: string;
@@ -118,7 +119,8 @@ type PublishedGalleryItem = {
 const getRows = (response: PublishedGalleryItem[] | { results?: PublishedGalleryItem[] }) =>
   Array.isArray(response) ? response : response.results ?? [];
 
-const categories = ["All", "School Photos", "School Posters & Designs"];
+const PRIMARY_GALLERY = "Primary School Gallery" as const;
+const categories = ["All", "School Photos", "School Posters & Designs", PRIMARY_GALLERY];
 
 const galleryItems: GalleryItem[] = [
   ...[
@@ -632,11 +634,12 @@ const Gallery = () => {
 
   const visibleItems: GalleryItem[] = [
     ...uploadedItems.map((item) => {
-      const isPoster = item.category === "School Posters & Designs" || /poster|flyer|design/i.test(`${item.category} ${item.title}`);
+      const isPrimary = item.category === PRIMARY_GALLERY || /primary|junior|ecd/i.test(item.category);
+      const isPoster = !isPrimary && (item.category === "School Posters & Designs" || /poster|flyer|design/i.test(`${item.category} ${item.title}`));
       return {
         id: -item.id,
         src: item.image_url,
-        category: isPoster ? "School Posters & Designs" as const : "School Photos" as const,
+        category: isPrimary ? PRIMARY_GALLERY : isPoster ? "School Posters & Designs" as const : "School Photos" as const,
         title: item.title,
         alt: item.description || item.title,
         isPoster,
@@ -723,6 +726,13 @@ const Gallery = () => {
       {/* Gallery Grid */}
       <section className="py-12 bg-background">
         <div className="container mx-auto px-4">
+          {activeCategory === PRIMARY_GALLERY && (
+            <div className="mb-8 rounded-2xl border border-[#10264f]/10 bg-white p-5 text-center">
+              <h2 className="font-serif text-2xl font-bold text-[#10264f]">Primary School Gallery</h2>
+              <p className="mx-auto mt-1 max-w-xl text-sm text-muted-foreground">Life in ECD and Grades 1 to 7 at Able God Group of Schools.{filteredItems.length === 0 ? " Photos will appear here as soon as the school uploads them." : ""}</p>
+              <Link to="/primary" className="mt-3 inline-block text-sm font-bold text-[#c51f67] hover:underline">About our Primary School</Link>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredItems.map((item, index) => (
               <button

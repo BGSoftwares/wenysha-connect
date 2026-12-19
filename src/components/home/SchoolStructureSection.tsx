@@ -46,7 +46,7 @@ const SchoolStructureSection = () => (
         <div className="flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <article className="rounded-2xl border border-[#10264f]/10 bg-white p-5 shadow-sm">
-              <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#c51f67]">Junior School</span>
+              <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#c51f67]">Junior School · <Link to="/primary" className="underline hover:text-[#a71955]">Primary page</Link></span>
               <h3 className="mt-2 font-serif text-2xl font-black text-[#10264f]">ECD – Grade 6</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#575264]">A nurturing environment, caring teachers and a strong academic foundation.</p>
             </article>

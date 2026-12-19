@@ -19,7 +19,7 @@ import CountUp from "@/components/motion/CountUp";
 const quickLinks = [
   { icon: GraduationCap, title: "Admissions", description: "Enrolment details & US$ 200/term fees", path: "/admissions" },
   { icon: BookOpen, title: "Academics", description: "ZIMSEC results & curriculum pathways", path: "/academics" },
-  { icon: BookOpen, title: "Departments", description: "Academic faculty, disciplines & vision", path: "/departments" },
+  { icon: GraduationCap, title: "Primary School", description: "ECD A to Grade 7: classes, gallery & enrolment", path: "/primary" },
   { icon: Image, title: "Gallery", description: "View campus & learner photographs", path: "/gallery" },
   { icon: Bell, title: "Announcements", description: "Official school notices & updates", path: "/announcements" },
   { icon: Mail, title: "Contact", description: "Campus location & office hours", path: "/contact" },
@@ -74,6 +74,24 @@ const Index = () => (
     <Reveal><PhotoCarouselSection /></Reveal>
 
     <Reveal><SchoolStructureSection /></Reveal>
+
+    <Reveal>
+      <section className="bg-white py-12" aria-labelledby="home-primary-title">
+        <div className="container mx-auto max-w-5xl px-4">
+          <div className="flex flex-col gap-5 rounded-2xl bg-gradient-to-r from-[#10264f] to-[#c51f67] p-7 text-white md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/80">New · Early years to Grade 7</p>
+              <h2 id="home-primary-title" className="mt-1 font-serif text-3xl font-black">Our Primary School</h2>
+              <p className="mt-2 max-w-xl text-white/90">ECD A, ECD B and Grades 1 to 7 now have their own page, gallery and portal sign-in.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/primary" className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#10264f] transition hover:bg-white/90">Visit the Primary School <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link to="/gallery" className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-5 py-3 text-sm font-bold transition hover:bg-white/25">Primary gallery</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </Reveal>
 
     <Reveal><SchoolInformationPosters sections={["mission-vision"]} /></Reveal>
 
