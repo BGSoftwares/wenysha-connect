@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { DeveloperSignature } from "@/components/layout/DeveloperSignature";
@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import logo from "/able-god-college-logo.png";
 import campusPhoto from "@/assets/slides/slide-6252.jpeg";
-import { login, signup, getErrorMessage, clearAuth, isMfaChallenge, getRememberedSection, SECTION_LABELS, type SchoolSection } from "@/lib/api";
+import { login, signup, getErrorMessage, clearAuth, isMfaChallenge, getRememberedSection, applySectionTheme, getStoredUser, SECTION_LABELS, type SchoolSection } from "@/lib/api";
 import type { LoginResponse, MfaChallenge } from "@/lib/api";
 import { MfaCodeForm } from "@/components/auth/MfaCodeForm";
 import { toast } from "sonner";
@@ -30,6 +30,12 @@ const Auth = () => {
 
     // Form states
     const [section, setSection] = useState<SchoolSection>(getRememberedSection);
+
+    // Tint the page for the school being signed in to; restore the signed-in school's look when leaving.
+    useEffect(() => {
+        applySectionTheme(section);
+        return () => applySectionTheme(getStoredUser()?.section);
+    }, [section]);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [fullName, setFullName] = useState("");
@@ -186,7 +192,8 @@ const Auth = () => {
                                             {(["secondary", "primary"] as SchoolSection[]).map((item) => (
                                                 <label
                                                     key={item}
-                                                    className={`cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors focus-within:ring-4 focus-within:ring-accent/20 ${
+                                                    data-selected={section === item}
+                                                    className={`school-choice cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors focus-within:ring-4 focus-within:ring-accent/20 ${
                                                         section === item
                                                             ? "border-primary bg-primary text-primary-foreground"
                                                             : "border-slate-200 bg-blue-50 text-foreground hover:border-primary/40"
@@ -197,7 +204,7 @@ const Auth = () => {
                                                         name="school-section"
                                                         value={item}
                                                         checked={section === item}
-                                                        onChange={() => setSection(item)}
+                                                        onChange={() => { setSection(item); applySectionTheme(item); }}
                                                         className="sr-only"
                                                     />
                                                     {SECTION_LABELS[item]}
