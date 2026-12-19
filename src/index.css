@@ -1071,3 +1071,53 @@ html[data-section="primary"] {
   --primary: 24 86% 38%;
   --ring: 24 86% 38%;
 }
+
+/* Primary School look: forest green and sunflower instead of navy and pink, across sidebars, headers and cards. */
+html[data-section="primary"] {
+  --accent: 38 92% 45%;
+  --accent-foreground: 30 60% 10%;
+}
+html[data-section="primary"] .portal-dashboard {
+  --portal-navy: #0f3d2e;
+  --portal-pink: #d99a0b;
+  background-image:
+    radial-gradient(ellipse at 95% 0%, hsl(38 92% 45% / 0.1), transparent 34rem),
+    linear-gradient(180deg, hsl(48 40% 98%), hsl(150 25% 97%));
+}
+html[data-section="primary"] .portal-dashboard .portal-sidebar {
+  background: linear-gradient(180deg, #0c3326 0%, #145239 62%, #1d4a3a 100%);
+  border-right-color: hsl(45 90% 70% / 0.2);
+}
+html[data-section="primary"] .portal-dashboard .portal-header {
+  background: linear-gradient(105deg, #0c3326 0%, #17603f 58%, #c98a0a 100%);
+  border-bottom-color: hsl(45 90% 80% / 0.3);
+}
+html[data-section="primary"] .portal-dashboard main .bg-card.rounded-xl,
+html[data-section="primary"] .portal-dashboard main .bg-card.rounded-2xl,
+html[data-section="primary"] .portal-parent-dashboard .portal-parent-content .bg-card {
+  border-color: hsl(45 45% 86%);
+}
+html[data-section="primary"] .portal-dashboard main .bg-card.rounded-xl:hover,
+html[data-section="primary"] .portal-dashboard main .bg-card.rounded-2xl:hover {
+  border-color: hsl(42 70% 70%);
+}
+html[data-section="primary"] .portal-parent-dashboard .portal-parent-hero {
+  background: linear-gradient(115deg, #0c3326 0%, #17603f 58%, #c98a0a 100%);
+}
+html[data-section="primary"] .portal-access-shell {
+  background:
+    radial-gradient(ellipse at 15% 15%, hsl(38 92% 50% / 0.16), transparent 32rem),
+    radial-gradient(ellipse at 88% 82%, hsl(150 60% 20% / 0.12), transparent 30rem),
+    linear-gradient(135deg, #fbfaf3 0%, #f1f6f1 55%, #fffaf0 100%);
+}
+html[data-section="primary"] .portal-access-card {
+  border-color: hsl(45 45% 82%);
+}
+
+/* The school picker on the sign-in page. */
+.school-choice {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.school-choice[data-selected="true"] {
+  box-shadow: 0 8px 20px -14px hsl(var(--primary) / 0.8);
+}
