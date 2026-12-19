@@ -2,6 +2,7 @@ import { DashboardTable } from "@/components/dashboard/DashboardTable";
 import { useTableNavigation } from "@/hooks/useTableNavigation";
 import { downloadAuthenticatedFile, getErrorMessage } from "@/lib/api";
 import { exportReceiptPdf } from "@/lib/pdfExport";
+import { receiptFromPayment } from "@/lib/receipt";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,10 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Printer, Upload, Search, CreditCard, Receipt, Loader2, Calendar, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
+import { Plus, Printer, Upload, Search, CreditCard, Receipt, Loader2, Calendar, DollarSign, TrendingUp, AlertTriangle, ShoppingBag } from "lucide-react";
 import { usePayments, useVoidPayment, useInvoices, Payment as PaymentType } from "@/lib/hooks";
 import RecordPaymentDialog from "@/components/accounts/RecordPaymentDialog";
+import OtherPaymentDialog from "@/components/accounts/OtherPaymentDialog";
 import { toast } from "sonner";
 import { FINANCE_CURRENCIES, formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 
@@ -35,6 +37,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterMethod, setFilterMethod] = useState("all");
   // The sidebar's "Record Payment" entry opens the form straight away.
+  const [showOtherModal, setShowOtherModal] = useState(false);
   const [showRecordModal, setShowRecordModal] = useState(activeSubNav === "record-payment");
   useEffect(() => { if (activeSubNav === "record-payment") setShowRecordModal(true); }, [activeSubNav]);
   const [paymentToVoid, setPaymentToVoid] = useState<PaymentType | null>(null);
@@ -140,10 +143,16 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
             <Receipt className="h-5 w-5 text-primary" />
             Transaction Ledger
           </CardTitle>
-          <Button onClick={() => setShowRecordModal(true)} variant="gold" className="gap-2 shadow-lg shadow-accent/20">
-            <Plus className="h-4 w-4" />
-            Record Payment
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setShowOtherModal(true)} variant="outline" className="gap-2">
+              <ShoppingBag className="h-4 w-4" />
+              Uniform &amp; other payment
+            </Button>
+            <Button onClick={() => setShowRecordModal(true)} variant="gold" className="gap-2 shadow-lg shadow-accent/20">
+              <Plus className="h-4 w-4" />
+              Record Payment
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {/* Filters */}
@@ -204,17 +213,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
                       <TableCell className="text-sm">{formatSchoolDate(payment.date)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="hover:text-primary" disabled={payment.status === "voided"} aria-label={`Download receipt ${payment.receipt_no} as PDF`} title="Download receipt" onClick={() => exportReceiptPdf({
-                            receipt_no: payment.receipt_no,
-                            invoice_no: payment.invoice_no,
-                            student_name: payment.student_name,
-                            amount: payment.amount,
-                            currency: payment.currency,
-                            method: payment.method,
-                            reference: payment.reference,
-                            date: formatSchoolDate(payment.date),
-                            recorded_by: payment.recorded_by_name,
-                          })}>
+                          <Button variant="ghost" size="icon" className="hover:text-primary" disabled={payment.status === "voided"} aria-label={`Download receipt ${payment.receipt_no} as PDF`} title="Download receipt" onClick={() => exportReceiptPdf(receiptFromPayment(payment))}>
                             <Printer className="h-4 w-4" />
                           </Button>
                           {payment.receipt_url && <Button variant="ghost" size="icon" aria-label={`Download proof for ${payment.receipt_no}`} title="Download attached source proof" onClick={() => void downloadAuthenticatedFile(payment.receipt_url!, payment.receipt_filename || `proof-${payment.receipt_no}`).catch((error) => toast.error(getErrorMessage(error)))}><Upload className="h-4 w-4" /></Button>}
@@ -236,6 +235,7 @@ const PaymentsSection = ({ activeSubNav }: PaymentsSectionProps) => {
         </CardContent>
       </Card>
 
+      <OtherPaymentDialog open={showOtherModal} onOpenChange={setShowOtherModal} />
       <RecordPaymentDialog open={showRecordModal} onOpenChange={setShowRecordModal} invoices={invoices} />
       <Dialog open={Boolean(paymentToVoid)} onOpenChange={(open) => {
         if (!open && !voidPaymentMutation.isPending) {

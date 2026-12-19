@@ -38,7 +38,10 @@ class FeeStructure(models.Model):
 class Invoice(models.Model):
     STATUS_CHOICES = [('paid', 'Paid'), ('partial', 'Partial'), ('unpaid', 'Unpaid')]
     CURRENCY_CHOICES = FeeStructure.CURRENCY_CHOICES
+    KIND_CHOICES = [('fees', 'School fees'), ('other', 'Other payment')]
     invoice_no = models.CharField(max_length=32, unique=True)
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES, default='fees', db_index=True)
+    description = models.CharField(max_length=160, blank=True, default='')  # what was bought, e.g. School uniform - blazer
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='invoices')
     term = models.CharField(max_length=32)
     academic_year = models.CharField(max_length=16, blank=True, default='')  # the year the term belongs to, e.g. 2026

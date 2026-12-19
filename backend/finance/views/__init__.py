@@ -8,6 +8,7 @@ from .billing import (
     PaymentViewSet
 )  # noqa: F401
 from .enrolment import EnrolStudentView  # noqa: F401
+from .other_payments import OtherPaymentCreateView  # noqa: F401
 from .online import (
     OnlinePaymentConfigView,
     OnlinePaymentConfirmView,

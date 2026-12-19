@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { getErrorMessage } from "@/lib/api";
 import { formatMoney, formatSchoolDate, schoolDateInput } from "@/lib/finance";
 import { exportReceiptPdf } from "@/lib/pdfExport";
+import { receiptFromPayment } from "@/lib/receipt";
 import { creditAppliedTo, type PayerGroup, exceedsBalance, fullBalanceText, groupByPayer, payableFor, searchPayers } from "@/lib/paymentForm";
 import { paymentSchema, validateFile, type PaymentFormData } from "@/lib/validations";
 import { useCreatePayment, type Invoice, type Payment } from "@/lib/hooks";
@@ -155,10 +156,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, invoices, initialInvoiceId, i
               </dl>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="outline" className="h-11 flex-1 gap-2" onClick={() => exportReceiptPdf({
-                receipt_no: saved.receipt_no, invoice_no: saved.invoice_no, student_name: saved.student_name, amount: saved.amount,
-                currency: saved.currency, method: saved.method, reference: saved.reference, date: formatSchoolDate(saved.date), recorded_by: saved.recorded_by_name,
-              })}><Printer className="h-4 w-4" />Download receipt</Button>
+              <Button type="button" variant="outline" className="h-11 flex-1 gap-2" onClick={() => exportReceiptPdf(receiptFromPayment(saved))}><Printer className="h-4 w-4" />Download receipt</Button>
               <Button type="button" variant="outline" className="h-11 flex-1" onClick={recordAnother}>Record another payment</Button>
               <Button type="button" variant="gold" className="h-11 flex-1" onClick={() => onOpenChange(false)}>Done</Button>
             </div>

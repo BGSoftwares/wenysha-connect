@@ -290,3 +290,42 @@ class PrimaryResultsTests(SectionTestCase):
         response = primary.post('/api/exams/exams/', body, format='json')
         self.assertEqual(response.status_code, 400)
         self.assertIn('classes', response.data)
+
+
+class OtherPaymentTests(SectionTestCase):
+    def body(self, student, **extra):
+        data = {'student': student.pk, 'category': 'uniform', 'item': 'Blazer', 'amount': '25.00',
+                'currency': 'USD', 'method': 'Cash', 'reference': '', 'date': '2026-03-02'}
+        data.update(extra)
+        return data
+
+    def test_uniform_sale_is_a_paid_invoice_with_a_full_receipt(self):
+        client = self.authed('boss', 'secondary')
+        response = client.post('/api/finance/other-payments/', self.body(self.senior), format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        data = response.data
+        self.assertEqual(data['class_name'], 'Form 1A')
+        self.assertEqual(data['reason'], 'School uniform - Blazer')
+        self.assertEqual(data['kind'], 'other')
+        self.assertEqual(data['recorded_by_name'], 'Boss')
+        self.assertTrue(data['receipt_no'])
+        from finance.models import Invoice
+        invoice = Invoice.objects.get(pk=data['invoice'])
+        self.assertEqual((invoice.status, str(invoice.paid)), ('paid', '25.00'))
+
+    def test_it_appears_in_the_learners_history_and_nowhere_else(self):
+        client = self.authed('boss', 'secondary')
+        client.post('/api/finance/other-payments/', self.body(self.senior), format='json')
+        rows = client.get(f'/api/finance/payments/?invoice__student={self.senior.pk}').data
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        self.assertEqual([r['reason'] for r in rows], ['School uniform - Blazer'])
+
+    def test_other_school_learner_is_refused(self):
+        client = self.authed('boss', 'secondary')
+        response = client.post('/api/finance/other-payments/', self.body(self.junior), format='json')
+        self.assertEqual(response.status_code, 400)
+
+    def test_teachers_cannot_record_payments(self):
+        client = self.authed('mrsecondary')
+        response = client.post('/api/finance/other-payments/', self.body(self.senior), format='json')
+        self.assertEqual(response.status_code, 403)

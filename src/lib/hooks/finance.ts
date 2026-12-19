@@ -53,6 +53,10 @@ export interface Payment {
     invoice: number;
     invoice_no: string;
     student_name: string;
+    student_id_display?: string;
+    class_name?: string;
+    kind?: "fees" | "other";
+    reason?: string;
     term?: string;
     academic_year?: string;
     amount: string;
@@ -301,6 +305,20 @@ export const useCreatePayment = () => {
             if (data.receipt_file) form.append("receipt_file", data.receipt_file);
             return await api.postForm<Payment>("/finance/payments/", form);
         },
+        onSuccess: () => refreshFeeViews(queryClient),
+    });
+};
+
+export type OtherPaymentCategory = "uniform" | "stationery" | "trip" | "sports" | "exam" | "other";
+
+/** Take money for something that is not term fees (uniform, books, a trip...) in one step. */
+export const useCreateOtherPayment = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (data: {
+            student: number; category: OtherPaymentCategory; item: string; amount: number;
+            currency: string; method: string; reference?: string; date: string;
+        }) => api.post<Payment>("/finance/other-payments/", data),
         onSuccess: () => refreshFeeViews(queryClient),
     });
 };
