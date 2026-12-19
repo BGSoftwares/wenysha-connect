@@ -34,6 +34,7 @@ const Announcements = lazy(() => import("./pages/Announcements"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Library = lazy(() => import("./pages/Library"));
 const ParentPortal = lazy(() => import("./pages/ParentPortal"));
+const PrimarySchool = lazy(() => import("./pages/PrimarySchool"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -87,6 +88,7 @@ const App = () => (
               <Route path="/parent/*" element={<PortalRoute role="parent"><ParentPortal /></PortalRoute>} />
               <Route path="/about" element={<About />} />
               <Route path="/academics" element={<Academics />} />
+              <Route path="/primary" element={<PrimarySchool />} />
               <Route path="/departments" element={<Departments />} />
               <Route path="/admissions" element={<Admissions />} />
               <Route path="/gallery" element={<Gallery />} />

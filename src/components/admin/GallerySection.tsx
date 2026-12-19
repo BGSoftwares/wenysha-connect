@@ -36,6 +36,7 @@ const CATEGORIES = [
   "Hero Carousel",
   "School Photos",
   "School Posters & Designs",
+  "Primary School Gallery",
   "Events",
   "Academic",
   "Campus",
