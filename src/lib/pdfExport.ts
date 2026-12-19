@@ -840,36 +840,89 @@ export interface ReceiptPdfData {
   receipt_no: string;
   invoice_no: string;
   student_name: string;
+  student_id?: string;
+  class_name?: string;
+  /** What the money was for, e.g. "School fees - Term 1 2026" or "School uniform - Blazer". */
+  reason?: string;
   amount: string | number;
   currency: string;
   method: string;
   reference?: string;
   date: string;
+  /** Full name of the person who served the payer. */
   recorded_by?: string;
 }
 
-/** The receipt handed to a parent after a payment. */
+const RECEIPT_WIDTH_MM = 80;
+
+/** Draws the till-roll receipt and returns the y position after the last line. */
+const drawThermalReceipt = (pdf: jsPDF, data: ReceiptPdfData): number => {
+  const left = 4;
+  const right = RECEIPT_WIDTH_MM - 4;
+  const centre = RECEIPT_WIDTH_MM / 2;
+  const textWidth = right - left;
+  let y = 8;
+  const centred = (text: string, size: number, bold = false) => {
+    pdf.setFont("courier", bold ? "bold" : "normal");
+    pdf.setFontSize(size);
+    for (const line of pdf.splitTextToSize(text, textWidth) as string[]) {
+      pdf.text(line, centre, y, { align: "center" });
+      y += size * 0.45;
+    }
+  };
+  const rule = () => {
+    pdf.setLineDashPattern([0.8, 0.8], 0);
+    pdf.setDrawColor(90);
+    pdf.line(left, y - 1.5, right, y - 1.5);
+    pdf.setLineDashPattern([], 0);
+    y += 2;
+  };
+  const row = (label: string, value: string) => {
+    pdf.setFontSize(8);
+    pdf.setFont("courier", "bold");
+    pdf.text(label, left, y);
+    pdf.setFont("courier", "normal");
+    const lines = pdf.splitTextToSize(value || "-", textWidth - 22) as string[];
+    lines.forEach((line, index) => pdf.text(line, left + 22, y + index * 3.6));
+    y += Math.max(1, lines.length) * 3.6 + 0.6;
+  };
+
+  centred(schoolContact.name.toUpperCase(), 11, true);
+  centred(schoolContact.address, 7);
+  centred(schoolContact.phones.map((phone) => phone.label).join(" / "), 7);
+  y += 1.5;
+  centred("PAYMENT RECEIPT", 10, true);
+  rule();
+  row("Receipt", data.receipt_no);
+  row("Date", data.date);
+  row("Student", data.student_name);
+  if (data.student_id) row("Student ID", data.student_id);
+  row("Class", data.class_name ?? "");
+  row("For", data.reason ?? "");
+  row("Invoice", data.invoice_no);
+  row("Paid by", data.method);
+  if (data.reference) row("Reference", data.reference);
+  rule();
+  pdf.setFont("courier", "bold");
+  pdf.setFontSize(10);
+  pdf.text("TOTAL PAID", left, y + 2);
+  pdf.text(money(data.amount, data.currency), right, y + 2, { align: "right" });
+  y += 7;
+  rule();
+  row("Served by", data.recorded_by ?? "");
+  y += 2;
+  centred("Thank you.", 8, true);
+  centred("Keep this receipt as proof of payment.", 7);
+  return y + 4;
+};
+
+/** The receipt handed to a payer after a payment: 80mm wide, the size of a point-of-sale till roll. */
 export const exportReceiptPdf = async (data: ReceiptPdfData) => {
   const JsPdf = await loadJsPdf();
-  const pdf = new JsPdf("p", "mm", "a4");
-  schoolHeader(pdf, "PAYMENT RECEIPT");
-  const y = detailRows(pdf, [
-    ["Receipt number", data.receipt_no],
-    ["Date", data.date],
-    ["Student", data.student_name],
-    ["Invoice", data.invoice_no],
-    ["Payment method", data.method],
-    ["Reference", data.reference ?? ""],
-    ["Received by", data.recorded_by ?? ""],
-  ], 48);
-  pdf.setDrawColor(200);
-  pdf.line(20, y + 2, 190, y + 2);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(13);
-  pdf.text("Amount received", 20, y + 14);
-  pdf.text(money(data.amount, data.currency), 190, y + 14, { align: "right" });
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9);
-  pdf.text("Thank you. Please keep this receipt for your records.", 105, 280, { align: "center" });
+  // First pass on a tall scratch page measures how long this receipt is; the real page is cut to fit.
+  const scratch = new JsPdf({ unit: "mm", format: [RECEIPT_WIDTH_MM, 400] });
+  const height = Math.max(60, Math.ceil(drawThermalReceipt(scratch, data)));
+  const pdf = new JsPdf({ unit: "mm", format: [RECEIPT_WIDTH_MM, height] });
+  drawThermalReceipt(pdf, data);
   pdf.save(`receipt-${data.receipt_no}.pdf`);
 };

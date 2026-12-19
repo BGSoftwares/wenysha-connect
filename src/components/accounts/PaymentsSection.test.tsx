@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/hooks", () => ({
   usePayments: () => ({ data: [], isLoading: false }),
+  useStudents: () => ({ data: [], isLoading: false }),
+  useCreateOtherPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useInvoices: () => ({
     data: [{
       id: 1,

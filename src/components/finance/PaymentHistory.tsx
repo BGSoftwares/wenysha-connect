@@ -7,6 +7,7 @@ import { formatMoney, formatSchoolDate } from "@/lib/finance";
 import { usePayments, type Payment } from "@/lib/hooks";
 import { newestFirst, summarisePayments } from "@/lib/paymentHistory";
 import { exportReceiptPdf } from "@/lib/pdfExport";
+import { receiptFromPayment } from "@/lib/receipt";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -15,10 +16,7 @@ interface Props {
   who?: string;
 }
 
-const printReceipt = (payment: Payment) => exportReceiptPdf({
-  receipt_no: payment.receipt_no, invoice_no: payment.invoice_no, student_name: payment.student_name, amount: payment.amount,
-  currency: payment.currency, method: payment.method, reference: payment.reference, date: formatSchoolDate(payment.date), recorded_by: payment.recorded_by_name,
-});
+const printReceipt = (payment: Payment) => exportReceiptPdf(receiptFromPayment(payment));
 
 /**
  * Every payment made on one learner's account. The learner, their parents, the accounts office and the administrator
@@ -60,7 +58,7 @@ const PaymentHistory = ({ studentId, who = "this learner" }: Props) => {
               <li key={payment.id} className="flex flex-wrap items-center gap-3 p-4">
                 <span className={cn("rounded-full p-2", posted ? "bg-emerald-100 text-emerald-700" : "bg-destructive/10 text-destructive")} aria-hidden="true">{posted ? <CheckCircle2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{payment.method} · {payment.invoice_no}{payment.term ? ` · ${payment.term}${payment.academic_year ? ` ${payment.academic_year}` : ""}` : ""}{posted ? "" : " · Cancelled"}</p>
+                  <p className="text-sm font-medium">{payment.kind === "other" && payment.reason ? payment.reason : `${payment.term ?? "Payment"}${payment.academic_year ? ` ${payment.academic_year}` : ""}`} · {payment.method} · {payment.invoice_no}{posted ? "" : " · Cancelled"}</p>
                   <p className="text-xs text-muted-foreground">{formatSchoolDate(payment.date)} · Receipt {payment.receipt_no}{payment.reference ? ` · Ref ${payment.reference}` : ""}{payment.recorded_by_name ? ` · Recorded by ${payment.recorded_by_name}` : ""}</p>
                   {!posted && payment.void_reason && <p className="text-xs text-destructive">Reason: {payment.void_reason}</p>}
                 </div>
