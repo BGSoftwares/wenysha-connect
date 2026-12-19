@@ -109,7 +109,7 @@ const Privacy = () => {
 
           <div className="mt-12 p-6 bg-secondary/50 rounded-xl text-center">
             <p className="text-muted-foreground">
-              By using Able God College's portal and services, you acknowledge the collection and use of information in
+              By using Able God Group of Schools' portal and services, you acknowledge the collection and use of information in
               accordance with this policy.
             </p>
           </div>

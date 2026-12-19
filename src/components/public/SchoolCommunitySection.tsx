@@ -5,9 +5,9 @@ import celebrationPhoto from "@/assets/new-school-media/school-community-celebra
 import assemblyPhoto from "@/assets/new-school-media/school-assembly.jpeg";
 
 const photos = [
-  { src: communityPhoto, alt: "Able God College community members gathered together", label: "Our community" },
-  { src: celebrationPhoto, alt: "Able God College community celebrating together", label: "Celebrating together" },
-  { src: assemblyPhoto, alt: "Able God College learners gathered at a school assembly", label: "School assembly" },
+  { src: communityPhoto, alt: "Able God Group of Schools community members gathered together", label: "Our community" },
+  { src: celebrationPhoto, alt: "Able God Group of Schools community celebrating together", label: "Celebrating together" },
+  { src: assemblyPhoto, alt: "Able God Group of Schools learners gathered at a school assembly", label: "School assembly" },
 ];
 
 const SchoolCommunitySection = () => (
@@ -20,7 +20,7 @@ const SchoolCommunitySection = () => (
         </span>
         <h2 className="mt-5 font-serif text-4xl font-black uppercase tracking-wide sm:text-5xl">School Life</h2>
         <p className="mt-5 max-w-lg text-base leading-relaxed text-white/85">
-          A community of learners, families and educators growing together. Explore moments from assemblies, celebrations and everyday life at Able God College.
+          A community of learners, families and educators growing together. Explore moments from assemblies, celebrations and everyday life at Able God Group of Schools.
         </p>
         <Link to="/gallery" className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#c51f67] px-5 py-3 font-bold text-white transition hover:bg-[#e52a79]">
           <Camera className="h-5 w-5" aria-hidden="true" /> Explore the Gallery <ArrowRight className="h-4 w-4" />

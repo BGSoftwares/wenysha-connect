@@ -89,7 +89,7 @@ const Terms = () => {
               Terms of Service
             </h1>
             <p className="text-muted-foreground text-lg">
-              Please read these terms carefully before using Able God College's
+              Please read these terms carefully before using Able God Group of Schools'
               portal and services.
             </p>
             <p className="text-sm text-muted-foreground mt-4">
@@ -100,7 +100,7 @@ const Terms = () => {
           <div className="bg-accent/10 border border-accent/30 rounded-xl p-6 mb-8">
             <h2 className="font-heading font-semibold text-foreground mb-2">Agreement to Terms</h2>
             <p className="text-muted-foreground">
-              By accessing or using the Able God College portal, you agree to be bound
+              By accessing or using the Able God Group of Schools portal, you agree to be bound
               by these Terms of Service and all applicable laws and regulations. If you do not agree
               with any of these terms, you are prohibited from using or accessing this portal.
             </p>

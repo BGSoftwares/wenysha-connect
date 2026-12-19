@@ -133,14 +133,14 @@ const SignUp = () => {
               <div className="text-center mb-8">
                 <img
                   src={logo}
-                  alt="Able God College Logo"
+                  alt="Able God Group of Schools Logo"
                   className="h-20 w-20 object-contain mx-auto mb-4"
                 />
                 <h1 className="font-heading text-2xl font-bold text-foreground">
                   Create an Account
                 </h1>
                 <p className="text-muted-foreground text-sm">
-                  Register to access the Able God College school portal
+                  Register to access the Able God Group of Schools school portal
                 </p>
               </div>
 

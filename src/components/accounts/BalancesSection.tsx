@@ -351,7 +351,7 @@ const BalancesSection = ({ initialStatus = "all", initialSearch = "" }: { initia
                 </div>
               </div>
               <div className="bg-muted p-4 text-center border-t border-border mt-4">
-                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em]">© 2024 Able God College Connect Financial Compliance Engine</p>
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em]">© 2024 Able God Group of Schools Connect Financial Compliance Engine</p>
               </div>
             </div>
           )}

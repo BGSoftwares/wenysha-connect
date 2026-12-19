@@ -104,7 +104,7 @@ const Portal = () => {
                   <img src={campusPhoto} alt="Students at school assembly" className="absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/45 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-6 text-primary-foreground">
-                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Able God College</span>
+                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Able God Group of Schools</span>
                     <h2 className="mt-3 font-heading text-2xl font-semibold leading-tight">Learning, results and school life — together.</h2>
                     <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">
                       Secure access for students, parents, teachers and school staff.
@@ -116,7 +116,7 @@ const Portal = () => {
                   <div className="mb-5 text-center">
                     <img
                       src={logo}
-                      alt="Able God College Logo"
+                      alt="Able God Group of Schools Logo"
                       className="mx-auto mb-3 h-16 w-16 rounded-xl border border-pink-100 bg-white p-1.5 object-contain"
                     />
                     <h1 className="font-heading text-2xl font-bold text-foreground">
@@ -213,7 +213,7 @@ const Portal = () => {
           <div className="text-center mb-12">
             <img
               src={logo}
-              alt="Able God College Logo"
+              alt="Able God Group of Schools Logo"
               className="h-24 w-24 object-contain mx-auto mb-6"
             />
             <h1 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">

@@ -36,7 +36,7 @@ const SchoolStructureSection = () => (
           </div>
           <img
             src={groupOfSchoolsFlyer}
-            alt="Able God Group of Schools flyer: Able God Junior, ECD to Grade 6, and Able God College, Form 1 to Form 4"
+            alt="Able God Group of Schools flyer: Able God Junior, ECD to Grade 6, and Able God Group of Schools, Form 1 to Form 4"
             className="w-full rounded-2xl object-contain pt-12"
             loading="lazy"
           />

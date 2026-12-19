@@ -397,7 +397,7 @@ const AdminReportCardsSection = ({ classes }: { classes: SchoolClass[] }) => {
       pdf.setTextColor(20, 35, 79);
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(17);
-      pdf.text("ABLE GOD COLLEGE", pageWidth / 2, 18, { align: "center" });
+      pdf.text("ABLE GOD GROUP OF SCHOOLS", pageWidth / 2, 18, { align: "center" });
       pdf.setFontSize(12);
       pdf.text(getReportHeading(selectedExam).toUpperCase(), pageWidth / 2, 26, { align: "center" });
       pdf.setFont("helvetica", "normal");

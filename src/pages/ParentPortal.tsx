@@ -220,7 +220,7 @@ const ParentPortal = () => {
                         <h1 className="font-heading text-3xl font-semibold text-white md:text-5xl">{parentProfile?.name?.split(" ")[0] || "Parent"}</h1>
                         <p className="mt-1 text-white/80">
                             {parentLinks?.length
-                                ? `${parentLinks.length} ${parentLinks.length === 1 ? "child" : "children"} at Able God College`
+                                ? `${parentLinks.length} ${parentLinks.length === 1 ? "child" : "children"} at Able God Group of Schools`
                                 : "No children are linked to your account yet."}
                         </p>
                     </div>

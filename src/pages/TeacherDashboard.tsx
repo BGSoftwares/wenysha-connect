@@ -982,7 +982,7 @@ const TeacherDashboard = () => {
             <div className="relative flex flex-col md:flex-row items-center gap-6">
               <img src={logo} alt="School Logo" className="h-20 w-20 rounded-md object-contain bg-card p-2 ring-2 ring-accent" />
               <div className="flex-1 text-center md:text-left">
-                <p className="text-base text-primary-foreground font-semibold">Able God College</p>
+                <p className="text-base text-primary-foreground font-semibold">Able God Group of Schools</p>
                 <h1 className="mt-1 font-heading text-2xl md:text-3xl font-bold tracking-wide">{reportCardHeading}</h1>
                 <p className="mt-1 text-sm text-primary-foreground/80">{schoolContact.address} · {teacher?.phone || schoolContact.phones.map((phone) => phone.label).join(" / ")}</p>
               </div>
@@ -1225,12 +1225,12 @@ const TeacherDashboard = () => {
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-accent to-gold-dark p-[2px] shadow-lg shadow-accent/20">
               <div className="h-full w-full rounded-[10px] bg-forest flex items-center justify-center border border-white/10">
-                <img src={logo} alt="Able God College" className="h-7 w-7 object-contain" />
+                <img src={logo} alt="Able God Group of Schools" className="h-7 w-7 object-contain" />
               </div>
             </div>
             <div>
               <h1 className="font-heading font-bold text-lg text-white">Teacher Portal</h1>
-              <p className="text-[11px] text-accent font-bold uppercase tracking-[0.2em]">Able God College</p>
+              <p className="text-[11px] text-accent font-bold uppercase tracking-[0.1em] leading-tight">Able God Group of Schools</p>
             </div>
           </div>
         </div>

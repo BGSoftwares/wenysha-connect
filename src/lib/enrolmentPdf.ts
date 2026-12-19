@@ -5,7 +5,7 @@ import { loadSchoolLogoDataUrl } from "@/lib/pdfBranding";
 
 /**
  * Generates and triggers the download of an official, printable
- * Able God College Student Enrolment & Admission Application Form.
+ * Able God Group of Schools Student Enrolment & Admission Application Form.
  */
 export async function downloadEnrolmentFormPdf(): Promise<void> {
   const JsPdf = await loadJsPdf();
@@ -175,7 +175,7 @@ export async function downloadEnrolmentFormPdf(): Promise<void> {
   const declarationText =
     "1. I agree that tuition fees are US$ 200 per term (or prevailing official equivalent) payable on or before the first day of each term.\n" +
     "2. I understand that the application fee (US$ 30) is non-refundable.\n" +
-    "3. I agree to abide by the school code of conduct, uniform requirements, punctual arrival by 6:55 AM, and disciplinary regulations of Able God College.\n" +
+    "3. I agree to abide by the school code of conduct, uniform requirements, punctual arrival by 6:55 AM, and disciplinary regulations of Able God Group of Schools.\n" +
     "4. I certify that the information given above is true, complete, and accurate.";
 
   const splitDeclaration = doc.splitTextToSize(declarationText, contentWidth);
@@ -199,7 +199,7 @@ export async function downloadEnrolmentFormPdf(): Promise<void> {
   doc.setFontSize(7);
   doc.setTextColor(148, 163, 184);
   doc.text(
-    `Able God College Admissions Office  •  3878 Zexcom, Masvingo  •  +263 779 381 415 / +263 775 686 614  •  Page 1 of 1`,
+    `Able God Group of Schools Admissions Office  •  3878 Zexcom, Masvingo  •  +263 779 381 415 / +263 775 686 614  •  Page 1 of 1`,
     pageWidth / 2,
     pageHeight - 6,
     { align: "center" }

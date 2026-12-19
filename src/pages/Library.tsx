@@ -57,7 +57,7 @@ const Library = () => {
                 <div className="container mx-auto px-4 relative z-10">
                     <div className="max-w-3xl">
                         <Badge variant="outline" className="text-accent border-accent/30 mb-6 bg-accent/10 px-4 py-1">
-                            ABLE GOD COLLEGE DIGITAL REPOSITORY
+                            ABLE GOD GROUP OF SCHOOLS DIGITAL REPOSITORY
                         </Badge>
                         <h1 className="text-4xl md:text-6xl font-heading font-black text-white mb-6 leading-tight">
                             Your Gateway to <span className="text-accent underline decoration-accent/30">Infinite Knowledge.</span>

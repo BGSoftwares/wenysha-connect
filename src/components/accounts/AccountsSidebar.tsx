@@ -124,7 +124,7 @@ const AccountsSidebar = ({ activeNav, setActiveNav, collapsed, setCollapsed, mob
       <div className="p-4 border-b border-white/10 flex items-center justify-between">
         {!collapsed && (
           <div className="flex items-center gap-3">
-            <img src={logo} alt="Able God College" className="h-10 w-10 rounded-lg object-contain bg-accent" />
+            <img src={logo} alt="Able God Group of Schools" className="h-10 w-10 rounded-lg object-contain bg-accent" />
             <div>
               <h1 className="font-heading font-bold text-lg text-accent">ACCOUNTS</h1>
             </div>

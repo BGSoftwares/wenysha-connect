@@ -8,7 +8,7 @@ const MARGIN = 20;
 const BODY_FONT_SIZE = 10.5;
 const LINE_HEIGHT = 5.4;
 
-/** Downloads the Able God College Data Privacy Policy as a formatted, printable PDF. */
+/** Downloads the Able God Group of Schools Data Privacy Policy as a formatted, printable PDF. */
 export async function downloadPrivacyPolicyPdf(): Promise<void> {
   const JsPdf = await loadJsPdf();
   const doc = new JsPdf({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -58,7 +58,7 @@ export function buildPrivacyPolicyPdf(doc: jsPDF, logo: string | null, palette: 
 
   doc.setTextColor(...palette.ink);
   doc.setFontSize(10.5);
-  const prepared = ["Prepared by:", "School Administration and ICT", "Able God College", schoolContact.address, `Website: ${policy.contacts.website}`];
+  const prepared = ["Prepared by:", "School Administration and ICT", "Able God Group of Schools", schoolContact.address, `Website: ${policy.contacts.website}`];
   prepared.forEach((line, index) => {
     doc.setFont("helvetica", index === 0 ? "bold" : "normal");
     doc.text(line, pageWidth / 2, 158 + index * 6, { align: "center" });

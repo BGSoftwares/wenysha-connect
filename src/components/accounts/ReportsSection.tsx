@@ -160,7 +160,7 @@ const ReportsSection = () => {
     const { default: jsPDF } = await import("jspdf");
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     pdf.setFontSize(16);
-    pdf.text(`Able God College · ${reportTypes.find((report) => report.id === reportId)?.name || "Finance report"}`, 14, 16);
+    pdf.text(`Able God Group of Schools · ${reportTypes.find((report) => report.id === reportId)?.name || "Finance report"}`, 14, 16);
     pdf.setFontSize(9);
     pdf.text(`${selectedTerm === "all" ? "All terms" : selectedTerm} · ${selectedCurrency} · ${formatSchoolDate(new Date())}`, 14, 23);
     let y = 32;

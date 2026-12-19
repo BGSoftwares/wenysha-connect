@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    /* Able God College School Colors */
+    /* Able God Group of Schools School Colors */
     --background: 330 30% 98%;
     --foreground: 224 60% 18%;
 
@@ -16,11 +16,11 @@
     --popover: 0 0% 100%;
     --popover-foreground: 224 60% 18%;
 
-    /* Able God College deep navy */
+    /* Able God Group of Schools deep navy */
     --primary: 224 72% 22%;
     --primary-foreground: 0 0% 100%;
 
-    /* Able God College pink accent */
+    /* Able God Group of Schools pink accent */
     --accent: 332 80% 45%;
     --accent-foreground: 0 0% 100%;
 
@@ -675,7 +675,7 @@ html {
 
 
 
-/* ===== Able God College public site ===== */
+/* ===== Able God Group of Schools public site ===== */
 .site-starlink {
   --background: 330 30% 98%;
   --card: 0 0% 100%;
@@ -702,7 +702,7 @@ html {
   box-shadow: 0 14px 36px -28px hsl(224 72% 22% / 0.45);
 }
 
-/* Shared Able God College dashboard styling for non-admin portals. */
+/* Shared Able God Group of Schools dashboard styling for non-admin portals. */
 .portal-dashboard {
   --portal-navy: #142b56;
   --portal-pink: #c51f67;

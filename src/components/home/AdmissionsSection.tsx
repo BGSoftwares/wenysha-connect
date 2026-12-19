@@ -32,7 +32,7 @@ const AdmissionsSection = () => {
           <div className="w-16 h-1 bg-primary mx-auto mb-8" />
           
           <p className="text-muted-foreground max-w-3xl mx-auto mb-6 leading-relaxed">
-            Contact Able God College to ask about admissions and current enrolment information.
+            Contact Able God Group of Schools to ask about admissions and current enrolment information.
           </p>
           
           <p className="text-muted-foreground max-w-3xl mx-auto mb-8 leading-relaxed">

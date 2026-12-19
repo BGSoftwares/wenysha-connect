@@ -71,7 +71,7 @@ const departments: Department[] = [
     badgeStyle: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
     subjects: ["Physics", "Chemistry", "Biology", "Integrated Science", "Environmental Science", "Laboratory Safety & Research"],
     overview:
-      "The Science Department at Able God College provides practical laboratory-driven education across Physics, Chemistry, and Biology. Equipped with standard laboratory apparatus, the department emphasizes hands-on experimentation, scientific enquiry, and environmental stewardship.",
+      "The Science Department at Able God Group of Schools provides practical laboratory-driven education across Physics, Chemistry, and Biology. Equipped with standard laboratory apparatus, the department emphasizes hands-on experimentation, scientific enquiry, and environmental stewardship.",
     vision:
       "As a Science Department we pray that our students will be knowledgeable and able to apply their knowledge with integrity. We also pray that they will glorify God in all their scientific pursuits, recognising that all creation points back to its Creator. We aim to raise students who are curious, ethical, and equipped to serve humanity through science.",
     scripture: {
@@ -116,7 +116,7 @@ const departments: Department[] = [
       "To equip pupils with relevant skills to model and make functional design products.",
       "To develop in pupils the ability to critically analyse situations and make sound judgements and wise choices.",
       "To foster a sense of responsibility and safety in each pupil through technical projects.",
-      "To promote the use and development of ICT at Able God College.",
+      "To promote the use and development of ICT at Able God Group of Schools.",
       "To ensure adequate information security and digital literacy for all stakeholders.",
     ],
     icon: Lightbulb,
@@ -286,7 +286,7 @@ const Departments = () => {
         <div className="absolute inset-0">
           <img
             src={heroImg}
-            alt="Able God College faculty and staff"
+            alt="Able God Group of Schools faculty and staff"
             className="w-full h-full object-cover object-center transform scale-105 animate-fade-in"
             style={{ objectPosition: "center 28%" }}
           />
@@ -299,7 +299,7 @@ const Departments = () => {
             {/* Pill Badge with Shimmer Effect */}
             <div className="inline-flex items-center gap-2.5 rounded-full bg-accent/90 px-5 py-2 text-xs sm:text-sm font-bold tracking-widest text-white uppercase shadow-xl shadow-accent/25 backdrop-blur-md border border-white/20">
               <Sparkles className="h-4 w-4 animate-pulse text-amber-200" />
-              <span>Able God College • Academic Leadership</span>
+              <span>Able God Group of Schools • Academic Leadership</span>
             </div>
 
             {/* Headline */}
@@ -459,7 +459,7 @@ const Departments = () => {
                     {/* Bottom Header Content over Image */}
                     <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 z-10 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
                       <div className="max-w-2xl text-left">
-                        <span className="text-xs font-bold uppercase tracking-widest text-accent">Able God College Faculty</span>
+                        <span className="text-xs font-bold uppercase tracking-widest text-accent">Able God Group of Schools Faculty</span>
                         <h2 id={`${dept.id}-heading`} className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mt-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
                           {dept.name}
                         </h2>
@@ -481,7 +481,7 @@ const Departments = () => {
                             {dept.head}
                           </p>
                           <span className="inline-block text-[11px] font-medium text-white/80 mt-0.5">
-                            Able God College Masvingo
+                            Able God Group of Schools Masvingo
                           </span>
                         </div>
                       </div>

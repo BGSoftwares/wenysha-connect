@@ -171,7 +171,7 @@ const ReportCardSheet = (props: ReportCardSheetProps) => {
     <div className="overflow-hidden border border-primary/30 bg-secondary/40 [print-color-adjust:exact] print:[zoom:0.8] [-webkit-print-color-adjust:exact]">
       <header className="relative px-5 py-6 text-white sm:px-9 print:px-5 print:py-4" style={{ background: GRADIENT }}>
         <div className="grid items-center gap-4 md:grid-cols-[auto_1fr_auto] print:grid-cols-[auto_1fr_auto]">
-          <img src={logo} alt="Able God College crest" className="mx-auto h-24 w-24 shrink-0 rounded-2xl bg-white object-contain p-2 shadow-md print:h-20 print:w-20 md:mx-0" />
+          <img src={logo} alt="Able God Group of Schools crest" className="mx-auto h-24 w-24 shrink-0 rounded-2xl bg-white object-contain p-2 shadow-md print:h-20 print:w-20 md:mx-0" />
           <div className="text-center md:text-left print:text-left">
             <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl print:text-3xl">{schoolContact.name}</h1>
             <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#f0c14b]">B&apos;Ezrat Hesham</p>

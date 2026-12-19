@@ -94,7 +94,7 @@ const Academics = () => {
         <div className="absolute inset-0">
           <img
             src={heroImg}
-            alt="Able God College academic learners"
+            alt="Able God Group of Schools academic learners"
             className="w-full h-full object-cover object-center"
             style={{ objectPosition: "center 30%" }}
           />
@@ -281,7 +281,7 @@ const Academics = () => {
             </h2>
             <div className="w-20 h-1 bg-[#d4a017] mx-auto mt-4 rounded-full" />
             <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base mt-4 leading-relaxed">
-              At Able God College, academic excellence flourishes alongside disciplined character and Christian integrity.
+              At Able God Group of Schools, academic excellence flourishes alongside disciplined character and Christian integrity.
               All learners are guided by our 5 core pillars of conduct.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#10264f] bg-[#10264f]/5 px-4 py-2 rounded-full border border-[#10264f]/15">
@@ -383,7 +383,7 @@ const Academics = () => {
             <div className="rounded-2xl bg-white/10 p-6 border border-white/10 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-pink-300">English Language Policy</p>
               <p className="text-sm text-white/90 leading-relaxed">
-                English is strictly spoken across the Able God College campus at all times to foster intellectual confidence, international academic readiness, and clear communication.
+                English is strictly spoken across the Able God Group of Schools campus at all times to foster intellectual confidence, international academic readiness, and clear communication.
               </p>
               <div className="pt-2">
                 <Button

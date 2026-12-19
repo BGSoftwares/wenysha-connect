@@ -72,7 +72,7 @@ const HeroCarousel = () => {
   if (!slides.length) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-[#10264f] text-center text-white">
-        <p className="font-serif text-3xl font-bold">Able God College</p>
+        <p className="font-serif text-3xl font-bold">Able God Group of Schools</p>
       </div>
     );
   }
@@ -95,7 +95,7 @@ const HeroCarousel = () => {
     <div
       className="relative min-h-[600px] md:h-[92vh] w-full flex items-center justify-center overflow-hidden bg-[#10264f] select-none"
       aria-roledescription="carousel"
-      aria-label="Able God College Highlights Carousel"
+      aria-label="Able God Group of Schools Highlights Carousel"
     >
       {/* Background slide images with Gateway High scaling */}
       <div className="absolute inset-0 z-0 bg-[#10264f]">
@@ -128,7 +128,7 @@ const HeroCarousel = () => {
         <div className="max-w-5xl mx-auto space-y-6">
           {/* Pill Badge */}
           <div className="hero-layer hero-rise inline-block bg-[#c51f67] text-white px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-widest uppercase mb-2 shadow-md" style={{ ["--depth" as string]: "-10px", animationDelay: "100ms" }}>
-            Able God College • Masvingo
+            Able God Group of Schools • Masvingo
           </div>
 
           {/* Heading */}

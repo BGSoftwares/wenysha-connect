@@ -88,7 +88,7 @@ Result Slip: ${selectedFile ? selectedFile.name : "Not uploaded"}
 Name: ${data.guardianName}
 Phone: ${data.guardianPhone}
 
-Submitted from: Able God College Website`;
+Submitted from: Able God Group of Schools Website`;
 
   const openWhatsApp = (data: AdmissionFormData) => {
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage(data))}`, "_blank", "noopener,noreferrer");
@@ -162,7 +162,7 @@ Submitted from: Able God College Website`;
             Admission Application
           </DialogTitle>
           <p className="text-center text-muted-foreground text-sm">
-            Able God College Admissions
+            Able God Group of Schools Admissions
           </p>
         </DialogHeader>
 

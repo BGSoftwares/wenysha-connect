@@ -1,5 +1,5 @@
 export const schoolIdentity = {
-  name: "Able God College",
+  name: "Able God Group of Schools",
   motto: "B'EZRAT HESHAM",
   schoolValues: ["HONOUR GOD", "RESPECT OTHERS", "EXCEL IN ALL YOU DO"],
 };

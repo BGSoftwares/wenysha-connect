@@ -1,4 +1,4 @@
-# Able God College – Backend (Django + MySQL)
+# Able God Group of Schools – Backend (Django + MySQL)
 
 ## Python
 

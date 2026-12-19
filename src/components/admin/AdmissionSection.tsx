@@ -132,7 +132,7 @@ const AdmissionSection = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-2xl font-bold">Student Admissions</h2>
-          <p className="text-sm text-muted-foreground">Review and edit applications saved in the Able God College database</p>
+          <p className="text-sm text-muted-foreground">Review and edit applications saved in the Able God Group of Schools database</p>
         </div>
         <Button variant="gold" onClick={() => setOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />

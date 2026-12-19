@@ -1,5 +1,5 @@
 """
-Django settings for Able God College backend.
+Django settings for Able God Group of Schools backend.
 Uses MySQL and Django REST Framework with JWT.
 """
 import os

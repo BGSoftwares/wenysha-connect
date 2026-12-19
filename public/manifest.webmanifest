@@ -1,10 +1,10 @@
 {
-  "name": "Able God College",
+  "name": "Able God Group of Schools",
   "short_name": "Able God",
   "id": "/portal",
   "categories": ["education"],
   "display_override": ["window-controls-overlay", "standalone"],
-  "description": "Able God College school portal: results, fees, attendance and notices.",
+  "description": "Able God Group of Schools school portal: results, fees, attendance and notices.",
   "start_url": "/portal",
   "scope": "/",
   "display": "standalone",

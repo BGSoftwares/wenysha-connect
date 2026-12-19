@@ -31,11 +31,11 @@ export const Footer = () => {
             <div className="flex items-center gap-3">
               <img
                 src={logo}
-                alt="Able God College"
+                alt="Able God Group of Schools"
                 className="h-16 w-16 object-contain bg-card rounded-lg p-1"
               />
               <div>
-                <h3 className="font-heading text-xl font-bold">Able God College</h3>
+                <h3 className="font-heading text-xl font-bold">Able God Group of Schools</h3>
                 <p className="text-sm text-primary-foreground/70">B'Ezrat Hesham</p>
               </div>
             </div>
@@ -110,7 +110,7 @@ export const Footer = () => {
         <div className="container mx-auto px-4 py-6">
           <div className="flex flex-col items-center justify-between gap-4 text-center text-sm text-primary-foreground/60 md:flex-row md:text-left">
             <div className="flex flex-col items-center gap-1 sm:flex-row sm:gap-4">
-              <p>© 2026 Able God College. All rights reserved.</p>
+              <p>© 2026 Able God Group of Schools. All rights reserved.</p>
               <span className="hidden text-primary-foreground/30 sm:inline" aria-hidden="true">|</span>
               <DeveloperSignature />
             </div>
