@@ -64,19 +64,19 @@ export const Header = () => {
             <span className="rounded bg-white/10 p-1.5 backdrop-blur-md transition-colors group-hover:bg-white/20">
               <img src={logo} alt="Able God Group of Schools" className="h-12 w-12 object-contain" />
             </span>
-            <span className="ml-1 hidden border-l border-white/30 pl-3 sm:block">
+            <span className="ml-1 hidden border-l border-white/30 pl-3 sm:block xl:hidden 2xl:block">
               <span className="block whitespace-nowrap text-base font-extrabold leading-tight tracking-tight text-white lg:text-lg">Able God</span>
               <span className="block whitespace-nowrap text-base font-extrabold leading-tight tracking-tight text-white lg:text-lg">College</span>
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-0 md:flex md:gap-1 lg:gap-4">
+          <nav className="hidden min-w-0 items-center gap-1 xl:flex 2xl:gap-3">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`whitespace-nowrap border-b-2 px-1 py-2 text-sm font-bold tracking-wide transition-all duration-300 lg:px-2 lg:text-base ${isActive(link.path)
+                className={`whitespace-nowrap border-b-2 px-1 py-2 text-sm font-bold tracking-wide transition-all duration-300 xl:text-sm 2xl:px-2 2xl:text-base ${isActive(link.path)
                   ? "border-[#f36b8e] text-[#f36b8e]"
                   : "border-transparent text-white/90 hover:text-[#f36b8e]"
                   }`}
@@ -87,7 +87,7 @@ export const Header = () => {
           </nav>
 
           {/* Portal Button / User Menu */}
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden shrink-0 items-center gap-3 md:flex">
             <GetAppButton className="border-white/20 bg-white/10 text-white hover:bg-white/20" />
             {user ? (
               <div className="flex items-center gap-4">
@@ -124,7 +124,7 @@ export const Header = () => {
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="p-2 text-white transition-colors hover:text-[#f36b8e] md:hidden"
+            className="p-2 text-white transition-colors hover:text-[#f36b8e] xl:hidden"
             aria-label="Toggle menu"
           >
             {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -133,7 +133,7 @@ export const Header = () => {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="absolute left-0 right-0 top-20 rounded-b-2xl border-t border-white/15 bg-[#10264f]/95 px-4 py-4 shadow-2xl backdrop-blur-md animate-fade-in md:hidden">
+          <div className="absolute left-0 right-0 top-20 rounded-b-2xl border-t border-white/15 bg-[#10264f]/95 px-4 py-4 shadow-2xl backdrop-blur-md animate-fade-in xl:hidden">
             <nav className="flex flex-col gap-1">
               {navLinks.map((link) => (
                 <Link
